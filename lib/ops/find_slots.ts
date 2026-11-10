@@ -1,3 +1,4 @@
+import { NO_DEVICE } from "../apps";
 import { CONTRACTS, log2, subsetsUpTo } from "../contracts";
 import { DAY_MS } from "../env";
 import { bad } from "../errors";
@@ -28,7 +29,7 @@ export const findSlots: OpDef<In> = {
     const d0 = parseYmd(i.date_from)!;
     const from = wallToUtc(d0.y, d0.m, d0.d, 0, 0, i.timezone);
     const to = from + i.window_days * DAY_MS + 2 * 3600_000;
-    const { busy, sources } = await busyFor(ctx.grant.subject_id!, from, to, i.timezone);
+    const { busy, sources } = await busyFor(ctx.grant.subject_id!, from, to, i.timezone, ctx.grant.params.device ?? NO_DEVICE);
     const earliest = ctx.now + 2 * 3600_000; // never offer a slot that starts within two hours
     const isFree = (s: number, e: number) => !busy.some(([bs, be]) => bs < e && be > s);
     const picked: [number, number][] = [];
@@ -42,7 +43,7 @@ export const findSlots: OpDef<In> = {
         const s = wallToUtc(day.y, day.m, day.d, Math.floor(min / 60), min % 60, i.timezone);
         const e = s + i.slot_minutes * 60000;
         if (s < earliest || !isFree(s, e)) continue;
-        if (firstOfDay) { picked.push([s, e]); firstOfDay = false; min += i.slot_minutes - GRID; }
+        if (firstOfDay) { picked.push([s, e]); firstOfDay = false; min += (Math.ceil(i.slot_minutes / GRID) - 1) * GRID; } // stay on the grid
         else if (spare.length < MAX && !spare.some(([ps, pe]) => ps < e && pe > s) && !picked.some(([ps, pe]) => ps < e && pe > s)) spare.push([s, e]);
       }
       if (picked.length >= MAX) break;

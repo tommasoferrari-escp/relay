@@ -795,7 +795,7 @@ export default function DocsPage() {
           <Code>{S.companyTotal}</Code>
           <Code>{S.companyTotalCall}</Code>
           <ul>
-            <li><code>min_group</code>: if the number is below it, the answer is "too few to show" (<code>bucket</code> is -1). The default is 10. It compares the number itself, so it is meant for counts.</li>
+            <li><code>min_group</code>: if the number is below it, the answer is "too few to show" (<code>bucket</code> is -1). The default is 10. A company total must be a head count: the query has to start with <code>SELECT count(</code>, and the minimum cannot be set below 10.</li>
             <li>A personal total needs a person's grant and a company total needs a policy grant. Otherwise the call fails with <code>wrong_mode</code>.</li>
           </ul>
 
@@ -881,7 +881,7 @@ export default function DocsPage() {
             </table>
           </div>
           <ul>
-            <li>Budgets are counted per grant and per operation. The 30-day period starts when the grant is created.</li>
+            <li>Budgets are counted per person, per app and per operation, so a new approval by the same person does not reset them. The 30-day period starts when the person first appears for the app. In company mode the budget is per policy grant.</li>
             <li>The budget is charged before data is read. A request that then fails in fetch or compute still counts.</li>
             <li>Time windows for stored answers follow the UTC clock: a 24-hour window is one UTC day, a 1-hour window is one clock hour.</li>
           </ul>
@@ -896,7 +896,7 @@ export default function DocsPage() {
                 <tr><td>Grant lifetime</td><td>Person: 1, 7, 30 or 90 days. Policy grant: 1 to 365 days, default 90.</td></tr>
                 <tr><td>Origins per app</td><td>10</td></tr>
                 <tr><td>Subject ID</td><td>120 characters</td></tr>
-                <tr><td>Definitions</td><td>30 per section. Candidate set: 3 to 20 items. Check: 1 to 15 conditions, up to 4 parameters. Total: 2 to 7 boundaries. Profile form: 1 to 8 attributes with 2 to 12 options.</td></tr>
+                <tr><td>Definitions</td><td>30 per section. Candidate set: 3 to 20 items. Check: 1 to 15 conditions with at most 14 different fail codes, up to 4 parameters. Total: 2 to 7 boundaries. Profile form: 1 to 8 attributes with 2 to 12 options.</td></tr>
                 <tr><td>Sources per person and app</td><td>12</td></tr>
                 <tr><td><code>find_slots</code></td><td>Start date from today to 60 days ahead. Window 3, 7 or 14 days. Slots of 30, 45 or 60 minutes on a 30-minute grid between 08:00 and 20:00 in the person's time zone. No slot starts within two hours from now. Up to 3 slots. Weekdays only unless <code>days</code> is <code>all</code>.</td></tr>
                 <tr><td><code>rank_options</code></td><td><code>top_k</code> from 1 to 3.</td></tr>

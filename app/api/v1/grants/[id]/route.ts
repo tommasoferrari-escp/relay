@@ -1,4 +1,4 @@
-import { appFromKey, getGrant, revokeGrant } from "@/lib/apps";
+import { appFromKey, getGrant, meterOf, revokeGrant } from "@/lib/apps";
 import { getContract } from "@/lib/contracts";
 import { notFound } from "@/lib/errors";
 import { bearer, json, route } from "@/lib/http";
@@ -16,7 +16,8 @@ export const GET = route(async (req: Request, ctx: Ctx) => {
   const g = await load(req, ctx);
   const status = g.revoked_at ? "revoked" : g.expires_at <= Date.now() ? "expired" : "active";
   const budget: Record<string, unknown> = {};
-  for (const op of g.operations) budget[op] = await remaining(g, getContract(op)!);
+  const meter = await meterOf(g);
+  for (const op of g.operations) budget[op] = await remaining(meter, getContract(op)!);
   return json({ id: g.id, kind: g.kind, status, operations: g.operations, scope: { candidate_sets: Object.keys(g.params.candidate_sets ?? {}), aggregates: Object.keys(g.params.aggregates ?? {}), profiles: Object.keys(g.params.profiles ?? {}), checks: Object.keys(g.params.checks ?? {}) }, expires_at: new Date(g.expires_at).toISOString(), budget });
 });
 

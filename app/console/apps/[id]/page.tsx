@@ -1,5 +1,5 @@
 import { listConnections, listGrants, ownerOfApp } from "@/lib/apps";
-import { listAppEvents } from "@/lib/audit";
+import { listAppEvents, usageSummary } from "@/lib/audit";
 import { defHash } from "@/lib/config";
 import { CONTRACTS } from "@/lib/contracts";
 import { appUrl } from "@/lib/env";
@@ -28,7 +28,7 @@ const DEFAULT_INPUT: Record<string, object> = {
 
 export default async function AppPage({ params }: { params: Promise<{ id: string }> }) {
   const { app } = await requireApp((await params).id);
-  const [grants, connectors, events] = await Promise.all([listGrants(app.id), listConnections(ownerOfApp(app.id)), listAppEvents(app.id, 60)]);
+  const [grants, connectors, events, usage] = await Promise.all([listGrants(app.id), listConnections(ownerOfApp(app.id)), listAppEvents(app.id, 60), usageSummary(app.id)]);
   const now = Date.now();
   const active = grants.filter((g) => !g.revoked_at && g.expires_at > now);
   const ops = Object.values(CONTRACTS).filter((c) => c.modes.includes(app.mode));
@@ -145,6 +145,10 @@ export default async function AppPage({ params }: { params: Promise<{ id: string
       <section className="rule">
         <h2>{app.mode === "company" ? "5" : "4"} · Activity</h2>
         <p className="lede">Every request is recorded, including refused ones. Entries are sealed in a chain, so a later edit shows.</p>
+        <div className="tw"><table><thead><tr><th>Last 30 days</th><th>Results released</th><th>Requests refused</th><th>Bits disclosed</th></tr></thead><tbody>
+          {usage.map((u) => <tr key={u.operation}><td>{u.operation}</td><td>{u.released}</td><td>{u.refused}</td><td>{u.bits.toFixed(1)}</td></tr>)}
+          {usage.length === 0 && <tr><td colSpan={4} className="muted">No calls in the last 30 days.</td></tr>}
+        </tbody></table></div>
         <div className="tw"><table><thead><tr><th>When</th><th>Event</th><th>Operation</th><th>Grant</th><th>Detail</th></tr></thead><tbody>
           {events.map((e) => <tr key={e.id}><td className="sm" style={{ whiteSpace: "nowrap" }}>{when(e.ts)}</td><td>{e.type}</td><td>{e.operation ?? ""}</td><td className="sm"><code>{e.grant_id ?? ""}</code></td><td className="sm muted">{e.type === "operation.released" ? `${e.detail.bits} bits · ${e.detail.channel} · receipt ${e.id}` : e.detail.code ? `${e.detail.code} · ${e.detail.channel ?? ""}` : e.detail.reason ?? ""}</td></tr>)}
           {events.length === 0 && <tr><td colSpan={5} className="muted">No activity yet.</td></tr>}

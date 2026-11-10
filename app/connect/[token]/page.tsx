@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { connectState } from "@/lib/connect";
 import { ensureDemo } from "@/lib/demo";
+import { DEVICE_COOKIE, deviceIdOf } from "@/lib/device";
 import { RelayError } from "@/lib/errors";
 import { ConnectClient } from "./ConnectClient";
 import "./connect.css";
@@ -12,7 +14,7 @@ export default async function ConnectPage({ params }: { params: Promise<{ token:
   const { token } = await params;
   await ensureDemo();
   try {
-    const state = await connectState(token);
+    const state = await connectState(token, deviceIdOf((await cookies()).get(DEVICE_COOKIE)?.value));
     return <ConnectClient token={token} initial={state} />;
   } catch (e) {
     const message = e instanceof RelayError ? e.message : "This link could not be opened.";

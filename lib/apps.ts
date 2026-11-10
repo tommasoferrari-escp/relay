@@ -9,7 +9,7 @@ import { bad, denied, notFound, unauthorized } from "./errors";
 export type Account = { id: string; email: string; name: string };
 export type App = { id: string; account_id: string; name: string; mode: Mode; origins: string[]; key_prefix: string; config: AppConfig; created_at: number };
 export type Subject = { id: string; app_id: string; external_ref: string; created_at: number };
-export type Pins = { candidate_sets?: Record<string, string>; aggregates?: Record<string, string>; profiles?: Record<string, string>; checks?: Record<string, string>; facts?: Record<string, Record<string, string>>; timezone?: string };
+export type Pins = { candidate_sets?: Record<string, string>; aggregates?: Record<string, string>; profiles?: Record<string, string>; checks?: Record<string, string>; facts?: Record<string, Record<string, string>>; timezone?: string; device?: string };
 export type Grant = { id: string; app_id: string; subject_id: string | null; kind: "person" | "policy"; label: string; operations: string[]; params: Pins; expires_at: number; revoked_at: number | null; created_at: number };
 export type LinkToken = { id: string; app_id: string; subject_id: string; operations: string[]; params: { candidate_sets?: string[]; aggregates?: string[]; profiles?: string[]; return_url?: string }; origin: string; expires_at: number; used_at: number | null; grant_id: string | null };
 export type Connection = { id: string; owner: string; kind: string; label: string; meta: Record<string, any>; created_at: number };
@@ -58,7 +58,7 @@ export async function createApp(accountId: string, input: { name: string; mode: 
   const id = input.id ?? newId("app");
   const api_key = input.apiKey ?? newSecret("rk");
   const created_at = Date.now();
-  await q("insert into apps (id, account_id, name, mode, origins, key_hash, key_prefix, config, created_at) values ($1,$2,$3,$4,$5::jsonb,$6,$7,'{}'::jsonb,$8)",
+  await q("insert into apps (id, account_id, name, mode, origins, key_hash, key_prefix, config, created_at) values ($1,$2,$3,$4,$5::text::jsonb,$6,$7,'{}'::jsonb,$8)",
     [id, accountId, name, input.mode, JSON.stringify(origins), sha256(api_key), api_key.slice(0, 10), created_at]);
   await appendEvent({ chain: appChain(id), type: "app.created", app_id: id, detail: { name, mode: input.mode } });
   return { app: { id, account_id: accountId, name, mode: input.mode, origins, key_prefix: api_key.slice(0, 10), config: {}, created_at }, api_key };
@@ -80,13 +80,13 @@ export async function rotateKey(appId: string): Promise<string> {
 }
 export async function setConfig(appId: string, config: unknown): Promise<AppConfig> {
   const clean = validateConfig(config);
-  await q("update apps set config = $1::jsonb where id = $2", [JSON.stringify(clean), appId]);
+  await q("update apps set config = $1::text::jsonb where id = $2", [JSON.stringify(clean), appId]);
   await appendEvent({ chain: appChain(appId), type: "app.config_changed", app_id: appId, detail: { sections: Object.keys(clean) } });
   return clean;
 }
 export async function setOrigins(appId: string, origins: unknown): Promise<string[]> {
   const o = normOrigins(origins);
-  await q("update apps set origins = $1::jsonb where id = $2", [JSON.stringify(o), appId]);
+  await q("update apps set origins = $1::text::jsonb where id = $2", [JSON.stringify(o), appId]);
   return o;
 }
 
@@ -114,18 +114,22 @@ export async function subjectFromReceipt(token: string): Promise<Subject | null>
 }
 
 // ---------- connections (encrypted source credentials or uploads) ----------
+/** Used when library code connects a source outside a browser session (tests, scripts). Browser sessions always carry a real device id. */
+export const NO_DEVICE = "none";
 export const ownerOfSubject = (subjectId: string) => `sub:${subjectId}`;
 export const ownerOfApp = (appId: string) => `app:${appId}`;
 export async function addConnection(owner: string, kind: string, label: string, secret: string, meta: Record<string, unknown> = {}): Promise<Connection> {
   const id = newId("con");
   const enc = seal(secret, `${owner}|${id}`);
   const created_at = Date.now();
-  await q("insert into connections (id, owner, kind, label, enc, meta, created_at) values ($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7)", [id, owner, kind, label.slice(0, 80), JSON.stringify(enc), JSON.stringify(meta), created_at]);
+  await q("insert into connections (id, owner, kind, label, enc, meta, created_at) values ($1,$2,$3,$4,$5::text::jsonb,$6::text::jsonb,$7)", [id, owner, kind, label.slice(0, 80), JSON.stringify(enc), JSON.stringify(meta), created_at]);
   return { id, owner, kind, label, meta, created_at };
 }
 export const listConnections = (owner: string) => q<Connection>("select id, owner, kind, label, meta, created_at from connections where owner = $1 order by created_at asc", [owner]);
-export async function readConnections(owner: string, kindPrefix: string): Promise<(Connection & { secret: string })[]> {
-  const rows = await q<Connection & { enc: Sealed }>("select * from connections where owner = $1 and kind like $2 order by created_at asc", [owner, `${kindPrefix}%`]);
+/** Decrypted sources of one kind. With `device`, only sources connected from that browser: a grant can never read sources connected elsewhere. */
+export async function readConnections(owner: string, kindPrefix: string, device?: string): Promise<(Connection & { secret: string })[]> {
+  const all = await q<Connection & { enc: Sealed }>("select * from connections where owner = $1 and kind like $2 order by created_at asc", [owner, `${kindPrefix}%`]);
+  const rows = device === undefined ? all : all.filter((c) => c.meta?.device === device);
   return rows.map(({ enc, ...c }) => ({ ...c, secret: open(enc, `${owner}|${c.id}`) }));
 }
 export async function readConnection(owner: string, id: string): Promise<(Connection & { secret: string }) | null> {
@@ -170,7 +174,7 @@ export async function createLinkToken(app: App, input: { subject: string; operat
   const subject = await getOrCreateSubject(app.id, input.subject);
   const token = newSecret("rl");
   const expires_at = Date.now() + 30 * 60_000;
-  await q("insert into link_tokens (id, app_id, subject_id, operations, params, origin, expires_at, created_at) values ($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7,$8)",
+  await q("insert into link_tokens (id, app_id, subject_id, operations, params, origin, expires_at, created_at) values ($1,$2,$3,$4::text::jsonb,$5::text::jsonb,$6,$7,$8)",
     [sha256(token), app.id, subject.id, JSON.stringify(operations), JSON.stringify(params), origin, expires_at, Date.now()]);
   return { link_token: token, expires_at: new Date(expires_at).toISOString(), subject_id: subject.id };
 }
@@ -193,13 +197,15 @@ function pinsFor(app: App, scope: Pick<LinkToken["params"], "candidate_sets" | "
   return pins;
 }
 
-export async function approveLink(token: string, opts: { days: number; facts?: Record<string, Record<string, string>>; timezone?: string }): Promise<{ grant: Grant; receipt_token: string }> {
+export async function approveLink(token: string, opts: { days: number; facts?: Record<string, Record<string, string>>; timezone?: string; device?: string }): Promise<{ grant: Grant; receipt_token: string }> {
   const lt = await getLinkToken(token);
   const app = (await getApp(lt.app_id))!;
   const days = [1, 7, 30, 90].includes(opts.days) ? opts.days : 30;
   const pins = pinsFor(app, lt.params);
   if (opts.facts) pins.facts = opts.facts;
   if (opts.timezone) pins.timezone = opts.timezone;
+  // The grant only ever reads sources that were connected from the same browser that approved it.
+  pins.device = opts.device ?? NO_DEVICE;
   const claimed = await q("update link_tokens set used_at = $1 where id = $2 and used_at is null returning id", [Date.now(), lt.id]);
   if (!claimed.length) throw denied("link_used", "This link was already used");
   const grant = await insertGrant({ app_id: app.id, subject_id: lt.subject_id, kind: "person", label: "", operations: lt.operations, params: pins, days });
@@ -213,7 +219,7 @@ async function insertGrant(g: { app_id: string; subject_id: string | null; kind:
   const id = newId("gr");
   const created_at = Date.now();
   const expires_at = created_at + g.days * DAY_MS;
-  await q("insert into grants (id, app_id, subject_id, kind, label, operations, params, expires_at, created_at) values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9)",
+  await q("insert into grants (id, app_id, subject_id, kind, label, operations, params, expires_at, created_at) values ($1,$2,$3,$4,$5,$6::text::jsonb,$7::text::jsonb,$8,$9)",
     [id, g.app_id, g.subject_id, g.kind, g.label, JSON.stringify(g.operations), JSON.stringify(g.params), expires_at, created_at]);
   return { id, app_id: g.app_id, subject_id: g.subject_id, kind: g.kind, label: g.label, operations: g.operations, params: g.params, expires_at, revoked_at: null, created_at };
 }
@@ -240,6 +246,11 @@ const GRANT_COLS = "id, app_id, subject_id, kind, label, operations, params, exp
 export const getGrant = (id: string) => one<Grant>(`select ${GRANT_COLS} from grants where id = $1`, [id]);
 export const listGrants = (appId: string) => q<Grant>(`select ${GRANT_COLS} from grants where app_id = $1 order by created_at desc limit 200`, [appId]);
 export const listSubjectGrants = (subjectId: string) => q<Grant>(`select ${GRANT_COLS} from grants where subject_id = $1 order by created_at desc`, [subjectId]);
+/** What the disclosure budget is counted against: the person (per app) for personal grants, the grant itself for company policies. */
+export async function meterOf(g: Grant): Promise<{ id: string; created_at: number }> {
+  const subject = g.subject_id ? await getSubject(g.subject_id) : null;
+  return subject ? { id: `sub:${subject.id}`, created_at: subject.created_at } : { id: g.id, created_at: g.created_at };
+}
 export const chainOfGrant = (g: Pick<Grant, "subject_id" | "app_id">) => (g.subject_id ? subjectChain(g.subject_id) : appChain(g.app_id));
 export async function revokeGrant(grant: Grant, by: "person" | "app" | "console"): Promise<void> {
   const rows = await q("update grants set revoked_at = $1, agent_hash = null where id = $2 and revoked_at is null returning id", [Date.now(), grant.id]);

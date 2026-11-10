@@ -1,3 +1,4 @@
+import { NO_DEVICE } from "../apps";
 import type { AggregateDef } from "../config";
 import { defHash } from "../config";
 import { log2 } from "../contracts";
@@ -38,7 +39,7 @@ export const aggregate: OpDef<In> = {
       return { output: bucketOf(v, def.buckets), meta: { engine: "rules" } };
     }
     const since = ctx.now - def.months * 30 * DAY_MS;
-    const rows = (await transactionsFor(ctx.grant.subject_id!)).filter((t) => t.d >= since && t.d <= ctx.now)
+    const rows = (await transactionsFor(ctx.grant.subject_id!, ctx.grant.params.device ?? NO_DEVICE)).filter((t) => t.d >= since && t.d <= ctx.now)
       .filter((t) => (def.direction === "income" ? t.a > 0 : t.a < 0 && (def.category === "all" ? t.c !== "income" : t.c === def.category)));
     const total = rows.reduce((s, t) => s + Math.abs(t.a), 0);
     const value = def.metric === "total" ? total : total / def.months;

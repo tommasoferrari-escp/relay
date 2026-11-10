@@ -65,6 +65,7 @@ const STORED: { what: string; how: string }[] = [
   { what: "Documents and notes", how: "The text is stored encrypted, up to 400,000 characters per file. Ranking and profile suggestions need the text itself, so it is not reduced further. At most 24,000 characters are used in one computation." },
   { what: "Bank export (CSV)", how: "Each row is reduced to date, signed amount and a category. The description and merchant text are dropped after categorising. Up to 20,000 rows are stored, encrypted." },
   { what: "Company connectors", how: "The database connection string, or the API base address and one header, stored encrypted. Records are read when an operation runs and are not copied into Relay." },
+  { what: "The browser a person used", how: "A random id in a cookie on Relay's own address. Sources are tied to it, and an approval can only use sources connected from the same browser. An app that holds a consent link but not the person's browser sees none of their sources and cannot approve on their behalf. On a new browser the person connects their sources again." },
   { what: "Keys and tokens", how: "API keys, link tokens, agent tokens and receipt links are stored as SHA-256 hashes. Console passwords are stored as scrypt hashes." },
   { what: "Audit log", how: "Every approval, source change, release, refusal and block. A release entry holds the request, the released result and its hash, the bits charged, and how it was computed. Log entries are not encrypted by Relay." },
   { what: "Stored answers", how: "The released result of each question, so the same question returns the same answer." },
@@ -158,7 +159,7 @@ export default async function TrustPage() {
           </div>
           <div className="card top">
             <p className="lab">4 · A budget</p>
-            <p>Each answer is charged in bits to a 30-day budget, per grant and per operation. When the budget or the call count is used up, new questions are refused until the period ends.</p>
+            <p>Each answer is charged in bits to a 30-day budget, per person, per app and per operation (per policy grant in company mode). When the budget or the call count is used up, new questions are refused until the period ends.</p>
           </div>
           <div className="card top">
             <p className="lab">5 · Definitions pinned by hash</p>
@@ -171,18 +172,18 @@ export default async function TrustPage() {
           </Link>
         </div>
         <div className="note" style={{ marginTop: 14 }}>
-          <b>What the budget does not do.</b> It is counted per grant. If a person approves the same app again, the new grant has a new budget. Two apps that pool their results
+          <b>What the budget does not do.</b> It follows the person for one app, so approving the same app again does not reset it. It does not span apps. Two apps that pool their results
           can learn more than either alone. In company mode the budget belongs to the policy grant, so it limits the agent as a whole, across all records.
         </div>
       </section>
 
       <section aria-labelledby="log">
         <p className="eyebrow">Audit log</p>
-        <h2 id="log">A hash chain per person, and a receipt for every result</h2>
+        <h2 id="log">A sealed log per person, and a receipt for every result</h2>
         <div className="split">
           <div className="pane">
             <h3>The log</h3>
-            <p>Each person has their own chain of entries. Company-mode apps have one chain per app. Every entry includes the hash of the entry before it, so a later edit to any entry breaks the chain from that point on.</p>
+            <p>Each person has their own chain of entries. Company-mode apps have one chain per app. Every entry is sealed together with the entry before it, using a key that is not in the database. The newest position is kept in a separately sealed record. An edited, removed, reordered or re-sealed entry breaks the chain, and so does cutting entries off the end.</p>
             <p style={{ marginBottom: 0 }}>Approvals, declined requests, source changes, releases, refused requests on a grant, blocked results, revocations and issued agent tokens are recorded.</p>
           </div>
           <div className="pane">
@@ -192,7 +193,7 @@ export default async function TrustPage() {
           </div>
         </div>
         <p className="sm muted" style={{ marginTop: 10 }}>
-          Limit: the chain detects edits to single entries. It is stored in Relay's own database, so it does not protect against someone who can rewrite the whole chain. The
+          Limit: the log is stored in Relay's own database. Someone who can write to the database and saved an earlier copy could put the whole log and its head back to that earlier state, and this would not show until the latest seal is published somewhere outside Relay. Someone who also holds the key can re-seal anything. The
           receipts page is private to whoever has its link.
         </p>
       </section>

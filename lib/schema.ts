@@ -40,6 +40,7 @@ export const SCHEMA: string[] = [
      type text not null, app_id text, grant_id text, operation text, detail jsonb not null,
      prev_hash text not null, hash text not null, primary key (chain, seq))`,
   `create index if not exists events_app on events (app_id, ts)`,
+  `create table if not exists chain_heads (chain text primary key, seq int not null, hash text not null, mac text not null)`,
   `create table if not exists oauth_states (
      id text primary key, link_token text not null, provider text not null, created_at double precision not null)`,
   `create table if not exists demo_orders (

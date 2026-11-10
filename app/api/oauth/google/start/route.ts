@@ -1,6 +1,7 @@
 import { getLinkToken } from "@/lib/apps";
 import { newId, seal } from "@/lib/crypto";
 import { q } from "@/lib/db";
+import { ensureDevice } from "@/lib/device";
 import { appUrl, googleConfig } from "@/lib/env";
 import { bad } from "@/lib/errors";
 import { route } from "@/lib/http";
@@ -16,5 +17,6 @@ export const GET = route(async (req: Request) => {
   await q("insert into oauth_states (id, link_token, provider, created_at) values ($1,$2,'google',$3)", [state, JSON.stringify(seal(token, state)), Date.now()]);
   const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   u.search = new URLSearchParams({ client_id: g.clientId, redirect_uri: `${appUrl()}/api/oauth/google/callback`, response_type: "code", scope: GOOGLE_SCOPE, access_type: "offline", prompt: "consent", state }).toString();
-  return Response.redirect(u.toString(), 302);
+  // Make sure this browser has its device id before it leaves for Google, so the calendar is tied to it on return.
+  return new Response(null, { status: 302, headers: { location: u.toString(), ...ensureDevice(req).setCookie } });
 });

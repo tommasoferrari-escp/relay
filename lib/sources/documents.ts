@@ -1,12 +1,12 @@
-import { addConnection, ownerOfSubject, readConnections } from "../apps";
+import { NO_DEVICE, addConnection, ownerOfSubject, readConnections } from "../apps";
 import { RelayError, bad } from "../errors";
 
 const MAX_DOC = 400_000;
-export async function addDocument(subjectId: string, name: string, text: string) {
+export async function addDocument(subjectId: string, name: string, text: string, device = NO_DEVICE) {
   if (!text.trim()) throw bad("empty_file", "That file is empty");
   if (text.length > MAX_DOC) text = text.slice(0, MAX_DOC);
   if (/\u0000/.test(text.slice(0, 2000))) throw bad("not_text", "Only text files are supported (.txt, .md, .csv, .json)");
-  return addConnection(ownerOfSubject(subjectId), "documents_upload", name.slice(0, 80) || "Document", text, { chars: text.length });
+  return addConnection(ownerOfSubject(subjectId), "documents_upload", name.slice(0, 80) || "Document", text, { chars: text.length, device });
 }
 
 export const SAMPLE_PROFILE = `Notes and history (sample person)
@@ -19,11 +19,11 @@ export const SAMPLE_PROFILE = `Notes and history (sample person)
 - Budget: mid-range. Typical weekend trip costs 250 to 400 euros.
 - Travels mostly with one friend. No kids. Has a dog that comes along when possible.
 - Learning Spanish, level A2. Would like more practice.`;
-export const addSampleProfile = (subjectId: string) => addConnection(ownerOfSubject(subjectId), "documents_sample", "Sample notes", SAMPLE_PROFILE, { chars: SAMPLE_PROFILE.length });
+export const addSampleProfile = (subjectId: string, device = NO_DEVICE) => addConnection(ownerOfSubject(subjectId), "documents_sample", "Sample notes", SAMPLE_PROFILE, { chars: SAMPLE_PROFILE.length, device });
 
 /** The person's private text, used only inside compute. */
-export async function documentsFor(subjectId: string, maxChars = 24_000): Promise<{ label: string; text: string }[]> {
-  const cons = await readConnections(ownerOfSubject(subjectId), "documents_");
+export async function documentsFor(subjectId: string, device: string, maxChars = 24_000): Promise<{ label: string; text: string }[]> {
+  const cons = await readConnections(ownerOfSubject(subjectId), "documents_", device);
   if (!cons.length) throw new RelayError("no_source", 409, "This person has not shared any documents");
   const per = Math.floor(maxChars / cons.length);
   return cons.map((c) => ({ label: c.label, text: c.secret.slice(0, per) }));

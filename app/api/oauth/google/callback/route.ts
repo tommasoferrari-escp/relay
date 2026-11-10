@@ -1,4 +1,5 @@
 import { addConnection, getLinkToken, ownerOfSubject } from "@/lib/apps";
+import { deviceFromRequest } from "@/lib/device";
 import { appendEvent, subjectChain } from "@/lib/audit";
 import { open } from "@/lib/crypto";
 import { one, q } from "@/lib/db";
@@ -17,8 +18,10 @@ export const GET = route(async (req: Request) => {
   const back = `${appUrl()}/connect/${token}`;
   const code = p.get("code");
   if (!code) return Response.redirect(`${back}?notice=google_cancelled`, 302);
+  const device = deviceFromRequest(req);
+  if (!device) throw bad("invalid_state", "This sign-in attempt came from a different browser. Start again from the app.");
   const refresh = await googleExchange(code, `${appUrl()}/api/oauth/google/callback`);
-  const con = await addConnection(ownerOfSubject(lt.subject_id), "calendar_google", "Google Calendar (busy times only)", refresh, {});
+  const con = await addConnection(ownerOfSubject(lt.subject_id), "calendar_google", "Google Calendar (busy times only)", refresh, { device });
   await appendEvent({ chain: subjectChain(lt.subject_id), type: "source.connected", app_id: lt.app_id, detail: { kind: con.kind, label: con.label } });
   return Response.redirect(back, 302);
 });

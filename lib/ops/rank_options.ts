@@ -1,3 +1,4 @@
+import { NO_DEVICE } from "../apps";
 import type { Candidate } from "../config";
 import { defHash } from "../config";
 import { arrangements, log2 } from "../contracts";
@@ -58,7 +59,7 @@ export const rankOptions: OpDef<In> = {
   },
   async run(ctx, i) {
     const items = ctx.app.config.candidate_sets![i.candidate_set].items;
-    const docs = (await documentsFor(ctx.grant.subject_id!)).map((d) => d.text).join("\n\n");
+    const docs = (await documentsFor(ctx.grant.subject_id!, ctx.grant.params.device ?? NO_DEVICE)).map((d) => d.text).join("\n\n");
     let ranking: string[] | null = null;
     let engine = "rules";
     if (llmAvailable()) {

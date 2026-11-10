@@ -1,10 +1,11 @@
+import { databaseUrl } from "./env";
 import { SCHEMA } from "./schema";
 
 type Driver = { query: (text: string, params: unknown[]) => Promise<any[]>; close: () => Promise<void> };
 const g = globalThis as unknown as { __relayDb?: Promise<Driver> };
 
 async function connect(): Promise<Driver> {
-  const url = process.env.RELAY_DB === "memory" ? "" : process.env.DATABASE_URL;
+  const url = databaseUrl();
   let d: Driver;
   if (url) {
     const postgres = (await import("postgres")).default;

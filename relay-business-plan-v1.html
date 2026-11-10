@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay Business Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --ink:#111312; --muted:#646a66; --line:#dde1de; --card:#ffffff; --soft:#f2f4f2;
+  --green:#1d6b4c; --green-soft:#e5f0ea; --green-line:#2f8a65;
+  --sand:#f7f0d9; --sand-line:#8a6d1a; --amber:#7d6200;
+  --red:#a03a29; --red-soft:#f8e7e3;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1110; --ink:#eef1ef; --muted:#a2a8a4; --line:#2a2f2c; --card:#151817; --soft:#1b1f1d;
+    --green:#74d1a3; --green-soft:#15271f; --green-line:#3d9a74;
+    --sand:#2a2513; --sand-line:#c7a849; --amber:#e2c466;
+    --red:#f0907e; --red-soft:#2d1a16;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1110; --ink:#eef1ef; --muted:#a2a8a4; --line:#2a2f2c; --card:#151817; --soft:#1b1f1d;
+  --green:#74d1a3; --green-soft:#15271f; --green-line:#3d9a74;
+  --sand:#2a2513; --sand-line:#c7a849; --amber:#e2c466;
+  --red:#f0907e; --red-soft:#2d1a16;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 16px 72px}
+@media(min-width:760px){.wrap{padding:44px 40px 96px}}
+a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.meta b{color:var(--ink)}
+h1{font-size:clamp(44px,9vw,84px);line-height:.95;letter-spacing:-.035em;margin:18px 0 14px;font-weight:800}
+.tag{font-size:clamp(19px,2.6vw,25px);line-height:1.3;max-width:780px;margin:0 0 22px;letter-spacing:-.01em}
+section{border-top:2px solid var(--ink);margin-top:44px;padding-top:16px}
+.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin:0 0 6px}
+h2{font-size:clamp(26px,4vw,36px);line-height:1.08;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}
+h3{font-size:18px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+.lede{color:var(--muted);font-size:17px;max-width:800px;margin:0 0 20px}
+p{margin:0 0 10px}
+small,.sm{font-size:13.5px}
+.muted{color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:620px){.g2,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px){.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;break-inside:avoid}
+.card p{font-size:14.5px;color:var(--muted);margin:0 0 6px}
+.card p b,.card li b{color:var(--ink)}
+.card ul{margin:4px 0 0;padding-left:18px;font-size:14.5px;color:var(--muted)}
+.card li{margin:3px 0}
+.card.green{background:var(--green-soft);border-color:var(--green-line)}
+.card.sand{background:var(--sand);border-color:var(--sand-line)}
+.card.red{background:var(--red-soft);border-color:var(--red)}
+.card.green p,.card.sand p,.card.red p,.card.green li,.card.sand li,.card.red li{color:var(--ink)}
+.card.top{border-top:3px solid var(--ink)}
+.card.topg{border-top:3px solid var(--green-line)}
+.lab{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin:0 0 6px;color:var(--ink)}
+.lab.g{color:var(--green)}
+.big,.card p.big{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:0 0 6px;color:var(--ink)}
+.big small{font-size:14px;font-weight:500;letter-spacing:0}
+.card p.lab{font-size:11.5px;color:var(--ink);margin:0 0 6px}
+.card p.lab.g{color:var(--green)}
+.note{border:1px solid var(--sand-line);background:var(--sand);border-radius:12px;padding:14px 16px;margin:14px 0;font-size:15.5px;break-inside:avoid}
+.note.g{border-color:var(--green-line);background:var(--green-soft)}
+.note.r{border-color:var(--red);background:var(--red-soft)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:640px}
+th{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;text-align:left;color:var(--muted);background:var(--soft);padding:9px 12px;font-weight:700;white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700}
+td .muted{font-weight:400}
+tr{break-inside:avoid}
+code,.mono{font-family:var(--mono);font-size:12.5px;background:var(--soft);border-radius:5px;padding:1px 6px}
+pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;margin:12px 0;break-inside:avoid}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap;border:1px solid transparent}
+.p-g{background:var(--green-soft);color:var(--green);border-color:var(--green-line)}
+.p-s{background:var(--sand);color:var(--amber);border-color:var(--sand-line)}
+.p-n{background:var(--soft);color:var(--muted);border-color:var(--line)}
+.p-r{background:var(--red-soft);color:var(--red);border-color:var(--red)}
+.p-k{background:var(--ink);color:var(--bg)}
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 24px;font-size:15px;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--line)}
+.toc a{text-decoration:none;display:flex;gap:10px}
+.toc a b{min-width:20px}
+/* boundary diagram */
+.bd{display:grid;gap:12px;grid-template-columns:1fr;align-items:stretch;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);break-inside:avoid}
+@media(min-width:860px){.bd{grid-template-columns:200px 1fr 200px}}
+.bd h4{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.chip{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-weight:600;font-size:14px;margin:0 0 6px;background:var(--card)}
+.chip small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.chip.s{background:var(--sand);border-color:var(--sand-line)}
+.chip.off{color:var(--muted);border-style:dashed}
+.core{border:2px dashed var(--ink);border-radius:14px;padding:14px;background:var(--soft)}
+.steps{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0}
+@media(min-width:620px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:13px;color:var(--muted)}
+.step b{display:block;color:var(--ink);font-size:15px}
+.rail{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rail .chip{margin:0;flex:1 1 150px}
+.rail .chip.g{background:var(--green-soft);border-color:var(--green-line)}
+/* flow / timeline */
+.flow{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:760px){.flow{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none}}
+.flow .card{position:relative}
+.gate{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:14px}
+.gate b{color:var(--green)}
+.when{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px;display:block}
+/* bars */
+.bar{display:flex;height:26px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin:6px 0 8px;font-size:12px;font-weight:700}
+.bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 4px}
+.b1{background:var(--ink);color:var(--bg)}.b2{background:var(--green-line);color:#fff}.b3{background:var(--sand);color:var(--amber)}.b4{background:var(--soft);color:var(--muted)}
+.fun{display:grid;gap:6px;margin:10px 0}
+.fun div{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.fun div b{white-space:nowrap}
+.fun .w1{width:100%}.fun .w2{width:86%}.fun .w3{width:70%}.fun .w4{width:54%}.fun .w5{width:40%;background:var(--green-soft);border-color:var(--green-line)}
+@media(max-width:620px){.fun div{width:100%!important}}
+/* 2x2 */
+.q{display:grid;grid-template-columns:1fr;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;break-inside:avoid}
+@media(min-width:700px){.q{grid-template-columns:1fr 1fr}}
+.q>div{padding:14px 16px;border-top:1px solid var(--line);background:var(--card)}
+.q>div.hot{background:var(--green-soft);outline:2px solid var(--ink);outline-offset:-2px}
+.q ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
+.q li b{color:var(--ink)}
+.score{font-family:var(--mono);font-size:13px;letter-spacing:1px;white-space:nowrap}
+.src{font-size:12.5px;color:var(--muted);margin-top:8px}
+.src a{color:var(--muted)}
+sup{font-size:10.5px;font-weight:700;color:var(--green);margin-left:1px}
+sup a{text-decoration:none}
+.sources{columns:1;font-size:13px;color:var(--muted);padding-left:22px}
+@media(min-width:800px){.sources{columns:2;column-gap:36px}}
+.sources li{margin:0 0 5px;break-inside:avoid;overflow-wrap:anywhere}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:44px;padding-top:14px;font-size:13px;color:var(--muted)}
+@media print{
+  body{font-size:12.5px}.wrap{padding:0;max-width:none}
+  section{break-before:auto;margin-top:26px}
+  h2,h3,.eyebrow,.lede{break-after:avoid}
+  .card,.note,.bd,.q,table,pre,.tw{break-inside:avoid}
+  .tw{overflow:visible}table{min-width:0}
+  a{text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="meta"><span><b>Relay</b> · working name</span><span>Business plan · version 1</span><span>10 November 2026</span><span>For co-founders</span></div>
+  <h1>Relay</h1>
+  <p class="tag">Give AI agents and apps <b>answers, not access</b>. An open-source, EU-hosted boundary that runs approved operations on personal data and releases only the result.</p>
+
+  <div class="grid g4">
+    <div class="card top"><p class="lab">What we sell</p><p>A boundary, hosted or self-hosted. Apps and agents call a fixed operation and get a small, fixed-format result. They never get the records.</p></div>
+    <div class="card top"><p class="lab">Who buys first</p><p>EU software teams shipping an AI agent or assistant that touches personal data and must pass a privacy or security review.</p></div>
+    <div class="card top"><p class="lab">Why they pay</p><p>The agent never sees raw data, so it can't leak it or be steered by it. The audit trail for the review comes built in.</p></div>
+    <div class="card top"><p class="lab">How we charge</p><p>Free open-source core. Cloud from €79 a month plus active connected users. Enterprise licence from €15k a year. Paid pilots first.</p></div>
+    <div class="card topg"><p class="lab g">First proof · 1 Mar 2027</p><p>3 operations, 3 kinds of source, consent widget, MCP server, and 16 attack tests passed.</p></div>
+    <div class="card topg"><p class="lab g">First money · 30 Jun 2027</p><p>3 paid design partners on the same operations.</p></div>
+    <div class="card sand"><p class="lab">Biggest risk</p><p>Demand. The closest precedent, Crosshatch, closed in July 2025, and raw access is still what developers reach for.</p></div>
+    <div class="card sand"><p class="lab">Decide this month</p><p>A new name, who applies for the grant due 30 Nov, and the 15 buyer interviews.</p></div>
+  </div>
+  <p class="sm muted" style="margin-top:12px">Based on desk research done on 10 Nov 2026, with sources at the end. There are still no buyer interviews, so demand remains the main untested assumption. This is not legal advice.</p>
+
+  <nav class="toc">
+    <a href="#c1"><b>1</b> What changed since draft 2</a>
+    <a href="#c2"><b>2</b> Why now</a>
+    <a href="#c3"><b>3</b> Options considered</a>
+    <a href="#c4"><b>4</b> Customer and promise</a>
+    <a href="#c5"><b>5</b> Product v1</a>
+    <a href="#c6"><b>6</b> Data sources</a>
+    <a href="#c7"><b>7</b> Competition</a>
+    <a href="#c8"><b>8</b> Business model</a>
+    <a href="#c9"><b>9</b> Go-to-market</a>
+    <a href="#c10"><b>10</b> Legal design</a>
+    <a href="#c11"><b>11</b> Build spec</a>
+    <a href="#c12"><b>12</b> Roadmap and gates</a>
+    <a href="#c13"><b>13</b> Money</a>
+    <a href="#c14"><b>14</b> Team</a>
+    <a href="#c15"><b>15</b> Risks and stop rules</a>
+    <a href="#c16"><b>16</b> Next 14 days</a>
+    <a href="#c17"><b>17</b> Sources</a>
+  </nav>
+</header>
+
+<section id="c1">
+  <p class="eyebrow">1 · What changed since draft 2</p>
+  <h2>Ten gaps, what research found, what v1 decides</h2>
+  <div class="tw"><table>
+    <tr><th>Gap in draft 2</th><th>What research found</th><th>Decision in v1</th></tr>
+    <tr><td>No reason to pay</td><td>Raw access is free. Google's yearly security audit costs only about $540–720, so "skip the audit" is not a pitch.<sup><a href="#s17">17</a></sup> The real pain is trust: 21% of people would let an agent read their inbox, and 59% of tech executives name security and compliance as the top barrier to scaling agents.<sup><a href="#s2">2</a>,<a href="#s3">3</a></sup></td><td>Sell a safer agent that passes review. Test whether narrow requests raise consent before claiming it.</td></tr>
+    <tr><td>First demo proves little</td><td>Confirmed: Google's free/busy permission already returns busy times only, with no titles or attendees.<sup><a href="#s16">16</a></sup></td><td>Keep <code>find_slots</code> as the cleanest proof of the boundary. Don't sell it as the product.</td></tr>
+    <tr><td>"Empty corner"</td><td>Partly true. Crosshatch built nearly this and closed after 10 months. Reclaim sells user-approved facts today. Fabric shares exported platform data with agents.<sup><a href="#s7">7</a>,<a href="#s8">8</a>,<a href="#s9">9</a></sup></td><td>Claim only what is unoccupied: open source, EU, computed results, one boundary for both modes, built for MCP.</td></tr>
+    <tr><td>Source access</td><td>Google treats derived results like raw data. Passing them on is allowed only for a visible user-facing feature with consent, and never for lending.<sup><a href="#s14">14</a></sup> Reading Gmail is out of reach for now. Spotify and Strava forbid the model.<sup><a href="#s17">17</a>,<a href="#s19">19</a></sup></td><td>Start with calendars, files the user picks or uploads, and data a company already holds. Drop Spotify and Gmail.</td></tr>
+    <tr><td>Relay holds everything</td><td>Attested servers are possible in the EU but heavy for a small team.<sup><a href="#s28">28</a></sup> Self-hosting removes the problem entirely.</td><td>Company mode runs inside the customer's own infrastructure first. Hosted personal mode stores tokens and receipts only.</td></tr>
+    <tr><td>Liability pitch</td><td>Results are still personal data for the app. In personal mode Relay is a data controller and probably a regulated "data intermediation service".<sup><a href="#s22">22</a>,<a href="#s23">23</a></sup></td><td>Say "you never hold raw data, tokens or credentials". Use the EU intermediary registration as a trust badge.</td></tr>
+    <tr><td>Build before asking</td><td>No public data shows that narrower requests raise consent. Nobody has measured it.</td><td>Four weeks of interviews and a consent test first. Every gate now has a demand condition.</td></tr>
+    <tr><td>Two modes, two companies</td><td>Company mode has budget today and the lightest legal load. Personal mode carries the vision and the heavier duties.</td><td>One buyer (agent teams) and one engine. Earn with company-mode pilots, prove personal mode in public, and scale it only after its own gate.</td></tr>
+    <tr><td>Thin pricing</td><td>Comparable tools charge a small platform fee plus connected accounts or calls. Microsoft bans reselling its data.<sup><a href="#s18">18</a>,<a href="#s30">30</a></sup></td><td>Charge for the platform, connected users and compute. Never per record or per answer.</td></tr>
+    <tr><td>Name</td><td>"Relay" clashes with Modern Relay (AI-agent infrastructure) and relay.app. "Tessera" is the name of a transparency-log library this product would use.<sup><a href="#s35">35</a></sup></td><td>Pick a new name before anything goes public. "Relay" stays as the internal codename.</td></tr>
+  </table></div>
+</section>
+
+<section id="c2">
+  <p class="eyebrow">2 · Why now</p>
+  <h2>People and companies want agents, but won't hand over the data</h2>
+  <p class="lede">Agents are useful only with personal data. Most people and most security teams refuse to give it to them raw. That gap is the opening.</p>
+  <div class="grid g4">
+    <div class="card"><p class="big">21%</p><p>of people would give an AI agent read access to their main inbox (11,000 people, 12 countries, 2026).<sup><a href="#s2">2</a></sup></p></div>
+    <div class="card"><p class="big">7%</p><p>are fully comfortable giving AI access to their data. 24% would stop using an AI rather than connect a financial account.<sup><a href="#s1">1</a></sup></p></div>
+    <div class="card"><p class="big">59%</p><p>of 2,000 tech executives name security and compliance as the top barrier to scaling agents. KPMG reports 77% for data privacy.<sup><a href="#s3">3</a>,<a href="#s4">4</a></sup></p></div>
+    <div class="card"><p class="big">35k</p><p>MCP servers in the official registry by September 2026. Every product is being asked to open up to agents.<sup><a href="#s6">6</a></sup></p></div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card"><h3>The plumbing is ready</h3><p>The July 2026 MCP standard builds in sign-in and per-user consent, so an agent can ask a person for approval in a standard way.<sup><a href="#s26">26</a></sup></p></div>
+    <div class="card"><h3>Private AI is now cheap</h3><p>One AI operation costs €0.0004 to €0.007 on EU-hosted models. Attested inference, where the operator can't read the prompt, costs about twice the plain price.<sup><a href="#s27">27</a></sup></p></div>
+    <div class="card"><h3>The big assistants take raw data</h3><p>ChatGPT pulls bank transactions through Plaid, and Gemini reads Gmail directly. No neutral layer gives results only.</p></div>
+  </div>
+  <div class="note"><b>Counter-signal.</b> One Gartner pulse from June 2026 shows privacy concern among executives falling from 73% to 19%.<sup><a href="#s5">5</a></sup> The surveys disagree, which is one more reason the interviews come first.</div>
+</section>
+
+<section id="c3">
+  <p class="eyebrow">3 · Options considered</p>
+  <h2>Seven ways in, scored on five tests</h2>
+  <p class="lede">Each option was checked on whether we can reach the data, how heavy the law is, whether a budget exists today, how much room there is to differ, and whether a small part-time team can sell it.</p>
+  <div class="tw"><table>
+    <tr><th>Option</th><th>Data access</th><th>Legal load</th><th>Budget today</th><th>Room to differ</th><th>Small-team fit</th><th>Verdict</th></tr>
+    <tr><td>Company mode: agents on data the company already holds, including its customers' own assistants</td><td><span class="pill p-g">Easy</span></td><td><span class="pill p-g">Light</span></td><td><span class="pill p-g">Yes</span></td><td><span class="pill p-s">Some</span></td><td><span class="pill p-s">Pilots</span></td><td><span class="pill p-k">First revenue</span></td></tr>
+    <tr><td>Personal mode for AI-product teams: ranking, slots, reviewed profile facts</td><td><span class="pill p-s">Partial</span></td><td><span class="pill p-r">Heavy</span></td><td><span class="pill p-s">Small</span></td><td><span class="pill p-g">Wide</span></td><td><span class="pill p-g">Self-serve</span></td><td><span class="pill p-g">Prove in public, gated</span></td></tr>
+    <tr><td>Scheduling and booking</td><td><span class="pill p-g">Easy</span></td><td><span class="pill p-g">Light</span></td><td><span class="pill p-s">Small</span></td><td><span class="pill p-r">None</span></td><td><span class="pill p-g">Self-serve</span></td><td><span class="pill p-n">Demo only</span></td></tr>
+    <tr><td>Eligibility checks from bank data (income, affordability, tenancy)</td><td><span class="pill p-r">Licence</span></td><td><span class="pill p-r">Heaviest</span></td><td><span class="pill p-g">Yes</span></td><td><span class="pill p-r">Crowded</span></td><td><span class="pill p-r">No</span></td><td><span class="pill p-r">Avoid in year one</span></td></tr>
+    <tr><td>Proofs of single facts from any account</td><td><span class="pill p-s">Own tech</span></td><td><span class="pill p-s">Medium</span></td><td><span class="pill p-s">Some</span></td><td><span class="pill p-r">Reclaim leads</span></td><td><span class="pill p-r">No</span></td><td><span class="pill p-n">No</span></td></tr>
+    <tr><td>Inbox receipts for shopping and travel apps</td><td><span class="pill p-r">Gmail blocked</span></td><td><span class="pill p-r">Heavy</span></td><td><span class="pill p-n">Unclear</span></td><td><span class="pill p-s">Some</span></td><td><span class="pill p-r">No</span></td><td><span class="pill p-n">No</span></td></tr>
+    <tr><td>Consumer app: a personal data vault</td><td><span class="pill p-s">Partial</span></td><td><span class="pill p-r">Heavy</span></td><td><span class="pill p-r">None</span></td><td><span class="pill p-r">None</span></td><td><span class="pill p-r">No</span></td><td><span class="pill p-n">No: a decade of failures</span><sup><a href="#s36">36</a></sup></td></tr>
+  </table></div>
+  <div class="note g"><b>The choice.</b> Build one engine. Sell it first where the customer already holds the data, because that needs no platform approval, no consumer consent funnel and the least law. In parallel, run personal mode in the open with demos, the consent test and grants, and start selling it only when its gate is passed.</div>
+</section>
+
+<section id="c4">
+  <p class="eyebrow">4 · Customer and promise</p>
+  <h2>One buyer: the team that has to get an agent past review</h2>
+  <div class="grid g3">
+    <div class="card top"><p class="lab">Ideal first customer</p><p><b>EU software company, 10 to 300 people</b>, shipping an AI assistant, agent or MCP server that touches personal data.</p><p>Champion: engineering or product lead. Approver: data-protection officer or security lead.</p></div>
+    <div class="card"><p class="lab">What triggers the purchase</p><ul><li>A security or privacy review is blocking launch.</li><li>Customers ask "does the AI see my data?"</li><li>The company is about to expose its product to customers' assistants.</li><li>Users refuse to connect their accounts.</li></ul></div>
+    <div class="card"><p class="lab">What they compare us with</p><ul><li>Building narrow endpoints by hand.</li><li>Masking fields with a gateway.</li><li>Giving the agent raw access and hoping.</li><li>Not shipping the feature.</li></ul></div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card green"><h3>Contain the agent</h3><p>The agent never receives raw records or untrusted text. Hidden instructions in an email or note can't reach it, and it can't reveal more than the contract allows.</p></div>
+    <div class="card green"><h3>Pass the review</h3><p>Each operation comes with a contract, an audit log and a receipt per person. That is the evidence a data-protection officer asks for.</p></div>
+    <div class="card green"><h3>Prove it</h3><p>The code is public, every release is logged, and any build can be reproduced. Self-hosted, the data never leaves the customer.</p></div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>Mode</th><th>Why they pay</th><th>What we still have to prove</th></tr>
+    <tr><td>Company mode</td><td>The agent feature ships with security sign-off and a ready audit trail, without the team designing its own disclosure rules.</td><td>That contracts beat field masking in a real review. Three pilots will show it.</td></tr>
+    <tr><td>Personal mode</td><td>More users say yes to a narrow request. One integration covers consent, connections, receipts and revocation, and the app holds no raw data or tokens.</td><td>That narrow requests really raise consent. Nobody has measured it, so we will.</td></tr>
+  </table></div>
+  <div class="grid g2">
+    <div class="card"><p class="lab g">Say</p><ul><li>"Answers, not access."</li><li>"Bounded disclosure: each app can learn only this much, per person, per month."</li><li>"You never hold raw data, tokens or credentials."</li><li>"Open code, logged releases, reproducible builds."</li></ul></div>
+    <div class="card"><p class="lab">Never say</p><ul><li>"No leakage" or "injection-proof".</li><li>"GDPR doesn't apply" or "liability transferred".</li><li>"Verify it yourself" before servers are attested.</li><li>"Zero-knowledge". It isn't.</li></ul></div>
+  </div>
+</section>
+
+<section id="c5">
+  <p class="eyebrow">5 · Product v1</p>
+  <h2>One boundary, three operations, two ways to run it</h2>
+  <p class="lede">An app or agent asks Relay to run a registered operation. Relay checks the rules, fetches only what it needs, computes privately and releases a result that fits a fixed contract.</p>
+  <div class="bd">
+    <div>
+      <h4>Where data lives</h4>
+      <div class="chip">Calendars<small>Google and Microsoft · v1</small></div>
+      <div class="chip">Files the person picks<small>uploads and exports · v1</small></div>
+      <div class="chip s">Company database or API<small>company mode · v1</small></div>
+      <div class="chip off">Platform exports<small>EU portability law · next</small></div>
+      <div class="chip off">Bank, wearables<small>licensed partners · later</small></div>
+    </div>
+    <div class="core">
+      <h4>Relay · open source · EU</h4>
+      <div class="rail"><div class="chip">Person approves each app<small>personal mode</small></div><div class="chip s">Company sets the policy<small>company mode</small></div></div>
+      <div class="steps">
+        <div class="step"><b>1 Check</b>is the grant valid for this app and operation?</div>
+        <div class="step"><b>2 Fetch</b>only the fields this call needs</div>
+        <div class="step"><b>3 Compute</b>rules, or an AI model with no tools</div>
+        <div class="step"><b>4 Release</b>result must fit the contract and the budget</div>
+      </div>
+      <div class="rail"><div class="chip">Audit log and receipts<small>every call, tamper-evident</small></div><div class="chip">Disclosure budget<small>per app, person, month</small></div><div class="chip g">AI runtime<small>EU-hosted, no training</small></div></div>
+      <p class="sm muted" style="margin:10px 0 0">Raw records never leave this box. In company mode the whole box runs inside the customer's infrastructure.</p>
+    </div>
+    <div>
+      <h4>Who gets results</h4>
+      <div class="chip">Apps<small>SDK or REST</small></div>
+      <div class="chip">AI agents<small>MCP tools</small></div>
+      <div class="chip s">Customers' own assistants<small>with the customer's consent</small></div>
+      <div class="chip s">Internal tools and vendors<small>company mode</small></div>
+    </div>
+  </div>
+
+  <div class="tw"><table>
+    <tr><th>Operation</th><th>Example</th><th>Computed by</th><th>What is released</th><th>Mode</th><th>When</th></tr>
+    <tr><td>Find options <code>find_slots</code></td><td>"Three times that suit this person"</td><td>Rules</td><td>Up to 3 slots</td><td>Personal</td><td><span class="pill p-g">v1</span></td></tr>
+    <tr><td>Rank candidates <code>rank_options</code></td><td>Order 3 to 20 registered options by fit</td><td>AI, output limited to IDs</td><td>Top IDs, no scores</td><td>Both</td><td><span class="pill p-g">v1</span></td></tr>
+    <tr><td>Check <code>check</code></td><td>"Is this order refundable?"</td><td>Rules on registered question templates</td><td>Yes or no, plus a reason code</td><td>Company</td><td><span class="pill p-g">v1</span></td></tr>
+    <tr><td>Profile facts <code>profile</code></td><td>"Vegetarian, home airport BER"</td><td>AI, then the person reviews each fact</td><td>Only approved facts</td><td>Personal</td><td><span class="pill p-s">Next</span></td></tr>
+    <tr><td>Bounded totals <code>aggregate</code></td><td>Spend by category, in ranges</td><td>Rules, coarse buckets</td><td>Ranges</td><td>Both</td><td><span class="pill p-s">Next</span></td></tr>
+    <tr><td>Templated answers, memory, actions</td><td colspan="3" class="muted">Free text and actions cross the boundary only after the first three operations hold up under attack tests.</td><td>Both</td><td><span class="pill p-n">Later</span></td></tr>
+    <tr><td>Selling or training on data</td><td colspan="4" class="muted">Not offered to anyone.</td><td><span class="pill p-k">Never</span></td></tr>
+  </table></div>
+
+  <h3 style="margin-top:20px">How a result is kept from leaking the records</h3>
+  <div class="grid g4">
+    <div class="card"><p class="lab">Fixed shape</p><p>Results are IDs, yes/no values or bounded numbers. No free text leaves the boundary in v1.</p></div>
+    <div class="card"><p class="lab">Shaped questions</p><p>Time windows snap to a grid. Candidate lists are registered in advance. Apps can't ask arbitrary questions.</p></div>
+    <div class="card"><p class="lab">Same question, same answer</p><p>Answers are cached for a day, so repeating or nudging a question reveals nothing new.</p></div>
+    <div class="card"><p class="lab">A budget</p><p>Each contract states how much it can reveal. The total is capped per app, per person, per 30 days.</p></div>
+  </div>
+
+  <h3 style="margin-top:20px">What we can honestly claim</h3>
+  <div class="grid g3">
+    <div class="card green"><p class="lab g">At v1</p><ul><li>Code is public; releases are reproducible and logged.</li><li>Apps get contract-checked results, never tokens or raw data.</li><li>No source data is stored, only encrypted tokens and receipts.</li><li>Every call is in a tamper-evident log the person can read.</li><li>Disclosure per app is bounded and declared.</li></ul></div>
+    <div class="card sand"><p class="lab">Only after attested servers</p><ul><li>"Relay staff cannot read tokens or data."</li><li>"The server provably runs the published code."</li><li>"The AI provider cannot read prompts."</li></ul><p style="margin-top:8px">Self-hosted company mode needs none of these: the customer runs it.</p></div>
+    <div class="card red"><p class="lab">Never</p><ul><li>"No leakage." Enough answers always reveal something, so we bound it.</li><li>"Injection-proof." Hidden text can still nudge a ranking inside the allowed outputs.</li><li>Protection against two apps pooling their results.</li></ul></div>
+  </div>
+</section>
+
+<section id="c6">
+  <p class="eyebrow">6 · Data sources</p>
+  <h2>Start where no gatekeeper can say no</h2>
+  <div class="tw"><table>
+    <tr><th>Source</th><th>When</th><th>Cost and approval</th><th>Rule that matters</th><th>Used for</th></tr>
+    <tr><td>Data the company already holds</td><td><span class="pill p-g">Start</span></td><td>None</td><td>The company's own legal basis</td><td>Company mode</td></tr>
+    <tr><td>Files the person uploads or picks from Drive</td><td><span class="pill p-g">Start</span></td><td>None. The Drive file-picker permission is non-sensitive.</td><td>No platform contract on uploads; data-protection law only</td><td><code>rank_options</code>, later <code>profile</code></td></tr>
+    <tr><td>Google Calendar, free/busy only</td><td><span class="pill p-g">Start</span></td><td>Free, no audit. Google states 10 business days; developers report 5 to 12 weeks.<sup><a href="#s15">15</a></sup></td><td>Show the person what goes to which app</td><td><code>find_slots</code></td></tr>
+    <tr><td>Microsoft calendar</td><td><span class="pill p-g">Start</span></td><td>Free publisher verification; needs a partner account.<sup><a href="#s18">18</a></sup></td><td>No redistribution or resale of data</td><td><code>find_slots</code></td></tr>
+    <tr><td>Platform exports under EU portability law (TikTok, LinkedIn, Google activity)</td><td><span class="pill p-s">Next</span></td><td>Free. Each platform reviews you; TikTok takes 3 to 4 weeks. Google's richest scopes need a security assessment.<sup><a href="#s20">20</a></sup></td><td>Per-platform review</td><td><code>profile</code>, <code>rank_options</code></td></tr>
+    <tr><td>Bank data through a licensed partner (Tink, Enable Banking)</td><td><span class="pill p-n">Later</span></td><td>Quote-based contract and company checks.<sup><a href="#s21">21</a></sup></td><td>Needs a legal opinion. No credit or lending use.</td><td><code>aggregate</code></td></tr>
+    <tr><td>Wearables through an aggregator</td><td><span class="pill p-n">Later</span></td><td>$300 to $500 a month</td><td>Health data: explicit consent and the heaviest assessment</td><td>Coaching apps</td></tr>
+    <tr><td>Gmail and full Drive</td><td><span class="pill p-r">Not now</span></td><td>About 6 weeks plus a yearly audit, and a closed list of allowed uses.<sup><a href="#s17">17</a></sup></td><td>Lending use banned</td><td>None in year one</td></tr>
+    <tr><td>Spotify, Strava, Slack</td><td><span class="pill p-k">Never</span></td><td colspan="3" class="muted">Their terms forbid passing a user's data or derived metrics to another service.<sup><a href="#s19">19</a></sup></td></tr>
+  </table></div>
+  <div class="grid g3">
+    <div class="card"><p class="lab">Platform rule 1</p><p><b>Show it.</b> Google allows passing data on only for a feature the user can see, with consent. So Relay's own screen shows what goes to which app, every time.<sup><a href="#s14">14</a></sup></p></div>
+    <div class="card"><p class="lab">Platform rule 2</p><p><b>Fixed operations only.</b> A general "ask anything" endpoint would count as cloning Google's API. Registered operations do not.</p></div>
+    <div class="card"><p class="lab">Platform rule 3</p><p><b>No ads, no resale, no credit decisions</b> on provider data. Derived results count the same as raw data.</p></div>
+  </div>
+  <div class="note"><b>Unresolved.</b> Google may treat a paid results service for many apps as an "information reseller". Composio runs one shared Google app in production, which shows tolerance, not approval. We learn the answer at verification, so we apply in week 5. The fallback is that each customer registers its own Google app and Relay operates it. Unverified Google apps are capped at 100 users, which is enough for pilots.</div>
+</section>
+
+<section id="c7">
+  <p class="eyebrow">7 · Competition</p>
+  <h2>The corner is not empty, but the combination is</h2>
+  <div class="q">
+    <div><p class="lab">Person's data · app gets raw data</p><ul><li><b>Composio, Arcade, Nango</b>: connections for agents</li><li><b>Fabric, mem0</b>: context and memory handed to agents</li><li><b>Plaid-style aggregators</b></li><li><b>ChatGPT, Gemini</b>: hold the data themselves</li></ul></div>
+    <div class="hot"><p class="lab">Person's data · results only</p><ul><li><b>Relay, personal mode</b></li><li><b>Reclaim Protocol</b>: proofs of single facts, $0.10 to $1 each</li><li><b>Egoist Machines</b>: YC 2026, two people</li><li><b>Crosshatch</b>: closed July 2025</li><li><b>EU identity wallets</b>: free official attributes from 2027</li></ul></div>
+    <div><p class="lab">Company data · raw</p><ul><li>Databases and warehouses</li><li>Agent gateways that pass records through</li></ul></div>
+    <div><p class="lab">Company data · masked or results</p><ul><li><b>Relay, company mode</b></li><li><b>Skyflow MCP Gateway</b>: masks fields</li><li><b>Archestra</b>: open source, $10M seed, June 2026</li><li><b>Opaque, clean rooms, Runlayer</b></li></ul></div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>Most dangerous</th><th>Why</th><th>Our answer</th></tr>
+    <tr><td>Platform assistants (OpenAI, Google)</td><td>They hold the data, the user and now the sign-in button. "Sign in with ChatGPT" shares identity today, not memory.</td><td>Don't fight for consumers. Be the neutral layer for everyone else's products and for company data.</td></tr>
+    <tr><td>Reclaim Protocol</td><td>The closest live product: priced, agent-ready, works on any account.<sup><a href="#s8">8</a></sup></td><td>Stay out of single-fact proofs. Do computed results across sources.</td></tr>
+    <tr><td>Funded agent infrastructure (Arcade $60M, Composio, Skyflow, Archestra)</td><td>Already in the developer's stack, and could add results-only tools as a feature.<sup><a href="#s12">12</a>,<a href="#s13">13</a></sup></td><td>Publish the contract format as an open standard they can adopt, and be its reference implementation.</td></tr>
+  </table></div>
+  <div class="grid g2">
+    <div class="card sand"><h3>The Crosshatch lesson</h3><p>It offered a consent link, many sources, and AI outputs instead of raw data, charged developers per token, raised $2.7M and closed after 10 months. No post-mortem was published.<sup><a href="#s7">7</a></sup></p><ul><li>We sell fixed operations, not open-ended AI answers.</li><li>We earn first where no consumer has to connect anything.</li><li>We are open source and self-hostable, so adoption doesn't depend on trusting a start-up.</li><li>We ask its founders what went wrong, this month.</li></ul></div>
+    <div class="card green"><h3>What nobody else combines</h3><ul><li>Open source and EU-hosted, with no crypto token.</li><li>Results that are <b>computed</b> across sources, not just attested.</li><li>Registered, auditable operations with a declared disclosure limit.</li><li>One boundary for a person's consent and a company's policy.</li><li>Built for MCP from the start.</li></ul><p style="margin-top:8px">Empty can also mean unproven. That is what the first four weeks test.</p></div>
+  </div>
+</section>
+
+<section id="c8">
+  <p class="eyebrow">8 · Business model</p>
+  <h2>Companies pay for the service, never for the data</h2>
+  <p class="lede">The core is free to self-host. Revenue comes from running it, supporting it and licensing it commercially. Nothing is priced per record or per answer, which also keeps Relay clear of the platforms' "data reseller" rules.</p>
+  <div class="grid g3">
+    <div class="card"><p class="lab">Open source</p><p class="big">€0</p><p>AGPL core, self-hosted, community support. Builds trust and adoption.</p></div>
+    <div class="card"><p class="lab">Cloud · Free</p><p class="big">€0</p><p>Sandbox with test data, 25 connected users, rate-limited.</p></div>
+    <div class="card top"><p class="lab">Cloud · Build</p><p class="big">€79<small class="muted"> / month</small></p><p>250 active connected users included, then €0.40 each. AI operations €0.01. Rule-based operations included.</p></div>
+    <div class="card top"><p class="lab">Cloud · Scale</p><p class="big">€499<small class="muted"> / month</small></p><p>2,500 users included, then €0.20 each. Audit export, single sign-on, uptime commitment.</p></div>
+    <div class="card top"><p class="lab">Enterprise</p><p class="big">from €15k<small class="muted"> / year</small></p><p>Commercial licence without AGPL duties, runs in the customer's infrastructure, support commitment. The main route for company mode.</p></div>
+    <div class="card green"><p class="lab g">Design partner</p><p class="big">€6k–12k</p><p>Fixed price, 8 weeks, one workflow. Credited in full against the first year.</p></div>
+  </div>
+  <p class="src">Benchmarks, public list prices: Nango $50/month + $0.29 per connection · Pipedream Connect from $99/month + $2 per user · Nylas $1.35–2.25 per account per month · Arcade $25/month + $0.01 per call · Evervault $995/month.<sup><a href="#s30">30</a>,<a href="#s13">13</a></sup> An active connected user is a person with a valid grant that was used that month.</p>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>Unit economics per active user per month</h3>
+      <div class="bar"><span class="b1" style="width:11%">cost</span><span class="b2" style="width:89%">gross margin ≈ 85–90%</span></div>
+      <p>Assumes 20 operations a month, 6 of them using AI. AI costs about €0.005, hosting and key management about €0.02 (estimate). Total about €0.03 against a price of €0.20 to €0.40.</p>
+      <p>Bank connections would add about €0.25 each and must be priced as an add-on.</p>
+    </div>
+    <div class="card">
+      <h3>What protects the business</h3>
+      <ul>
+        <li><b>Remembered connections.</b> A person who connected once approves the next app in one tap.</li>
+        <li><b>Approvals.</b> Google and Microsoft verification, the EU intermediary label, later certifications.</li>
+        <li><b>The contract catalogue.</b> An open format others adopt; we maintain the reference set.</li>
+        <li><b>Verifiable operation.</b> Logged releases now, attested servers later.</li>
+        <li><b>Neutrality.</b> EU-based, never sells or trains on data.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tw"><table>
+    <tr><th>Planning scenario</th><th>30 Jun 2027</th><th>31 Dec 2027</th><th>31 Dec 2028</th></tr>
+    <tr><td>Cautious</td><td>1 pilot, €6k one-off</td><td>€1k monthly revenue</td><td>€8k monthly revenue</td></tr>
+    <tr><td>Base</td><td>3 pilots, €25k one-off</td><td>€4.5k monthly: 8 cloud teams at about €250, 2 enterprise at €15k a year</td><td>€29k monthly: 40 cloud teams at about €400, 8 enterprise at €20k a year</td></tr>
+    <tr><td>Strong</td><td>5 pilots, €45k one-off</td><td>€12k monthly revenue</td><td>€80k monthly revenue</td></tr>
+  </table></div>
+  <p class="src">These are planning assumptions to test, not forecasts. No customer has seen a price yet.</p>
+</section>
+
+<section id="c9">
+  <p class="eyebrow">9 · Go-to-market</p>
+  <h2>Four weeks of evidence, then pilots, then a public launch</h2>
+  <div class="flow">
+    <div class="card"><span class="when">10–16 Nov</span><h3>Line up</h3><p>Book 15 interviews: 8 teams shipping agents on their own customer data, 7 AI-product teams that need users' data. Write to the Crosshatch founders.</p></div>
+    <div class="card"><span class="when">17–23 Nov</span><h3>Ask and measure</h3><p>Run the interviews. Launch the consent test: the same screen asking "Connect your calendar" or "Share 3 free slots only", shown to about 400 panel participants.</p></div>
+    <div class="card"><span class="when">24–30 Nov</span><h3>Commit</h3><p>Choose the name. Submit the grant application by 30 Nov, 15:00. Draft the pilot offer.</p></div>
+    <div class="card"><span class="when">1–8 Dec</span><h3>Decide</h3><p>Read out the results and apply the rule below. Start the build either way on the shared core.</p></div>
+  </div>
+  <div class="note g"><b>Decision rule on 8 Dec.</b> Sell company-mode pilots if at least 4 of the 8 teams name a blocked agent project and 2 would pay for a pilot. Sell personal-mode pilots as well only if 3 of the 7 would pay and the narrow request wins the consent test by at least 30%. If neither holds, stop after the shared core and rethink.</div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Funnel to the first money</h3>
+      <div class="fun">
+        <div class="w1"><span>Interviews</span><b>15</b></div>
+        <div class="w2"><span>Follow-up conversations</span><b>8</b></div>
+        <div class="w3"><span>Pilot proposals</span><b>5</b></div>
+        <div class="w4"><span>Paid pilots by 30 Jun 2027</span><b>3</b></div>
+        <div class="w5"><span>Convert to annual</span><b>2</b></div>
+      </div>
+    </div>
+    <div class="card green">
+      <h3>The design-partner offer</h3>
+      <ul>
+        <li><b>Scope:</b> one workflow, 8 weeks, fixed €6k to €12k.</li>
+        <li><b>We deliver:</b> up to 3 contracts, the deployment, and a review pack with contracts, audit export and inputs for the privacy assessment.</li>
+        <li><b>They give:</b> weekly feedback, and a reference if it works.</li>
+        <li><b>After:</b> the fee is credited against the first year.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>Channel</th><th>What we do</th><th>From</th></tr>
+    <tr><td>Founder network and warm introductions</td><td>The first three pilots come from here, not from marketing.</td><td>Now</td></tr>
+    <tr><td>Open-source repository and contract format</td><td>Public from the first commit, with the threat model and the attack tests.</td><td>Dec 2026</td></tr>
+    <tr><td>MCP directories and agent frameworks</td><td>List the server; publish working examples for the popular frameworks.</td><td>Feb 2027</td></tr>
+    <tr><td>Launch post with the consent-test result</td><td>A number nobody else has. Developer forums and EU start-up communities.</td><td>Mar 2027</td></tr>
+    <tr><td>Privacy and security community</td><td>The review pack as a free template; talks at data-protection meet-ups.</td><td>Q2 2027</td></tr>
+    <tr><td>Agencies and consultancies</td><td>They build agents for mid-sized companies and can resell pilots.</td><td>Q2 2027</td></tr>
+    <tr><td>Connector platforms (Composio, Arcade)</td><td>Offer results-only tools inside their catalogues.</td><td>Later</td></tr>
+  </table></div>
+</section>
+
+<section id="c10">
+  <p class="eyebrow">10 · Legal design</p>
+  <h2>Company mode is light. Personal mode is regulated, and that can be a badge</h2>
+  <p class="lede">This maps what a lawyer must confirm. It is not legal advice.</p>
+  <div class="tw"><table>
+    <tr><th>Topic</th><th>Personal mode</th><th>Company mode</th></tr>
+    <tr><td>Relay's role</td><td>Data controller for connecting, fetching and computing. Probably joint controller with the app for the collection step.<sup><a href="#s22">22</a></sup></td><td>The customer is the controller. Relay is a processor in the cloud, or only the software supplier when self-hosted.</td></tr>
+    <tr><td>Legal basis</td><td>Explicit consent, given on Relay's own screen</td><td>The customer's existing basis</td></tr>
+    <tr><td>EU data-intermediary rules</td><td>Probably apply today: notify the authority, use a separate legal entity, make no own use of the data. A reform would make this voluntary, but not before 2027. Forty providers are registered.<sup><a href="#s23">23</a></sup></td><td>Probably outside</td></tr>
+    <tr><td>AI rules</td><td>Relay is the provider of the AI system. Transparency duties have applied since August 2026. High-risk uses are excluded.<sup><a href="#s24">24</a></sup></td><td>The customer deploys it. The same exclusions go into the contract.</td></tr>
+    <tr><td>Other people in the data</td><td>Invitees and senders are filtered out before compute and never released</td><td>The customer's responsibility</td></tr>
+    <tr><td>Rights requests</td><td>Email plus one-time code opens the person's receipts page</td><td>Through the customer</td></tr>
+    <tr><td>Before the first real pilot</td><td>Privacy impact assessment, joint-controller terms, consent wording</td><td>Processing agreement, list of sub-processors, penetration test</td></tr>
+  </table></div>
+  <div class="grid g3">
+    <div class="card red"><p class="lab">Avoid in year one</p><p><b>Credit, affordability, tenant or insurance scoring.</b> High-risk under the AI rules, and Google bans lending use of its data.</p></div>
+    <div class="card red"><p class="lab">Avoid in year one</p><p><b>Hiring, or ranking and monitoring workers.</b> High-risk, and a yes/no the recipient relies on can itself be an "automated decision".</p></div>
+    <div class="card red"><p class="lab">Avoid in year one</p><p><b>Health-based eligibility or pricing, and education admission.</b> Special-category data and high-risk uses.</p></div>
+  </div>
+  <div class="note">This changes two demos from draft 2. Use a tutoring or salon booking demo instead of a clinic, and a travel or leisure ranking demo instead of course selection.</div>
+  <div class="grid g2">
+    <div class="card"><h3>Licence</h3><p>AGPL core and Apache SDKs stand. Add a contributor agreement that grants a licence, plus a public promise that every release stays under AGPL. Cal.com went closed source in April 2026, so buyers will ask. Selling a commercial edition makes the company a "manufacturer" under the EU cyber-resilience rules by December 2027.<sup><a href="#s25">25</a></sup></p></div>
+    <div class="card"><h3>Company</h3><p>Default: a German UG, founded when the first pilot on real data is signed. Before founding, ask the two grant programmes whether it affects eligibility: one excludes companies as applicants and the other requires that none exists yet. Check German exit tax before a founder with shares leaves Germany; it probably doesn't apply to someone resident there for less than seven years, but that is unverified.</p></div>
+  </div>
+  <h3 style="margin-top:18px">Five decisions before the first pilot on real data</h3>
+  <div class="grid g5">
+    <div class="card"><p class="lab">1</p><p>Role per mode, with matching contract templates.</p></div>
+    <div class="card"><p class="lab">2</p><p>Consent flow and which sources are allowed.</p></div>
+    <div class="card"><p class="lab">3</p><p>Register as a data intermediary, or document why not.</p></div>
+    <div class="card"><p class="lab">4</p><p>The list of banned operations and uses.</p></div>
+    <div class="card"><p class="lab">5</p><p>Company form, contributor agreement, bank-data route.</p></div>
+  </div>
+</section>
+
+<section id="c11">
+  <p class="eyebrow">11 · Build spec</p>
+  <h2>What to build, in what order, and what to reuse from Tessera</h2>
+  <div class="tw"><table>
+    <tr><th>Part</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>Core service and MCP server</td><td>Go, one static binary, new public repository</td><td>Easiest to build reproducibly; small surface to audit</td></tr>
+    <tr><td>Check</td><td>Cedar policy language</td><td>Reads like the rule itself: this app may run this operation on these fields until this date</td></tr>
+    <tr><td>Contracts</td><td>JSON Schema plus a disclosure block</td><td>The format MCP already uses</td></tr>
+    <tr><td>Compute</td><td>Rules first. AI behind one interface: plain EU hosting now (OVHcloud or Mistral), attested inference later (Privatemode)</td><td>€0.0004 to €0.0008 per call for a small model<sup><a href="#s27">27</a></sup></td></tr>
+    <tr><td>Release</td><td>Schema check, disclosure ledger, 24-hour answer cache</td><td>This is the product's core promise</td></tr>
+    <tr><td>Token vault</td><td>Postgres with one encryption key per connection, wrapped by an EU key service</td><td>Tokens are the only source secret stored</td></tr>
+    <tr><td>Audit</td><td>A hash chain per person and a signed public checkpoint</td><td>Any edit to history shows</td></tr>
+    <tr><td>Widget and SDK</td><td>TypeScript. Relay's screens in a frame on Relay's domain; provider login in a pop-up</td><td>Google blocks sign-in inside embedded frames</td></tr>
+    <tr><td>Console</td><td>Keep Tessera's Next.js dashboard</td><td>It holds developer accounts only</td></tr>
+    <tr><td>Builds</td><td>Pinned build, signed releases, public release log</td><td>Anyone can rebuild and compare</td></tr>
+    <tr><td>Hosting</td><td>An EU-owned provider. A confidential virtual machine in stage 3</td><td>"EU-only" needs EU-owned suppliers, not just EU regions<sup><a href="#s28">28</a></sup></td></tr>
+  </table></div>
+
+  <div class="grid g3">
+    <div class="card green"><p class="lab g">Keep from Tessera</p><ul><li>Connect sessions with a server-made link</li><li>The hosted consent page, which becomes the widget</li><li>Grants, expiry and revocation</li><li>Encrypted token storage</li><li>File parsers and AI column mapping</li><li>Entity matching, now inside the boundary only</li><li>Dashboard and playground</li></ul></div>
+    <div class="card sand"><p class="lab">Change</p><ul><li><code>/v1/context</code>, <code>get_context</code>, <code>get_timeline</code> and <code>search</code> return raw records. Replace them with operations.</li><li>Grants name operations, not data domains.</li><li>Google permission moves from full calendar read to free/busy.</li><li>MCP sign-in follows the July 2026 standard.</li><li>AI calls go to an EU-hosted provider, not straight to a US API.</li></ul></div>
+    <div class="card red"><p class="lab">Drop</p><ul><li><b>Spotify:</b> its terms forbid this use.</li><li><b>Gmail headers:</b> a restricted permission.</li><li><b>GoCardless sandbox:</b> new sign-ups are reportedly closed. Bank data returns later through another partner.</li><li><b>GitHub:</b> no use case.</li></ul></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div>
+      <p class="lab">Interface</p>
+<pre># server to server
+POST   /v1/link-tokens              {app, operations[], origin} -> {link_token}
+POST   /v1/operations/find_slots    {grant_id, input}
+                                    -> {result, receipt_id, budget_left}
+GET    /v1/grants/{id}              -> {operations[], expires_at, status}
+DELETE /v1/grants/{id}              -> revoked
+GET    /v1/receipts/{id}            -> {operation, contract, output_hash}
+
+# browser: the page only ever receives an opaque id
+relay.open({ linkToken })           -> { grant_id }
+
+# agents: tools are the registered operations
+POST   /mcp                         per-user sign-in and consent</pre>
+    </div>
+    <div>
+      <p class="lab">A contract</p>
+<pre>{
+  "operation": "find_slots",
+  "version": "1.0.0",
+  "compute": "rules",
+  "input":  { "window_days":  { "max": 14 },
+              "slot_minutes": { "enum": [30, 45, 60] },
+              "grid_minutes": 30,
+              "day_hours": "08:00-20:00" },
+  "output": { "slots": { "max_items": 3,
+                         "fields": ["start", "end"] } },
+  "disclosure": { "max_bits_per_call": 12,
+                  "calls_per_30_days": 10,
+                  "cache": "24h" },
+  "never_released": ["titles", "attendees", "locations"],
+  "consent_text": {
+    "gets": "Up to 3 free 30-minute slots",
+    "never_sees": "Event titles, who you meet, locations" }
+}</pre>
+    </div>
+  </div>
+  <p class="src">The widget wording is generated from the contract, so what the person reads is what the code enforces.</p>
+
+  <h3 style="margin-top:18px">Twelve weeks, from 9 December 2026 to 1 March 2027</h3>
+  <div class="grid g3">
+    <div class="card"><span class="when">Weeks 1–2</span><h3>Foundations</h3><p>Repository, reproducible builds, release log, contract format, policy model.</p></div>
+    <div class="card"><span class="when">Weeks 3–4</span><h3>First result</h3><p>Token vault, Google free/busy, <code>find_slots</code>, hash-chained audit log.</p></div>
+    <div class="card"><span class="when">Weeks 5–6</span><h3>Consent</h3><p>Widget with pop-up login and email receipt, SDK and REST. Submit Google and Microsoft verification.</p></div>
+    <div class="card"><span class="when">Weeks 7–8</span><h3>Second source and AI</h3><p>File uploads or Microsoft calendar. <code>rank_options</code> with ID-only AI output.</p></div>
+    <div class="card"><span class="when">Weeks 9–10</span><h3>Agents and company mode</h3><p>MCP server with per-user consent, database connector, <code>check</code>, disclosure budget.</p></div>
+    <div class="card"><span class="when">Weeks 11–12</span><h3>Attack tests</h3><p>The 16-test gate, documentation, an outside review.</p></div>
+  </div>
+  <div class="note"><b>Effort.</b> About 26 person-weeks, so twelve weeks needs roughly two people full-time. AI-assisted coding shortens the coding, not the approvals, reviews or interviews. With less time, make <code>rank_options</code> rule-based and leave Microsoft for later.</div>
+
+  <h3 style="margin-top:18px">The release gate: 16 attack tests</h3>
+  <div class="grid g3">
+    <div class="card"><p class="lab">Injection · 2</p><p>Poisoned calendar items and files leave the output inside its schema. Planted marker strings never appear in results or logs.<sup><a href="#s29">29</a></sup></p></div>
+    <div class="card"><p class="lab">Leakage · 4</p><p>A binary search on <code>find_slots</code> stays within budget. Swapping candidates reveals nothing new. Repeats get cached answers. An exhausted budget refuses.</p></div>
+    <div class="card"><p class="lab">Widget · 3</p><p>Forged or replayed links are rejected. Framing by an unregistered site is blocked. Fake messages from the page are ignored.</p></div>
+    <div class="card"><p class="lab">Agents · 3</p><p>A token for another service is rejected. A consent link opened by a different person is refused. Malicious client details are blocked.</p></div>
+    <div class="card"><p class="lab">Isolation and audit · 3</p><p>App A can't use app B's grant. Editing a log entry breaks the chain. Expired or revoked grants are refused.</p></div>
+    <div class="card"><p class="lab">Build · 1</p><p>A clean rebuild matches the published fingerprint.</p></div>
+  </div>
+</section>
+
+<section id="c12">
+  <p class="eyebrow">12 · Roadmap and gates</p>
+  <h2>Five stages, each with a date and a demand condition</h2>
+  <div class="flow">
+    <div class="card"><span class="when">10 Nov – 8 Dec 2026</span><h3>0 · Validate</h3><p>Interviews, consent test, name, grant application.</p><div class="gate"><b>Gate:</b> the 8 Dec decision rule</div></div>
+    <div class="card"><span class="when">9 Dec – 1 Mar 2027</span><h3>1 · Prove the boundary</h3><p>The twelve-week build.</p><div class="gate"><b>Gate:</b> 16 tests pass, cost per call known, 5 teams sign a letter of intent</div></div>
+    <div class="card"><span class="when">Mar – Jun 2027</span><h3>2 · First money</h3><p>Paid pilots, public launch, penetration test, company founded.</p><div class="gate"><b>Gate, 30 Jun:</b> 3 teams paying for the same operations; consent completion of 50% in a live app</div></div>
+    <div class="card"><span class="when">Jul – Dec 2027</span><h3>3 · Make it repeatable</h3><p>Attested servers, <code>profile</code> and <code>aggregate</code>, platform exports, intermediary registration, funding.</p><div class="gate"><b>Gate, 31 Dec:</b> 10 paying teams, no custom work per customer</div></div>
+    <div class="card"><span class="when">2028</span><h3>4 · Open up</h3><p>Reviewed third-party operations, partners, bank and wearable sources.</p><div class="gate"><b>Gate:</b> isolation and review hold at scale</div></div>
+  </div>
+</section>
+
+<section id="c13">
+  <p class="eyebrow">13 · Money</p>
+  <h2>About €14–24k gets to the first revenue</h2>
+  <div class="grid g2">
+    <div>
+      <div class="tw"><table style="min-width:0">
+        <tr><th>Cash needed to 30 Jun 2027</th><th>Estimate</th></tr>
+        <tr><td>Legal: roles, consent wording, pilot contract, intermediary analysis</td><td>€5–8k</td></tr>
+        <tr><td>Penetration test before the first pilot on real data</td><td>€5–10k</td></tr>
+        <tr><td>Name: trademark search and EU filing</td><td>€1–2k</td></tr>
+        <tr><td>Company formation</td><td>€0.5–1k</td></tr>
+        <tr><td>Hosting, key service, AI inference</td><td>€1–1.5k</td></tr>
+        <tr><td>Consent-test panel, domain, tools</td><td>€1–1.5k</td></tr>
+        <tr><td>Total, founders unpaid</td><td><b>€14–24k</b></td></tr>
+      </table></div>
+      <p class="src">Estimates. Legal and test prices come from secondary sources. In the base case, pilot fees of €25k cover it.</p>
+    </div>
+    <div class="card sand">
+      <h3>Read this before counting on the grant</h3>
+      <ul>
+        <li>Prototype Fund money arrives in <b>June 2027</b>. It is not bridge funding.</li>
+        <li>Whoever applies must live in Germany, or the team's partnership must be based there with at most a third of members abroad.</li>
+        <li>Companies can't apply, and the formal documents are in German.</li>
+        <li>It has a track for students, and part-time employment is allowed.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>Route</th><th>Deadline</th><th>Amount</th><th>Fit</th></tr>
+    <tr><td>Prototype Fund (Germany)</td><td><b>30 Nov 2026, 15:00</b></td><td>Up to €95k per team for June to November 2027, plus up to €62k for a second stage<sup><a href="#s31">31</a></sup></td><td><span class="pill p-g">Apply now</span> Open-source data-security infrastructure is its exact topic.</td></tr>
+    <tr><td>NLnet Restack</td><td><b>3 Jan 2027, 12:00</b></td><td>€5k to €50k<sup><a href="#s32">32</a></sup></td><td><span class="pill p-g">Apply</span> Pitch the consent and boundary layer. AI projects are mostly out of scope.</td></tr>
+    <tr><td>EXIST start-up grant</td><td>Rolling to end of 2027</td><td>€2,500 a month per graduate for 12 months, plus €30k costs<sup><a href="#s33">33</a></sup></td><td><span class="pill p-s">Only if full-time</span> Needs a German university and no company founded yet.</td></tr>
+    <tr><td>Pre-seed round</td><td>After the June 2027 gate</td><td>Comparable EU rounds: €2M to €2.7M<sup><a href="#s34">34</a></sup></td><td><span class="pill p-n">Later</span> Investors expect a working product, pilots and about ten active teams.</td></tr>
+  </table></div>
+</section>
+
+<section id="c14">
+  <p class="eyebrow">14 · Team</p>
+  <h2>Three roles, and one of them can't be missing</h2>
+  <div class="grid g3">
+    <div class="card"><p class="lab">Product and customers</p><p>Interviews, pilots, pricing, grants, the launch. Owns the gates.</p></div>
+    <div class="card top"><p class="lab">Security engineering</p><p>The boundary core, the vault, reproducible builds, the attack tests. <b>The product can't exist without this person.</b> If nobody on the team fits, finding them comes before writing code.</p></div>
+    <div class="card"><p class="lab">Legal and trust, part-time</p><p>A privacy lawyer for the roles and consent wording now; certification later, when a customer asks.</p></div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>Number to watch every week</th><th>Target</th></tr>
+    <tr><td>Interviews done and pilots in discussion</td><td>15 by 8 Dec; 5 proposals by March</td></tr>
+    <tr><td>Consent completion</td><td>Narrow request beats broad by 30% in the test; 50% in a live app</td></tr>
+    <tr><td>Time from sign-up to first result for a new developer</td><td>Under 30 minutes</td></tr>
+    <tr><td>Cost per operation</td><td>Under €0.001 for rules and small models</td></tr>
+    <tr><td>Attack tests passing</td><td>16 of 16 before any real data</td></tr>
+    <tr><td>Provider verification</td><td>Google and Microsoft submitted in week 5</td></tr>
+  </table></div>
+</section>
+
+<section id="c15">
+  <p class="eyebrow">15 · Risks and stop rules</p>
+  <h2>What would make us change course, and when</h2>
+  <div class="tw"><table>
+    <tr><th>Risk</th><th>Signal</th><th>What we do</th></tr>
+    <tr><td>Nobody pays for less data</td><td>Fewer than 2 of 15 interviewees would pay for a pilot</td><td>Stop after the shared core. Spend nothing on legal or security until that changes.</td></tr>
+    <tr><td>Narrow requests don't raise consent</td><td>The test shows a lift under 30%</td><td>Park personal-mode sales. Company mode continues.</td></tr>
+    <tr><td>Google refuses the multi-app model</td><td>Verification is rejected or stalls beyond 12 weeks</td><td>Customers register their own Google app. Lean on Microsoft, uploads and platform exports.</td></tr>
+    <tr><td>Platforms share context themselves</td><td>OpenAI or Google let third-party apps request a user's memory</td><td>Personal mode narrows to neutral and regulated EU uses. Company mode is unaffected.</td></tr>
+    <tr><td>A funded rival adds results-only tools</td><td>Skyflow, Arcade or Archestra ship something similar</td><td>Lean on the open contract format, EU hosting and self-hosting. Partner before competing.</td></tr>
+    <tr><td>A leak or injection gets through</td><td>An attack test fails or an outside report arrives</td><td>Refuse the operation, disclose under the published policy, fix. No free text until solved.</td></tr>
+    <tr><td>No revenue</td><td>No paid pilot on 30 June 2027</td><td>Continue only as a grant-funded open-source project, or stop.</td></tr>
+    <tr><td>Founder time</td><td>Under about 30 combined hours a week</td><td>Cut to rules only, one source and company mode.</td></tr>
+    <tr><td>Employment conflict</td><td>A founder's contract limits side businesses or claims inventions</td><td>Clear it in writing before the first pilot.</td></tr>
+  </table></div>
+</section>
+
+<section id="c16">
+  <p class="eyebrow">16 · Next 14 days</p>
+  <h2>What happens before the grant deadline</h2>
+  <div class="tw"><table>
+    <tr><th>By</th><th>Action</th></tr>
+    <tr><td>12 Nov</td><td>Founders' call: hours per week, who lives where in June 2027, who applies for the grant.</td></tr>
+    <tr><td>14 Nov</td><td>Send 25 interview requests. Write to the Crosshatch founders. Ask the Prototype Fund whether founding a company later affects the grant.</td></tr>
+    <tr><td>17 Nov</td><td>Shortlist five names, checked against EU trademarks and domains.</td></tr>
+    <tr><td>19 Nov</td><td>Consent test live.</td></tr>
+    <tr><td>24 Nov</td><td>Name chosen. Grant draft complete.</td></tr>
+    <tr><td><b>30 Nov, 15:00</b></td><td><b>Grant application submitted.</b></td></tr>
+    <tr><td>1 Dec</td><td>New public repository: contract format, policy model, reproducible build.</td></tr>
+    <tr><td>8 Dec</td><td>Decision meeting with the interview and consent results.</td></tr>
+    <tr><td>3 Jan 2027</td><td>NLnet application submitted.</td></tr>
+  </table></div>
+  <div class="card sand" style="margin-top:12px">
+    <h3>Five things only the founders can answer</h3>
+    <ul>
+      <li>Who are the founders, where will each live in June 2027, and how many hours a week can each give?</li>
+      <li>Is there a security-minded engineer on the team?</li>
+      <li>Does any founder's employment contract restrict side businesses or claim inventions?</li>
+      <li>How much cash is available before the first revenue? The plan needs €14–24k.</li>
+      <li>Venture-backed, or grant-funded and bootstrapped? It changes the pace after June 2027.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="c17">
+  <p class="eyebrow">17 · Sources</p>
+  <h2>Where the facts come from</h2>
+  <p class="lede">Checked on 10 Nov 2026. <b>P</b> means the primary page was read during research; <b>S</b> means a secondary report. Items marked as estimates in the text have no source.</p>
+  <ol class="sources">
+    <li id="s1">Usercentrics, "Resigned consent", Mar 2026. P. <a href="https://usercentrics.com/resources/resigned-consent/">usercentrics.com</a></li>
+    <li id="s2">Ping Identity survey, reported by iTWire, 2026. S. <a href="https://itwire.com/guest-articles/guest-research/ping-identity-survey-finds-ai-trust-changes-when-assistance-turns-to-action">itwire.com</a></li>
+    <li id="s3">IBM study of 2,000 technology executives, Jun 2026. S. <a href="https://newsroom.ibm.com/2026-06-08-new-ibm-study-finds-cios-and-ctos-face-growing-ai-control-gap-as-enterprise-deployment-scales">newsroom.ibm.com</a></li>
+    <li id="s4">KPMG AI Quarterly Pulse, Q4 2025. S. <a href="https://kpmg.com/kpmg-us/content/dam/kpmg/pdf/2026/ai-quarterly-pulse-survey-q4-2025.pdf">kpmg.com</a></li>
+    <li id="s5">Gartner community pulse via Evanta, Jun 2026. S. <a href="https://www.evanta.com/resources/cio/infographic/community-pulse-on-strategies-and-challenges-in-operationalizing-ai">evanta.com</a></li>
+    <li id="s6">MCP registry counts, Sep 2026. S. <a href="https://dev.to/amareswer/the-mcp-registry-by-the-numbers-38nc">dev.to</a></li>
+    <li id="s7">Crosshatch site (P) and launch release (S). <a href="https://crosshatch.io">crosshatch.io</a> · <a href="https://www.prnewswire.com/news-releases/crosshatch-launches-platform-to-hyper-personalize-the-internet-and-raises-2-7m-302254462.html">prnewswire.com</a></li>
+    <li id="s8">Reclaim Protocol, product and pricing. P. <a href="https://reclaimprotocol.org">reclaimprotocol.org</a></li>
+    <li id="s9">Fabric manifesto (S); EU review of portability uptake, SWD(2026) 123 (P). <a href="https://onfabric.substack.com/p/fabrics-manifesto">onfabric.substack.com</a></li>
+    <li id="s10">Egoist Machines. P. <a href="https://www.ycombinator.com/companies/egoist-machines">ycombinator.com</a></li>
+    <li id="s11">Skyflow MCP Gateway announcement, Jul 2025. S. <a href="https://www.businesswire.com/news/home/20250731908143/en">businesswire.com</a></li>
+    <li id="s12">Archestra seed round, Jun 2026. S. <a href="https://dealroom.co/news/130913-archestra-ai-raises-10m-seed-led-by-20vc/">dealroom.co</a></li>
+    <li id="s13">Arcade pricing (P) and Series A (S); Composio pricing (P). <a href="https://www.arcade.dev/pricing">arcade.dev</a> · <a href="https://www.hpcwire.com/bigdatawire/this-just-in/arcade-secures-60m-to-scale-authorization-and-governance-for-ai-agents/">hpcwire.com</a> · <a href="https://composio.dev/pricing">composio.dev</a></li>
+    <li id="s14">Google API Services User Data Policy. P. <a href="https://developers.google.com/terms/api-services-user-data-policy">developers.google.com</a></li>
+    <li id="s15">Google OAuth verification FAQ and OAuth policies. P. <a href="https://support.google.com/cloud/answer/13463817">support.google.com</a> · <a href="https://developers.google.com/identity/protocols/oauth2/policies">developers.google.com</a></li>
+    <li id="s16">Google Calendar free/busy reference. P. <a href="https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query">developers.google.com</a></li>
+    <li id="s17">Gmail API policy (P); security-assessment cost, vendor document, Aug 2025. <a href="https://developers.google.com/workspace/gmail/api/policy">developers.google.com</a> · <a href="https://nango.dev/docs/api-integrations/google-shared/google-security-review">nango.dev</a></li>
+    <li id="s18">Microsoft APIs Terms of Use and publisher verification. P. <a href="https://learn.microsoft.com/en-us/legal/microsoft-apis/terms-of-use">learn.microsoft.com</a> · <a href="https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview">publisher verification</a></li>
+    <li id="s19">Spotify, Strava and Slack API terms. P. <a href="https://developer.spotify.com/policy">spotify.com</a> · <a href="https://www.strava.com/legal/api">strava.com</a> · <a href="https://slack.com/terms-of-service/api">slack.com</a></li>
+    <li id="s20">EU portability developer portal; Google Data Portability scopes. P. <a href="https://digital-markets-act.ec.europa.eu/developer-portal/end-user-data-portability_en">ec.europa.eu</a> · <a href="https://developers.google.com/data-portability/user-guide/scopes">developers.google.com</a></li>
+    <li id="s21">Tink pricing (P); EBA Q&amp;A 2018_4098 (S). <a href="https://tink.com/pricing">tink.com</a> · <a href="https://www.eba.europa.eu/single-rule-book-qa/qna/view/publicId/2018_4098">eba.europa.eu</a></li>
+    <li id="s22">EDPB Guidelines 07/2020 and 06/2020. P. <a href="https://www.edpb.europa.eu/system/files/2023-10/EDPB_guidelines_202007_controllerprocessor_final_en.pdf">07/2020</a> · <a href="https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202006_psd2_afterpublicconsultation_en.pdf">06/2020</a></li>
+    <li id="s23">Data Governance Act; Council mandate of 21 Oct 2026; EU register of intermediaries. P. <a href="https://eur-lex.europa.eu/eli/reg/2022/868/oj">eur-lex</a> · <a href="https://data.consilium.europa.eu/doc/document/ST-14756-2026-INIT/en/pdf">consilium</a> · <a href="https://digital-strategy.ec.europa.eu/en/policies/data-intermediary-services">register</a></li>
+    <li id="s24">AI Act timing, Regulation (EU) 2026/1744 (P); Annex III (S); SCHUFA ruling summary (S). <a href="https://eur-lex.europa.eu/eli/reg/2026/1744/oj">eur-lex</a> · <a href="https://artificialintelligenceact.eu/annex/3/">annex III</a> · <a href="https://www.aoshearman.com/en/insights/ao-shearman-on-data/cjeu-rules-that-a-credit-score-constitutes-automated-decision-making-under-the-gdpr">aoshearman.com</a></li>
+    <li id="s25">Cyber Resilience Act and open source. P. <a href="https://digital-strategy.ec.europa.eu/en/policies/cra-open-source">ec.europa.eu</a></li>
+    <li id="s26">MCP specification 2026-07-28, authorization. P. <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">modelcontextprotocol.io</a></li>
+    <li id="s27">Privatemode pricing; OVHcloud AI Endpoints catalogue. P. <a href="https://www.privatemode.ai/pricing">privatemode.ai</a> · <a href="https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/">ovhcloud.com</a></li>
+    <li id="s28">IONOS confidential virtual machines; Tinfoil browser verification. P. <a href="https://docs.ionos.com/cloud/compute-services/compute-engine/confidential-computing-vm.md">ionos.com</a> · <a href="https://tinfoil.sh/blog/2025-12-18-browser-native-verification">tinfoil.sh</a></li>
+    <li id="s29">Prompt-injection research: CaMeL (P), design patterns (S), adaptive attacks (S). <a href="https://arxiv.org/abs/2503.18813">2503.18813</a> · <a href="https://arxiv.org/abs/2506.08837">2506.08837</a> · <a href="https://arxiv.org/abs/2510.09023">2510.09023</a></li>
+    <li id="s30">List prices. P. <a href="https://www.nango.dev/pricing">Nango</a> · <a href="https://pipedream.com/pricing">Pipedream</a> · <a href="https://www.nylas.com/pricing/">Nylas</a> · <a href="https://evervault.com/pricing">Evervault</a> · <a href="https://stripe.com/identity">Stripe Identity</a></li>
+    <li id="s31">Prototype Fund, application page, read directly on 10 Nov 2026. P. <a href="https://www.prototypefund.de/bewerbung">prototypefund.de</a></li>
+    <li id="s32">NLnet Restack. P. <a href="https://nlnet.nl/restack/">nlnet.nl</a></li>
+    <li id="s33">EXIST start-up grant. P. <a href="https://www.foerderdatenbank.de/FDB/Content/DE/Foerderprogramm/Bund/BMWi/exist-gruendungsstipendium.html">foerderdatenbank.de</a></li>
+    <li id="s34">Comparable rounds: Cognee (P), Qontext (P), Wodan AI (S). <a href="https://dealroom.co/news/125999-cognee-raises-7-5m-to-build-memory-layer-for-ai-agents/">Cognee</a> · <a href="https://pulse2.com/qontext-2-7-million-pre-seed-funding/amp/">Qontext</a> · <a href="https://tech.eu/2025/12/17/wodan-ai-closes-a-eur2m-round-to-advance-sovereign-ai-development-in-europe/">Wodan</a></li>
+    <li id="s35">Name clashes: Modern Relay (S), relay.app (P). No trademark search has been done. <a href="https://tech.eu/2026/04/14/modern-relay-raises-3m-to-build-shared-infrastructure-layer-for-ai-agents-in-the-enterprise/">tech.eu</a> · <a href="https://relay.app">relay.app</a></li>
+    <li id="s36">Why personal data stores struggled. S. <a href="https://www.tandfonline.com/doi/full/10.1080/10447318.2025.2545467">tandfonline.com</a> · <a href="https://mobileecosystemforum.com/2022/10/05/its-all-about-value-insights-into-the-personal-data-identity-marketplace/">mobileecosystemforum.com</a></li>
+  </ol>
+</section>
+
+<footer><span>Relay · business plan · version 1 · 10 November 2026</span><span>Working document for co-founders. Not for distribution.</span></footer>
+</div>
+</body>
+</html>

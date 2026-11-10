@@ -113,10 +113,10 @@ async function seed(): Promise<void> {
     const config = validateConfig(CONFIGS[id]);
     const existing = await one<{ config: AppConfig; origins: string[]; key_hash: string }>("select config, origins, key_hash from apps where id = $1", [id]);
     if (!existing) {
-      await q("insert into apps (id, account_id, name, mode, origins, key_hash, key_prefix, config, created_at) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8::jsonb,$9) on conflict do nothing",
+      await q("insert into apps (id, account_id, name, mode, origins, key_hash, key_prefix, config, created_at) values ($1,$2,$3,$4,$5::text::jsonb,$6,$7,$8::text::jsonb,$9) on conflict do nothing",
         [id, DEMO_ACCOUNT, name, mode, JSON.stringify(origins), sha256(key), key.slice(0, 10), JSON.stringify(config), now]);
     } else if (defHash(existing.config) !== defHash(config) || defHash(existing.origins) !== defHash(origins) || existing.key_hash !== sha256(key)) {
-      await q("update apps set config = $1::jsonb, origins = $2::jsonb, key_hash = $3, key_prefix = $4 where id = $5", [JSON.stringify(config), JSON.stringify(origins), sha256(key), key.slice(0, 10), id]);
+      await q("update apps set config = $1::text::jsonb, origins = $2::text::jsonb, key_hash = $3, key_prefix = $4 where id = $5", [JSON.stringify(config), JSON.stringify(origins), sha256(key), key.slice(0, 10), id]);
     }
   }
   for (const [order_id, name, email, address, items, total, status, daysAgo, finalSale, notes] of ORDERS) {

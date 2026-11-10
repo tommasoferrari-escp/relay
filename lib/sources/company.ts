@@ -2,15 +2,26 @@ import { type App, ownerOfApp, readConnection } from "../apps";
 import { assertSafeSelect } from "../config";
 import { q } from "../db";
 import { RelayError, bad } from "../errors";
-import { assertPublicHttps, fetchText } from "../net";
+import { assertPublicHostname, assertPublicHttps, assertResolvesPublic, fetchText } from "../net";
 
 export type CompanySecret = { type: "postgres"; url: string } | { type: "rest"; base_url: string; header_name?: string; header_value?: string };
+
+/**
+ * The one host a connection string points at. Lists of hosts and any parameter that could redirect the connection
+ * (host, hostaddr, port, service, options) are refused; only sslmode may be given.
+ */
+export function postgresHost(url: string): string {
+  let u: URL;
+  try { u = new URL(url); } catch { throw bad("invalid_connector", "That connection string is not valid"); }
+  for (const key of u.searchParams.keys()) if (key !== "sslmode") throw bad("invalid_connector", `Connection strings may only carry the sslmode parameter, not "${key}"`);
+  return assertPublicHostname(decodeURIComponent(u.hostname));
+}
 
 export function validateCompanySecret(input: any): CompanySecret {
   if (input?.type === "postgres") {
     const url = String(input.url ?? "");
-    if (!/^postgres(ql)?:\/\//.test(url)) throw bad("invalid_connector", "A database connector needs a postgres:// connection string");
-    assertPublicHttps(url.replace(/^postgres(ql)?:/, "https:").replace(/\/\/[^@/]*@/, "//"));
+    if (!/^postgres(ql)?:\/\//.test(url) || url.length > 600) throw bad("invalid_connector", "A database connector needs a postgres:// connection string");
+    postgresHost(url);
     return { type: "postgres", url };
   }
   if (input?.type === "rest") {
@@ -36,6 +47,7 @@ async function runSql(app: App, connector: string, sql: string, params: string[]
   const secret = JSON.parse(con.secret) as CompanySecret;
   if (secret.type !== "postgres") throw bad("connector_mismatch", "This operation needs a database connector");
   assertSafeSelect(sql, false);
+  await assertResolvesPublic(postgresHost(secret.url));
   const postgres = (await import("postgres")).default;
   const db = postgres(secret.url, { prepare: false, max: 1, idle_timeout: 5, connect_timeout: 8, onnotice: () => {} });
   try {

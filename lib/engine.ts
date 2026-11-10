@@ -1,4 +1,4 @@
-import { type App, type Grant, chainOfGrant, getApp, getGrant } from "./apps";
+import { type App, type Grant, chainOfGrant, getApp, getGrant, getSubject } from "./apps";
 import { appendEvent } from "./audit";
 import { contractHash, getContract, validateInput, validateOutput } from "./contracts";
 import { canonical, sha256 } from "./crypto";
@@ -50,18 +50,23 @@ export async function runOperation(req: { app: App; grantId: string; operation: 
   let input: any;
   try { input = await op.normalize(ctx, req.input); } catch (e) { return refuse(e instanceof RelayError ? e : bad("invalid_input", "The request could not be read")); }
 
+  // The budget and the answer cache belong to the person (for this app), not to one approval.
+  // Approving again, or revoking and approving, therefore never resets what an app has already learned.
+  const subject = grant.subject_id ? await getSubject(grant.subject_id) : null;
+  const meter = subject ? { id: `sub:${subject.id}`, created_at: subject.created_at } : { id: grant.id, created_at: grant.created_at };
+
   const inputHash = sha256(canonical(input));
   const epoch = Math.floor(now / (contract.disclosure.cache_hours * 3600_000));
   const meta = { operation: contract.operation, version: contract.version, hash: contractHash(contract.operation) };
 
   // The same question inside the same period gets the same answer, at no cost, so asking again reveals nothing new.
-  const hit = await getAnswer(grant.id, req.operation, inputHash, epoch);
-  if (hit) return { result: hit.output, receipt_id: hit.receipt_id, cached: true, contract: meta, budget: await remaining(grant, contract, now) };
+  const hit = await getAnswer(meter.id, req.operation, inputHash, epoch);
+  if (hit) return { result: hit.output, receipt_id: hit.receipt_id, cached: true, contract: meta, budget: await remaining(meter, contract, now) };
 
   // 2 Budget
   const bits = op.bits(ctx, input);
   if (!(bits >= 0) || bits > contract.disclosure.max_bits_per_call + 1e-9) return refuse(denied("over_contract_limit", "This request could reveal more than the contract allows in one answer"));
-  try { await reserve(grant, contract, bits, now); } catch (e) { return refuse(e as RelayError); }
+  try { await reserve(meter, contract, bits, now); } catch (e) { return refuse(e as RelayError); }
 
   // 3 Fetch and 4 Compute
   let produced;
@@ -78,8 +83,8 @@ export async function runOperation(req: { app: App; grantId: string; operation: 
 
   // 6 Record
   const ev = await appendEvent({ ...base, type: "operation.released", detail: { channel: req.channel, contract: meta, input, output: produced.output, output_hash: sha256(canonical(produced.output)), bits, ...produced.meta } });
-  await putAnswer(grant.id, req.operation, inputHash, epoch, produced.output, ev.id);
-  return { result: produced.output, receipt_id: ev.id, cached: false, contract: meta, budget: await remaining(grant, contract, now) };
+  await putAnswer(meter.id, req.operation, inputHash, epoch, produced.output, ev.id);
+  return { result: produced.output, receipt_id: ev.id, cached: false, contract: meta, budget: await remaining(meter, contract, now) };
 }
 
 /** Same pipeline for an agent that only holds a grant-bound token. */

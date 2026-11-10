@@ -57,7 +57,7 @@ Each operation is held to a public contract in `contracts/`. The contract fixes 
 | `aggregate` | One registered total as a coarse range | Personal and company | Rules |
 | `profile` | Facts the person reviewed and ticked one by one, each a choice from a registered list | Personal | A suggestion by AI or rules, then the person decides |
 
-Bounded disclosure: each answer is charged in bits to a 30-day budget, per grant and per operation. The numbers are in the contracts and on the `/contracts` page.
+Bounded disclosure: each answer is charged in bits to a 30-day budget, per person, per app and per operation. The numbers are in the contracts and on the `/contracts` page.
 
 ## Connectors
 
@@ -130,7 +130,7 @@ This is a first version. It has had no outside security review. Billing is not b
 What holds today:
 
 - Answers, not access: apps and agents get results in a fixed shape.
-- Bounded disclosure: each app can learn only this much, per person, per 30 days. The budget is counted per grant and per operation.
+- Bounded disclosure: each app can learn only this much, per person, per 30 days. The budget is counted per person, per app and per operation, so approving again does not reset it.
 - Your app never holds raw data, tokens or credentials.
 - The code is open. Every release and refusal is written to a hash-chained log, and each result has a receipt.
 
@@ -138,7 +138,7 @@ What does not hold, stated plainly:
 
 - Relay itself can technically read tokens and data until it runs on attested servers. Attested servers are planned, not built.
 - Hidden instructions in data can still nudge a ranking inside the allowed outputs.
-- Two apps that pool their results can learn more than either alone. A new approval by the same person starts a new budget.
+- Two apps that pool their results can learn more than either alone.
 - Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address or token.
 - AI operations call the configured model provider and send the person's document text in that call. Without a key they run on rules.
 - Reproducible container builds, email receipts and OAuth sign-in for MCP are not built. Agents use a bearer token bound to one grant.

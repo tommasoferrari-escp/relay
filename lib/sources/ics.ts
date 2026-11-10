@@ -124,21 +124,24 @@ export function busyIntervals(events: MinEvent[], from: number, to: number): Int
       return s < to;
     };
     const first = startUtc(ev.w, ev.tz);
-    if (freq === "DAILY" || freq === "WEEKLY") {
+    if (freq === "DAILY" || (freq === "WEEKLY" && !byday)) {
       const stepDays = freq === "DAILY" ? interval : 7 * interval;
       // Without a COUNT we can jump close to the window instead of walking from the first occurrence.
       let k = count === undefined ? Math.max(0, Math.floor((from - first) / (stepDays * 86_400_000)) - 1) : 0;
-      const baseDow = utcToWall(first, ev.tz).dow;
-      for (let guard = 0; guard < 4000; guard++, k++) {
-        const anchor = addDays(y, m, d, k * stepDays);
-        if (freq === "WEEKLY" && byday) {
-          let go = true;
-          const offsets = byday.map((dow) => (dow - baseDow + 7) % 7).sort((a, b) => a - b);
-          for (const off of offsets) {
-            if (!emit(addDays(anchor.y, anchor.m, anchor.d, off))) { go = false; break; }
-          }
-          if (!go) break;
-        } else if (!emit(anchor)) break;
+      for (let guard = 0; guard < 4000; guard++, k++) if (!emit(addDays(y, m, d, k * stepDays))) break;
+    } else if (freq === "WEEKLY" && byday) {
+      // Weeks run Monday to Sunday (the iCalendar default). "Every second week" counts calendar weeks from the week of the first start.
+      const baseDow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      const monday = addDays(y, m, d, -((baseDow + 6) % 7));
+      const offsets = byday.map((dow) => (dow + 6) % 7).sort((a, b) => a - b);
+      const startKey = Date.UTC(y, m - 1, d);
+      let k = count === undefined ? Math.max(0, Math.floor((from - first) / (7 * interval * 86_400_000)) - 1) : 0;
+      outer: for (let guard = 0; guard < 4000; guard++, k++) {
+        for (const off of offsets) {
+          const day = addDays(monday.y, monday.m, monday.d, k * 7 * interval + off);
+          if (Date.UTC(day.y, day.m - 1, day.d) < startKey) continue; // days of the first week that fall before the first start
+          if (!emit(day)) break outer;
+        }
       }
     } else {
       for (let k = 0; k < 600; k++) {

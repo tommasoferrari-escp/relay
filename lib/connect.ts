@@ -1,4 +1,4 @@
-import { type Connection, approveLink, deleteConnection, getApp, getLinkToken, getSubject, listConnections, listSubjectGrants, ownerOfSubject, revokeGrant, subjectFromReceipt } from "./apps";
+import { type Connection, NO_DEVICE, approveLink, deleteConnection, getApp, getLinkToken, getSubject, listConnections, listSubjectGrants, ownerOfSubject, revokeGrant, subjectFromReceipt } from "./apps";
 import { appendEvent, listEvents, subjectChain, verifyChain } from "./audit";
 import { CONTRACTS, type SourceKind } from "./contracts";
 import { q } from "./db";
@@ -15,10 +15,13 @@ const publicCon = (c: Connection) => ({ id: c.id, kind: c.kind, label: c.label, 
 const tzOf = (v: unknown) => (typeof v === "string" && isValidTz(v) ? v : "Europe/Berlin");
 
 /** Everything the consent screen shows. The wording comes straight from the contracts, so what people read is what is enforced. */
-export async function connectState(token: string) {
+const mine = (cons: Connection[], device: string | null) => (device ? cons.filter((c) => c.meta?.device === device) : []);
+
+export async function connectState(token: string, device: string | null) {
   const lt = await getLinkToken(token);
   const app = (await getApp(lt.app_id))!;
-  const cons = await listConnections(ownerOfSubject(lt.subject_id));
+  // Only sources connected from this same browser are shown and usable. Whoever opens the link from elsewhere starts with none.
+  const cons = mine(await listConnections(ownerOfSubject(lt.subject_id)), device);
   const needed = [...new Set(lt.operations.map((op) => CONTRACTS[op].source))].filter((s): s is Exclude<SourceKind, "company"> => s !== "company");
   return {
     app: { name: app.name },
@@ -39,58 +42,59 @@ export async function connectState(token: string) {
   };
 }
 
-export async function addSource(token: string, b: any) {
+export async function addSource(token: string, b: any, device: string) {
   const lt = await getLinkToken(token);
-  const have = await listConnections(ownerOfSubject(lt.subject_id));
-  if (have.length >= 12) throw bad("too_many_sources", "Remove a source before adding another");
+  const all = await listConnections(ownerOfSubject(lt.subject_id));
+  if (mine(all, device).length >= 12 || all.length >= 60) throw bad("too_many_sources", "Remove a source before adding another");
   const tz = tzOf(b.timezone);
   const text = typeof b.text === "string" ? b.text : "";
   const name = typeof b.name === "string" ? b.name : "";
   let con: Connection;
   switch (b.kind) {
-    case "calendar_ics": con = await addIcsUpload(lt.subject_id, text, tz, name || "Calendar file"); break;
-    case "calendar_feed": con = await addFeed(lt.subject_id, String(b.url ?? ""), tz); break;
-    case "calendar_sample": con = await addSampleCalendar(lt.subject_id, tz); break;
-    case "document": con = await addDocument(lt.subject_id, name, text); break;
-    case "documents_sample": con = await addSampleProfile(lt.subject_id); break;
-    case "bank_csv": con = await addBankCsv(lt.subject_id, name, text); break;
-    case "transactions_sample": con = await addSampleTransactions(lt.subject_id); break;
+    case "calendar_ics": con = await addIcsUpload(lt.subject_id, text, tz, name || "Calendar file", device); break;
+    case "calendar_feed": con = await addFeed(lt.subject_id, String(b.url ?? ""), tz, device); break;
+    case "calendar_sample": con = await addSampleCalendar(lt.subject_id, tz, device); break;
+    case "document": con = await addDocument(lt.subject_id, name, text, device); break;
+    case "documents_sample": con = await addSampleProfile(lt.subject_id, device); break;
+    case "bank_csv": con = await addBankCsv(lt.subject_id, name, text, device); break;
+    case "transactions_sample": con = await addSampleTransactions(lt.subject_id, device); break;
     default: throw bad("unknown_source", "That kind of source is not supported");
   }
   await appendEvent({ chain: subjectChain(lt.subject_id), type: "source.connected", app_id: lt.app_id, detail: { kind: con.kind, label: con.label } });
   return publicCon(con);
 }
 
-export async function removeSource(token: string, id: string) {
+export async function removeSource(token: string, id: string, device: string | null) {
   const lt = await getLinkToken(token);
-  const gone = await deleteConnection(ownerOfSubject(lt.subject_id), id);
+  const own = mine(await listConnections(ownerOfSubject(lt.subject_id)), device).some((c) => c.id === id);
+  const gone = own ? await deleteConnection(ownerOfSubject(lt.subject_id), id) : [];
   if (!gone.length) throw notFound("source_not_found", "That source is not connected");
   await appendEvent({ chain: subjectChain(lt.subject_id), type: "source.removed", app_id: lt.app_id, detail: { id } });
 }
 
 /** Suggest profile facts for the person to review. Nothing here goes to the app. */
-export async function proposeProfiles(token: string) {
+export async function proposeProfiles(token: string, device: string | null) {
   const lt = await getLinkToken(token);
   const app = (await getApp(lt.app_id))!;
   const ids = lt.params.profiles ?? [];
   if (!ids.length) return {};
-  const docs = (await documentsFor(lt.subject_id)).map((d) => d.text).join("\n\n");
+  const docs = (await documentsFor(lt.subject_id, device ?? "")).map((d) => d.text).join("\n\n");
   const out: Record<string, { facts: Record<string, string | null>; engine: string }> = {};
   for (const id of ids) out[id] = await proposeFacts(app.config.profiles![id], docs);
   return out;
 }
 
-export async function approve(token: string, b: any) {
+export async function approve(token: string, b: any, device: string | null) {
   const lt = await getLinkToken(token);
   const app = (await getApp(lt.app_id))!;
-  const cons = await listConnections(ownerOfSubject(lt.subject_id));
+  const cons = mine(await listConnections(ownerOfSubject(lt.subject_id)), device);
   for (const op of lt.operations) {
     const src = CONTRACTS[op].source;
     if (src !== "company" && !cons.some((c) => c.kind.startsWith(PREFIX[src]))) throw bad("missing_source", "Connect a source first");
   }
   const facts: Record<string, Record<string, string>> = {};
   for (const id of lt.params.profiles ?? []) facts[id] = sanitizeFacts(app.config.profiles![id], b.facts?.[id]);
-  const { grant, receipt_token } = await approveLink(token, { days: Number(b.days), facts: Object.keys(facts).length ? facts : undefined, timezone: tzOf(b.timezone) });
+  const { grant, receipt_token } = await approveLink(token, { days: Number(b.days), facts: Object.keys(facts).length ? facts : undefined, timezone: tzOf(b.timezone), device: device ?? NO_DEVICE });
   return { grant_id: grant.id, expires_at: new Date(grant.expires_at).toISOString(), origin: lt.origin, return_url: lt.params.return_url ?? null, receipt_url: `${appUrl()}/r/${receipt_token}` };
 }
 

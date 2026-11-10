@@ -17,6 +17,7 @@ import { DELETE as grantDELETE, GET as grantGET } from "@/app/api/v1/grants/[id]
 import { POST as linkTokensPOST } from "@/app/api/v1/link-tokens/route";
 import { POST as operationsPOST } from "@/app/api/v1/operations/[name]/route";
 import { GET as receiptGET } from "@/app/api/v1/receipts/[id]/route";
+import { getGrant, meterOf } from "@/lib/apps";
 import type { EventRow } from "@/lib/audit";
 import type { AppConfig, Candidate } from "@/lib/config";
 import { q } from "@/lib/db";
@@ -28,7 +29,10 @@ export const DAY = 86_400_000;
 
 export type Handler = (req: Request, ctx: any) => Response | Promise<Response>;
 export type Res = { status: number; text: string; json: any; headers: Headers };
-type CallOpts = { method?: string; path?: string; key?: string | null; body?: unknown; rawBody?: string; params?: Record<string, string>; headers?: Record<string, string> };
+/** A browser's cookie jar for Relay's origin. The consent routes tie connected sources to the cookie they hand out. */
+export type Jar = { cookie?: string };
+export const browser = (): Jar => ({});
+type CallOpts = { method?: string; path?: string; key?: string | null; body?: unknown; rawBody?: string; params?: Record<string, string>; headers?: Record<string, string>; jar?: Jar };
 
 /** Every response body the tests ever received, so a test can search all of them for planted secrets. */
 export const transcript: string[] = [];
@@ -36,10 +40,13 @@ export const transcript: string[] = [];
 export async function call(handler: Handler, opts: CallOpts = {}): Promise<Res> {
   const headers: Record<string, string> = { ...(opts.headers ?? {}) };
   if (opts.key) headers.authorization = `Bearer ${opts.key}`;
+  if (opts.jar?.cookie) headers.cookie = opts.jar.cookie;
   const hasBody = opts.body !== undefined || opts.rawBody !== undefined;
   if (hasBody) headers["content-type"] = "application/json";
   const req = new Request(`${BASE}${opts.path ?? "/"}`, { method: opts.method ?? (hasBody ? "POST" : "GET"), headers, body: hasBody ? opts.rawBody ?? JSON.stringify(opts.body) : undefined });
   const res = await handler(req, { params: Promise.resolve(opts.params ?? {}) });
+  const set = res.headers.get("set-cookie");
+  if (set && opts.jar) opts.jar.cookie = set.split(";")[0];
   const text = await res.text();
   let json: any = null;
   try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
@@ -58,12 +65,13 @@ export const api = {
   receipt: (key: string | null, id: string) => call(receiptGET, { path: `/api/v1/receipts/${enc(id)}`, key, params: { id } }),
   getConfig: (key: string | null) => call(configGET, { path: "/api/v1/config", key }),
   putConfig: (key: string | null, config: unknown) => call(configPUT, { method: "PUT", path: "/api/v1/config", key, body: config }),
-  connect: (token: string) => call(connectGET, { path: `/api/connect/${enc(token)}`, params: { token } }),
-  addSource: (token: string, body: unknown) => call(sourcesPOST, { path: `/api/connect/${enc(token)}/sources`, body, params: { token } }),
-  removeSource: (token: string, id: string) => call(sourceDELETE, { method: "DELETE", path: `/api/connect/${enc(token)}/sources/${enc(id)}`, params: { token, id } }),
-  propose: (token: string) => call(proposePOST, { path: `/api/connect/${enc(token)}/propose`, body: {}, params: { token } }),
-  approve: (token: string, body: unknown = { days: 30, timezone: TZ }) => call(approvePOST, { path: `/api/connect/${enc(token)}/approve`, body, params: { token } }),
-  deny: (token: string) => call(denyPOST, { path: `/api/connect/${enc(token)}/deny`, body: {}, params: { token } }),
+  // The consent screen's own routes. `jar` is the browser they are called from; without one the caller is not the person's browser.
+  connect: (token: string, jar?: Jar) => call(connectGET, { path: `/api/connect/${enc(token)}`, params: { token }, jar }),
+  addSource: (token: string, body: unknown, jar?: Jar) => call(sourcesPOST, { path: `/api/connect/${enc(token)}/sources`, body, params: { token }, jar }),
+  removeSource: (token: string, id: string, jar?: Jar) => call(sourceDELETE, { method: "DELETE", path: `/api/connect/${enc(token)}/sources/${enc(id)}`, params: { token, id }, jar }),
+  propose: (token: string, jar?: Jar) => call(proposePOST, { path: `/api/connect/${enc(token)}/propose`, body: {}, params: { token }, jar }),
+  approve: (token: string, body: unknown = { days: 30, timezone: TZ }, jar?: Jar) => call(approvePOST, { path: `/api/connect/${enc(token)}/approve`, body, params: { token }, jar }),
+  deny: (token: string, jar?: Jar) => call(denyPOST, { path: `/api/connect/${enc(token)}/deny`, body: {}, params: { token }, jar }),
   receiptRevoke: (receiptToken: string, grant_id: string) => call(revokePOST, { path: `/api/r/${enc(receiptToken)}/revoke`, body: { grant_id }, params: { token: receiptToken } }),
   receiptDisconnect: (receiptToken: string, connection_id: string) => call(disconnectPOST, { path: `/api/r/${enc(receiptToken)}/disconnect`, body: { connection_id }, params: { token: receiptToken } }),
   mcp: (token: string | null, method: string, params?: unknown, headers?: Record<string, string>) => call(mcpPOST, { path: "/api/mcp", key: token, body: { jsonrpc: "2.0", id: 1, method, params }, headers }),
@@ -72,17 +80,19 @@ export const api = {
 export const toolCall = (token: string | null, name: string, args: unknown) => api.mcp(token, "tools/call", { name, arguments: args });
 
 /** The whole consent flow over HTTP, the way a browser would do it: link token, sources, approve. */
-export async function consentOverHttp(apiKey: string, body: Record<string, unknown>, sources: Record<string, unknown>[], approveBody: Record<string, unknown> = { days: 30, timezone: TZ }) {
+export async function consentOverHttp(apiKey: string, body: Record<string, unknown>, sources: Record<string, unknown>[], approveBody: Record<string, unknown> = { days: 30, timezone: TZ }, jar: Jar = browser()) {
   const lt = await api.linkToken(apiKey, body);
   if (lt.status !== 201) throw new Error(`link token refused: ${lt.text}`);
   const token: string = lt.json.link_token;
+  const connections: string[] = [];
   for (const s of sources) {
-    const r = await api.addSource(token, { timezone: TZ, ...s });
+    const r = await api.addSource(token, { timezone: TZ, ...s }, jar);
     if (r.status !== 201) throw new Error(`source refused: ${r.text}`);
+    connections.push(r.json.id);
   }
-  const ap = await api.approve(token, approveBody);
+  const ap = await api.approve(token, approveBody, jar);
   if (ap.status !== 201) throw new Error(`approve refused: ${ap.text}`);
-  return { linkToken: token, subjectId: lt.json.subject_id as string, grantId: ap.json.grant_id as string, receiptToken: String(ap.json.receipt_url).split("/r/")[1] };
+  return { linkToken: token, subjectId: lt.json.subject_id as string, grantId: ap.json.grant_id as string, receiptToken: String(ap.json.receipt_url).split("/r/")[1], jar, connections };
 }
 
 // ---------- database views ----------
@@ -90,8 +100,17 @@ export const allEvents = () => q<EventRow>("select * from events order by chain 
 export const grantEvents = (grantId: string, type?: string) =>
   q<EventRow>(`select * from events where grant_id = $1 ${type ? "and type = $2" : ""} order by ts asc, seq asc`, type ? [grantId, type] : [grantId]);
 export const chainEvents = (chain: string) => q<EventRow>("select * from events where chain = $1 order by seq asc", [chain]);
+/** Where a grant's budget and cached answers are kept: the person (per app) for person grants, the grant itself for policy grants. */
+export async function meterId(grantId: string): Promise<string> {
+  const g = await getGrant(grantId);
+  if (!g) throw new Error(`no grant ${grantId}`);
+  return (await meterOf(g)).id;
+}
+export const answersOf = async (grantId: string, operation?: string) =>
+  count("answers", operation ? "grant_id = $1 and operation = $2" : "grant_id = $1", operation ? [await meterId(grantId), operation] : [await meterId(grantId)]);
 export async function ledgerOf(grantId: string, operation?: string): Promise<{ bits: number; calls: number }> {
-  const rows = await q<{ bits: number; calls: number }>(`select bits, calls from ledger where grant_id = $1 ${operation ? "and operation = $2" : ""}`, operation ? [grantId, operation] : [grantId]);
+  const meter = await meterId(grantId);
+  const rows = await q<{ bits: number; calls: number }>(`select bits, calls from ledger where grant_id = $1 ${operation ? "and operation = $2" : ""}`, operation ? [meter, operation] : [meter]);
   return { bits: rows.reduce((s, r) => s + Number(r.bits), 0), calls: rows.reduce((s, r) => s + Number(r.calls), 0) };
 }
 export async function count(table: "events" | "answers" | "grants" | "link_tokens" | "connections" | "ledger", where = "true", params: unknown[] = []): Promise<number> {

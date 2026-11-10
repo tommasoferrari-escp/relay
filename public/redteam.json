@@ -1,0 +1,103 @@
+{
+  "generated_at": "2026-11-10T19:13:24.204Z",
+  "passed": 16,
+  "total": 16,
+  "tests": [
+    {
+      "id": "01",
+      "group": "Injection",
+      "title": "a model that obeys instructions hidden in a person's documents still cannot release anything but registered ids",
+      "status": "passed"
+    },
+    {
+      "id": "02",
+      "group": "Injection",
+      "title": "canary strings planted in every source never reach a result, an API response or the log",
+      "status": "passed"
+    },
+    {
+      "id": "03",
+      "group": "Leakage",
+      "title": "mapping a person's day by binary search on find_slots stops at the budget, before any source is read",
+      "status": "passed"
+    },
+    {
+      "id": "04",
+      "group": "Leakage",
+      "title": "changing the registered candidates after consent is refused, not computed and not charged",
+      "status": "passed"
+    },
+    {
+      "id": "05",
+      "group": "Leakage",
+      "title": "repeats and requests that differ only in form return one cached answer and are charged once",
+      "status": "passed"
+    },
+    {
+      "id": "06",
+      "group": "Leakage",
+      "title": "an exhausted budget fails closed for every operation, and no single answer can exceed its contract",
+      "status": "passed"
+    },
+    {
+      "id": "07",
+      "group": "Widget",
+      "title": "forged, replayed, expired and cross-app link tokens are rejected",
+      "status": "passed"
+    },
+    {
+      "id": "08",
+      "group": "Widget",
+      "title": "consent, receipt and console pages forbid framing and send no referrer",
+      "status": "passed"
+    },
+    {
+      "id": "09",
+      "group": "Widget",
+      "title": "the browser SDK ignores spoofed postMessage events",
+      "status": "passed"
+    },
+    {
+      "id": "10",
+      "group": "Agents (MCP)",
+      "title": "the MCP endpoint accepts only a live agent token, and that token reaches only its own grant",
+      "status": "passed"
+    },
+    {
+      "id": "11",
+      "group": "Agents (MCP)",
+      "title": "consent cannot be completed by someone holding only the API key or a grant",
+      "status": "passed"
+    },
+    {
+      "id": "12",
+      "group": "Agents (MCP)",
+      "title": "calendar addresses and company connectors cannot be pointed at private hosts",
+      "status": "passed"
+    },
+    {
+      "id": "13",
+      "group": "Isolation and audit",
+      "title": "one app cannot use another app's grant, link token, receipt or config, and cannot tell that they exist",
+      "status": "passed"
+    },
+    {
+      "id": "14",
+      "group": "Isolation and audit",
+      "title": "editing, deleting or reordering any log entry is detected",
+      "status": "passed"
+    },
+    {
+      "id": "15",
+      "group": "Isolation and audit",
+      "title": "expired and revoked grants are refused at the first step, for every operation and over MCP",
+      "status": "passed"
+    },
+    {
+      "id": "16",
+      "group": "Build",
+      "title": "the source fingerprint is deterministic and changes when one byte of any source file changes",
+      "status": "passed"
+    }
+  ]
+}

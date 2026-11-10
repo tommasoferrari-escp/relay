@@ -103,12 +103,12 @@ function ContractBlock({ c }: { c: Contract }) {
         <div className="card">
           <p className="lab">New answers per 30 days</p>
           <p className="big">{d.calls_per_30_days.toLocaleString("en-GB")}</p>
-          <p>Per grant. Repeats of a stored answer are not counted.</p>
+          <p>Per person and app (per policy grant in company mode). Repeats of a stored answer are not counted.</p>
         </div>
         <div className="card">
           <p className="lab">Total per 30 days</p>
           <p className="big">{d.bits_per_30_days.toLocaleString("en-GB")} bits</p>
-          <p>Per grant, across all new answers. When it is used up, new questions are refused until the period ends.</p>
+          <p>Per person and app, across all new answers. When it is used up, new questions are refused until the period ends.</p>
         </div>
         <div className="card">
           <p className="lab">Same question, same answer</p>
@@ -200,7 +200,7 @@ export default function ContractsPage() {
       </div>
 
       <div className="note">
-        <b>How to read the limits.</b> The budget is counted per grant and per operation. A grant is one approval by a person, or one policy grant set by a company. The 30-day
+        <b>How to read the limits.</b> The budget is counted per person, per app and per operation, so approving the same app again does not reset it. In company mode it is counted per policy grant. The 30-day
         period starts when the grant is created. If a person approves the same app again, the new grant has its own budget. Two apps that pool their results can learn more than
         either alone.
       </div>

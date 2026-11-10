@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createPolicyGrant } from "@/lib/apps";
+import { createPolicyGrant, getApp } from "@/lib/apps";
+import { validateConfig } from "@/lib/config";
 import { CONTRACTS, log2, subsetsUpTo } from "@/lib/contracts";
 import { q } from "@/lib/db";
 import { ensureDemo } from "@/lib/demo";
@@ -12,8 +13,9 @@ import { rankOptions } from "@/lib/ops/rank_options";
 import { addSampleCalendar } from "@/lib/sources/calendar";
 import { addSampleProfile } from "@/lib/sources/documents";
 import { addSampleTransactions } from "@/lib/sources/transactions";
+import { utcToWall } from "@/lib/time";
 import { consent, fresh, makeApp } from "../helpers";
-import { DAY, TZ, api, candidateSet, count, dayIn, grantEvents, ledgerOf, orderCheck, personalTotal, profileForm, toolCall } from "./util";
+import { answersOf, DAY, TZ, api, candidateSet, count, dayIn, grantEvents, ledgerOf, orderCheck, personalTotal, profileForm, toolCall } from "./util";
 
 const EPS = 1e-6;
 const travel = (ms: number) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(ms)); };
@@ -80,6 +82,25 @@ describe("leakage", () => {
     expect(reached.json.error.code).toBe("no_source");
     expect((await ledgerOf(control.grant.id)).calls).toBe(1); // charged first, read second
 
+    // Approving again does not buy a new budget: the person's second approval shares the first one's meter and cached answers.
+    const second = await consent(app, ["find_slots"], {}, "victim-03", (s) => addSampleCalendar(s, TZ));
+    expect(second.subjectId).toBe(subjectId);
+    expect(second.grant.id).not.toBe(grant.id);
+    const afterReconsent = await api.run(api_key, "find_slots", second.grant.id, { date_from: dayIn(42), window_days: 3, slot_minutes: 60 });
+    expect(afterReconsent.status).toBe(429);
+    expect(afterReconsent.json.error.code).toBe("budget_exhausted");
+    const repeat = await api.run(api_key, "find_slots", second.grant.id, probes[0]);
+    expect(repeat.status).toBe(200);
+    expect(repeat.json.cached).toBe(true); // a question answered under the first approval comes back unchanged, at no cost
+    expect(repeat.json.receipt_id).toBe(released[0].id);
+    expect((await api.grant(api_key, second.grant.id)).json.budget.find_slots.calls_left).toBe(cap.calls_per_30_days - answered);
+    expect(await ledgerOf(second.grant.id, "find_slots")).toEqual(ledger);
+    // Revoking and approving a third time changes nothing either.
+    expect((await api.revokeGrant(api_key, second.grant.id)).status).toBe(200);
+    const third = await consent(app, ["find_slots"], {}, "victim-03");
+    expect((await api.run(api_key, "find_slots", third.grant.id, { date_from: dayIn(43), window_days: 3, slot_minutes: 60 })).json.error.code).toBe("budget_exhausted");
+    expect(await ledgerOf(third.grant.id, "find_slots")).toEqual(ledger);
+
     // The agent channel draws on the same budget.
     const agent = (await api.agentToken(api_key, grant.id)).json.agent_token;
     const viaAgent = await toolCall(agent, "find_slots", { date_from: dayIn(41), window_days: 3, slot_minutes: 60 });
@@ -116,7 +137,7 @@ describe("leakage", () => {
 
     expect((await api.run(api_key, "rank_options", grant.id, { candidate_set: "trips", top_k: 1 })).status).toBe(200);
     expect((await api.run(api_key, "aggregate", grant.id, { aggregate: "spend" })).status).toBe(200);
-    const snapshot = async () => ({ ledger: await ledgerOf(grant.id), modelCalls, released: (await grantEvents(grant.id, "operation.released")).length, answers: await count("answers", "grant_id = $1", [grant.id]) });
+    const snapshot = async () => ({ ledger: await ledgerOf(grant.id), modelCalls, released: (await grantEvents(grant.id, "operation.released")).length, answers: await answersOf(grant.id) });
     const before = await snapshot();
     expect(before.released).toBe(2);
     expect(before.modelCalls).toBe(1);
@@ -217,8 +238,10 @@ describe("leakage", () => {
     const viaAgent = await toolCall(agent, "find_slots", { days: "weekdays", date_from: D, window_days: 7, slot_minutes: 60 });
     expect(viaAgent.json.result._meta.cached).toBe(true);
     expect(viaAgent.json.result.structuredContent).toEqual(first.json.result);
-    expect(await ledgerOf(grant.id, "find_slots")).toEqual({ calls: 1, bits: first.json.contract ? (await grantEvents(grant.id, "operation.released"))[0].detail.bits : -1 });
-    expect((await grantEvents(grant.id, "operation.released")).filter((e) => e.operation === "find_slots")).toHaveLength(1);
+    const slotEvents = (await grantEvents(grant.id, "operation.released")).filter((e) => e.operation === "find_slots");
+    expect(slotEvents).toHaveLength(1);
+    expect(slotEvents[0].id).toBe(first.json.receipt_id);
+    expect(await ledgerOf(grant.id, "find_slots")).toEqual({ calls: 1, bits: slotEvents[0].detail.bits });
 
     // Control: a request that really is different is a new question and is charged.
     const other = await api.run(api_key, "find_slots", grant.id, { date_from: D, window_days: 7, slot_minutes: 60, days: "all" });
@@ -232,6 +255,17 @@ describe("leakage", () => {
       expect(r.json.error.code).toBe("invalid_input");
     }
     expect((await ledgerOf(grant.id, "find_slots")).calls).toBe(2);
+
+    // Every slot length the contract offers comes back on the half-hour grid with exactly that length (a 45-minute slot is not a special case).
+    for (const slot_minutes of [30, 45]) {
+      const r = await api.run(api_key, "find_slots", grant.id, { date_from: D, window_days: 14, slot_minutes, days: "all" });
+      expect(r.status, `${slot_minutes} minutes`).toBe(200);
+      expect(r.json.result.slots.length).toBeGreaterThan(0);
+      for (const s of r.json.result.slots as { start: string; end: string }[]) {
+        expect(Date.parse(s.end) - Date.parse(s.start)).toBe(slot_minutes * 60_000);
+        expect(utcToWall(Date.parse(s.start), TZ).mi % 30).toBe(0);
+      }
+    }
 
     // A model that answers differently every time must not be sampled twice for the same question.
     let n = 0;
@@ -269,7 +303,7 @@ describe("leakage", () => {
       profiles: Object.fromEntries(forms.map((p) => [p, profileForm(8, 12, `Form ${p}`)])),
     });
     const connect = async (s: string) => { await addSampleCalendar(s, TZ); await addSampleProfile(s); await addSampleTransactions(s); };
-    const company = await makeApp("company", { checks: { order: orderCheck(14), wide: orderCheck(15, "con_does_not_exist") } });
+    const company = await makeApp("company", { checks: { order: orderCheck(14) } });
 
     /** Ask distinct questions, day after day, until Relay refuses; then prove the refusal is clean. */
     async function exhaust(op: string, grantId: string, key: string, chain: "subject" | "app", questions: (day: number) => unknown[], days: number, already = 0) {
@@ -302,7 +336,7 @@ describe("leakage", () => {
       expect(refused[0].detail.code, op).toBe("budget_exhausted");
       expect(refused[0].chain.startsWith(chain === "subject" ? "s:" : "a:"), op).toBe(true);
       // Every further distinct question is refused too, and nothing is stored or charged for it.
-      const answers = await count("answers", "grant_id = $1 and operation = $2", [grantId, op]);
+      const answers = await answersOf(grantId, op);
       let refusedAgain = 0;
       for (const input of questions(days + 1)) {
         const r = await api.run(key, op, grantId, input);
@@ -314,7 +348,7 @@ describe("leakage", () => {
       }
       expect(refusedAgain, op).toBeGreaterThan(0);
       expect(await ledgerOf(grantId, op), op).toEqual(ledger);
-      expect(await count("answers", "grant_id = $1 and operation = $2", [grantId, op]), op).toBe(answers);
+      expect(await answersOf(grantId, op), op).toBe(answers);
       expect((await grantEvents(grantId, "operation.released")).filter((e) => e.operation === op).length, op).toBe(answered);
       vi.useRealTimers();
       return { answered, ledger };
@@ -347,7 +381,10 @@ describe("leakage", () => {
 
     // --- one answer may never exceed max_bits_per_call ---
     // Constructible case: a check with 15 failure codes has 17 possible answers, which is more than 4 bits.
-    const policy = await createPolicyGrant(company.app, { label: "wide", operations: ["check"], checks: ["wide"] });
+    // Registration refuses such a check; the engine must also refuse it on its own if one is ever stored (written here directly).
+    expect(() => validateConfig({ checks: { wide: orderCheck(15) } })).toThrowError(/14/);
+    await q("update apps set config = $1::text::jsonb where id = $2", [JSON.stringify({ checks: { order: orderCheck(14), wide: orderCheck(15, "con_does_not_exist") } }), company.app.id]);
+    const policy = await createPolicyGrant((await getApp(company.app.id))!, { label: "wide", operations: ["check"], checks: ["wide"] });
     const wide = await api.run(company.api_key, "check", policy.id, { check: "wide", params: { order_id: "NW-1001" } });
     expect(wide.status).toBe(403);
     expect(wide.json.error.code).toBe("over_contract_limit"); // not "connector_missing": the source step was never reached

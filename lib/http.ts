@@ -1,4 +1,5 @@
-import { RelayError, bad } from "./errors";
+import { appUrl } from "./env";
+import { RelayError, bad, denied } from "./errors";
 
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
@@ -14,6 +15,15 @@ export function route<C>(fn: (req: Request, ctx: C) => Promise<Response>) {
   return async (req: Request, ctx: C): Promise<Response> => {
     try { return await fn(req, ctx); } catch (e) { return errorResponse(e); }
   };
+}
+
+/**
+ * State-changing calls from the consent window and the receipts page must come from Relay's own pages.
+ * Browsers always send Origin on such requests; a request without it (a script, a test) carries no browser cookies to abuse.
+ */
+export function assertSameOrigin(req: Request): void {
+  const origin = req.headers.get("origin");
+  if (origin && origin !== new URL(appUrl()).origin) throw denied("cross_origin", "This action must be taken on the Relay page itself");
 }
 
 export function bearer(req: Request): string | null {

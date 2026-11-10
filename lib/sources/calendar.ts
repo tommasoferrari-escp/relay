@@ -1,4 +1,4 @@
-import { addConnection, ownerOfSubject, readConnections } from "../apps";
+import { NO_DEVICE, addConnection, ownerOfSubject, readConnections } from "../apps";
 import { googleConfig } from "../env";
 import { RelayError, bad } from "../errors";
 import { assertPublicHttps, fetchText } from "../net";
@@ -8,11 +8,11 @@ import { type Interval, type MinEvent, busyIntervals, mergeIntervals, parseIcs }
 /** Calendar providers whose private feed addresses Relay will fetch. */
 export const FEED_HOSTS = [/^calendar\.google\.com$/, /^outlook\.office365\.com$/, /^outlook\.live\.com$/, /(^|\.)icloud\.com$/, /^calendar\.proton\.me$/, /(^|\.)fastmail\.com$/, /^api\.cal\.com$/, /(^|\.)zoho\.(com|eu)$/];
 
-export async function addIcsUpload(subjectId: string, text: string, tz: string, label = "Calendar file") {
-  if (text.length > 5_000_000) throw bad("too_large", "Calendar files up to 5 MB are supported");
+export async function addIcsUpload(subjectId: string, text: string, tz: string, label = "Calendar file", device = NO_DEVICE) {
+  if (text.length > 4_000_000) throw bad("too_large", "Calendar files up to 4 MB are supported");
   if (!/BEGIN:VCALENDAR/i.test(text)) throw bad("not_a_calendar", "That file is not a calendar (.ics) file");
   const events = parseIcs(text, tz);
-  return addConnection(ownerOfSubject(subjectId), "calendar_ics", label, JSON.stringify(events), { events: events.length });
+  return addConnection(ownerOfSubject(subjectId), "calendar_ics", label, JSON.stringify(events), { events: events.length, device });
 }
 
 export async function fetchFeed(url: string, tz: string): Promise<MinEvent[]> {
@@ -24,10 +24,10 @@ export async function fetchFeed(url: string, tz: string): Promise<MinEvent[]> {
   if (res.status !== 200 || !/BEGIN:VCALENDAR/i.test(res.text)) throw bad("feed_unreachable", "That address did not return a calendar");
   return parseIcs(res.text, tz);
 }
-export async function addFeed(subjectId: string, url: string, tz: string) {
+export async function addFeed(subjectId: string, url: string, tz: string, device = NO_DEVICE) {
   const events = await fetchFeed(url, tz); // validates before storing
   const host = new URL(url.replace(/^webcal:/i, "https:")).hostname;
-  return addConnection(ownerOfSubject(subjectId), "calendar_feed", `Live calendar (${host})`, url.replace(/^webcal:/i, "https:"), { events: events.length, host });
+  return addConnection(ownerOfSubject(subjectId), "calendar_feed", `Live calendar (${host})`, url.replace(/^webcal:/i, "https:"), { events: events.length, host, device });
 }
 
 /** Deterministic sample calendar so the product can be tried without connecting anything real. */
@@ -45,7 +45,7 @@ export function sampleEvents(tz: string, now = Date.now()): MinEvent[] {
   }
   return ev;
 }
-export const addSampleCalendar = (subjectId: string, tz: string) => addConnection(ownerOfSubject(subjectId), "calendar_sample", "Sample calendar", JSON.stringify({ tz }), {});
+export const addSampleCalendar = (subjectId: string, tz: string, device = NO_DEVICE) => addConnection(ownerOfSubject(subjectId), "calendar_sample", "Sample calendar", JSON.stringify({ tz }), { device });
 
 // ---------- Google Calendar, free/busy scope only ----------
 export const GOOGLE_SCOPE = "https://www.googleapis.com/auth/calendar.freebusy";
@@ -69,8 +69,8 @@ async function googleBusy(refreshToken: string, from: number, to: number): Promi
 }
 
 /** Busy intervals for a person across every calendar they connected. Nothing but start and end times exists at this point. */
-export async function busyFor(subjectId: string, from: number, to: number, tz: string): Promise<{ busy: Interval[]; sources: string[] }> {
-  const cons = await readConnections(ownerOfSubject(subjectId), "calendar_");
+export async function busyFor(subjectId: string, from: number, to: number, tz: string, device: string): Promise<{ busy: Interval[]; sources: string[] }> {
+  const cons = await readConnections(ownerOfSubject(subjectId), "calendar_", device);
   if (!cons.length) throw new RelayError("no_source", 409, "This person has not connected a calendar");
   const all: Interval[] = [];
   for (const c of cons) {

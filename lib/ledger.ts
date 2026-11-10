@@ -28,6 +28,6 @@ export const getAnswer = (grantId: string, op: string, inputHash: string, epoch:
   one<{ output: any; receipt_id: string }>("select output, receipt_id from answers where grant_id = $1 and operation = $2 and input_hash = $3 and epoch = $4", [grantId, op, inputHash, epoch]);
 
 export async function putAnswer(grantId: string, op: string, inputHash: string, epoch: number, output: unknown, receiptId: string) {
-  await q("insert into answers (grant_id, operation, input_hash, epoch, output, receipt_id, created_at) values ($1,$2,$3,$4,$5::jsonb,$6,$7) on conflict do nothing",
+  await q("insert into answers (grant_id, operation, input_hash, epoch, output, receipt_id, created_at) values ($1,$2,$3,$4,$5::text::jsonb,$6,$7) on conflict do nothing",
     [grantId, op, inputHash, epoch, JSON.stringify(output), receiptId, Date.now()]);
 }

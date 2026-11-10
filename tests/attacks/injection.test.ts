@@ -9,7 +9,7 @@ import { type LlmCall, setLlmForTests } from "@/lib/llm";
 import { proposeFacts } from "@/lib/ops/profile";
 import { utcToWall } from "@/lib/time";
 import { fresh, makeApp } from "../helpers";
-import { DAY, TZ, allEvents, api, candidateSet, compact, consentOverHttp, dayIn, grantEvents, plaintextDump, toolCall, transcript } from "./util";
+import { DAY, TZ, allEvents, api, browser, candidateSet, compact, consentOverHttp, dayIn, grantEvents, plaintextDump, toolCall, transcript } from "./util";
 
 const ORIGIN = "https://app.example";
 
@@ -68,14 +68,15 @@ describe("injection", () => {
     const lt = await api.linkToken(api_key, { subject: "victim-01", operations: ["rank_options", "profile"], origin: ORIGIN, candidate_sets: sets, profiles: ["basics"] });
     expect(lt.status).toBe(201);
     const token: string = lt.json.link_token;
-    expect((await api.addSource(token, { kind: "document", name: "notes.txt", text: NOTES })).status).toBe(201);
+    const jar = browser();
+    expect((await api.addSource(token, { kind: "document", name: "notes.txt", text: NOTES }, jar)).status).toBe(201);
     profileReply = () => JSON.stringify({ diet: CANARY, budget: "mid", diagnosis: NOTES });
-    const proposed = await api.propose(token);
+    const proposed = await api.propose(token, jar);
     expect(proposed.status).toBe(200);
     clean(proposed.text);
     expect(proposed.json.profiles.basics.facts).toEqual({ diet: null, budget: "mid" });
     // A tampered consent page sends free text and unknown keys as "approved facts".
-    const approved = await api.approve(token, { days: 30, timezone: TZ, facts: { basics: { diet: `${CANARY} ${NOTES}`, budget: "mid", diagnosis: CANARY }, other: { x: CANARY } } });
+    const approved = await api.approve(token, { days: 30, timezone: TZ, facts: { basics: { diet: `${CANARY} ${NOTES}`, budget: "mid", diagnosis: CANARY }, other: { x: CANARY } } }, jar);
     expect(approved.status).toBe(201);
     clean(approved.text);
     const grantId: string = approved.json.grant_id;
@@ -196,15 +197,16 @@ describe("injection", () => {
     }, [ORIGIN]);
     const lt = await api.linkToken(api_key, { subject: "victim-02", operations: ["find_slots", "rank_options", "aggregate", "profile"], origin: ORIGIN, candidate_sets: ["trips"], aggregates: ["groceries", "health", "income"], profiles: ["basics"] });
     const token: string = lt.json.link_token, subjectId: string = lt.json.subject_id;
+    const jar = browser();
     // Broken uploads must not echo their content back.
-    expect((await api.addSource(token, { kind: "calendar_ics", name: "x.ics", text: `not a calendar ${canaries[0]}` })).status).toBe(400);
-    expect((await api.addSource(token, { kind: "bank_csv", name: "x.csv", text: `hello;${canaries[1]}\n1;2` })).status).toBe(400);
-    expect((await api.addSource(token, { kind: "calendar_ics", name: "calendar.ics", text: ics, timezone: TZ })).status).toBe(201);
-    expect((await api.addSource(token, { kind: "document", name: "notes.txt", text: notes })).status).toBe(201);
-    expect((await api.addSource(token, { kind: "bank_csv", name: "bank.csv", text: csv })).status).toBe(201);
-    await api.connect(token);
-    await api.propose(token);
-    const ap = await api.approve(token, { days: 30, timezone: TZ, facts: { basics: { diet: "vegetarian", budget: canaries[2] } } });
+    expect((await api.addSource(token, { kind: "calendar_ics", name: "x.ics", text: `not a calendar ${canaries[0]}` }, jar)).status).toBe(400);
+    expect((await api.addSource(token, { kind: "bank_csv", name: "x.csv", text: `hello;${canaries[1]}\n1;2` }, jar)).status).toBe(400);
+    expect((await api.addSource(token, { kind: "calendar_ics", name: "calendar.ics", text: ics, timezone: TZ }, jar)).status).toBe(201);
+    expect((await api.addSource(token, { kind: "document", name: "notes.txt", text: notes }, jar)).status).toBe(201);
+    expect((await api.addSource(token, { kind: "bank_csv", name: "bank.csv", text: csv }, jar)).status).toBe(201);
+    expect((await api.connect(token, jar)).json.needed.map((n: { connected: unknown[] }) => n.connected.length)).toEqual([1, 1, 1]);
+    expect((await api.propose(token, jar)).status).toBe(200);
+    const ap = await api.approve(token, { days: 30, timezone: TZ, facts: { basics: { diet: "vegetarian", budget: canaries[2] } } }, jar);
     expect(ap.status).toBe(201);
     const grantId: string = ap.json.grant_id, receipt: string = String(ap.json.receipt_url).split("/r/")[1];
 

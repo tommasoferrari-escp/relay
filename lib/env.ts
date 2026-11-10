@@ -36,3 +36,23 @@ export const googleConfig = () => ({
 });
 
 export const DAY_MS = 86_400_000;
+
+/**
+ * The Postgres connection string for hosted deployments. Database add-ons name it differently (DATABASE_URL, POSTGRES_URL,
+ * or with a custom prefix), so the pooled variant is looked up by pattern. Parameters the driver does not understand are removed.
+ */
+export function databaseUrl(): string {
+  if (process.env.RELAY_DB === "memory") return "";
+  const env = process.env;
+  const key = ["DATABASE_URL", "POSTGRES_URL"].find((k) => env[k]) ??
+    Object.keys(env).find((k) => /(DATABASE|POSTGRES)_URL$/.test(k) && !/UNPOOLED|NON_POOLING|PRISMA|NO_SSL/.test(k) && env[k]);
+  const raw = key ? env[key]! : "";
+  if (!raw) return "";
+  try {
+    const u = new URL(raw);
+    u.searchParams.delete("channel_binding");
+    u.searchParams.delete("supa");
+    u.searchParams.delete("pgbouncer");
+    return u.toString();
+  } catch { return raw; }
+}

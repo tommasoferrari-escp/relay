@@ -24,6 +24,18 @@ const FIELD = /^[A-Za-z_][A-Za-z0-9_.]{0,60}$/;
 
 export const defHash = (def: unknown) => sha256(canonical(def)).slice(0, 16);
 
+/**
+ * Patterns for check parameters run on every call, on a shared server. Only a subset that always matches quickly is accepted:
+ * no repeated groups, no backreferences, no look-around. Character classes, literals, `?`, and repeats of single tokens are fine.
+ */
+export function assertSafePattern(pattern: string, what: string): void {
+  if (pattern.length > 120) throw bad("invalid_config", `${what}: pattern is too long`);
+  if (/\)\s*(?:[*+]|\{)/.test(pattern) || /\\[1-9]|\\k</.test(pattern) || /\(\?(?:[=!]|<[=!])/.test(pattern))
+    throw bad("invalid_config", `${what}: patterns may not repeat a group, use backreferences or look-around`);
+  if ((pattern.match(/[*+]|\{\d*,\d*\}/g) ?? []).length > 4) throw bad("invalid_config", `${what}: at most 4 repeats in a pattern`);
+  try { new RegExp(pattern); } catch { throw bad("invalid_config", `${what}: pattern is not a valid expression`); }
+}
+
 const str = (v: unknown, max: number, what: string): string => {
   if (typeof v !== "string" || !v.trim() || v.length > max) throw bad("invalid_config", `${what} must be text of at most ${max} characters`);
   return v.trim();
@@ -34,16 +46,25 @@ const ascending = (b: unknown, what: string): number[] => {
   return b as number[];
 };
 
-/** Guard for SQL a company registers. Only single read statements are allowed; Relay always passes values as parameters. */
+/**
+ * Guard for SQL a company registers. Only a single read statement is allowed, and Relay always passes values as parameters.
+ * The built-in sample connector runs on Relay's own database, so there the query must have exactly one shape:
+ * SELECT ... FROM demo_orders|demo_customers [WHERE ...], with no joins, subqueries, unions or function tricks.
+ */
 export function assertSafeSelect(sql: string, sampleOnly: boolean): void {
   const s = sql.trim();
   if (s.length > 1000 || !/^select\b/i.test(s) || /;|--|\/\*/.test(s)) throw bad("invalid_config", "query must be one SELECT statement without comments");
-  if (/\b(insert|update|delete|drop|alter|create|grant|truncate|copy|call|do|set|pg_|information_schema)\b/i.test(s)) throw bad("invalid_config", "query may only read data");
-  if (sampleOnly) {
-    const targets = [...s.matchAll(/\b(?:from|join)\s+([A-Za-z_"][A-Za-z0-9_."]*)/gi)].map((m) => m[1].replace(/"/g, ""));
-    if (!targets.length || targets.some((t) => !/^demo_(orders|customers)$/.test(t))) throw bad("invalid_config", "the sample connector can only read demo_orders and demo_customers");
-  }
+  if (/\b(insert|update|delete|drop|alter|create|grant|revoke|truncate|copy|call|do|set|into|execute|prepare|listen|notify|vacuum|lock)\b/i.test(s) || /pg_|information_schema|dblink|lo_import|lo_export|current_setting|set_config|query_to_xml|xpath/i.test(s))
+    throw bad("invalid_config", "query may only read data");
+  if (sampleOnly && !SAMPLE_QUERY.test(s)) throw bad("invalid_config", "the sample connector accepts only: SELECT columns (or count(*)) FROM demo_orders or demo_customers, with simple WHERE comparisons joined by AND");
 }
+
+// The sample connector reads Relay's own database, so its queries are matched against one fixed shape instead of being filtered:
+// plain column names or count(*), one demo table, and comparisons of a column with a parameter, a quoted text or a number.
+const COL = "[a-z_][a-z0-9_]*";
+const VALUE = "(?:\\$[1-4]|'[^'\\\\]{0,60}'|\\d{1,12}(?:\\.\\d{1,6})?|true|false)";
+const COMPARE = `${COL}\\s*(?:=|<>|<=|>=|<|>)\\s*${VALUE}`;
+const SAMPLE_QUERY = new RegExp(`^select\\s+(?:count\\(\\*\\)(?:::int)?(?:\\s+as\\s+${COL})?|${COL}(?:\\s*,\\s*${COL}){0,11})\\s+from\\s+demo_(?:orders|customers)(?:\\s+where\\s+${COMPARE}(?:\\s+and\\s+${COMPARE}){0,5})?$`, "i");
 
 export function validateConfig(input: unknown): AppConfig {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw bad("invalid_config", "config must be an object");
@@ -80,11 +101,13 @@ export function validateConfig(input: unknown): AppConfig {
     for (const [k, p] of Object.entries(v?.params ?? {})) {
       if (!FIELD.test(k)) throw bad("invalid_config", `check ${id}: bad parameter name`);
       const pattern = str((p as any)?.pattern, 120, `check ${id}: pattern`);
-      try { new RegExp(pattern); } catch { throw bad("invalid_config", `check ${id}: pattern is not a valid expression`); }
+      assertSafePattern(pattern, `check ${id}`);
       params[k] = { pattern };
     }
     if (Object.keys(params).length > 4) throw bad("invalid_config", `check ${id}: at most 4 parameters`);
     if (!Array.isArray(v?.conditions) || !v.conditions.length || v.conditions.length > 15) throw bad("invalid_config", `check ${id}: 1 to 15 conditions`);
+    // The contract allows 4 bits per answer: "ok", "not_found" and at most 14 distinct reason codes.
+    if (new Set(v.conditions.map((c: any) => c?.fail)).size > 14) throw bad("invalid_config", `check ${id}: at most 14 different fail codes`);
     const conditions = v.conditions.map((cnd: any) => {
       if (!FIELD.test(cnd?.field ?? "") || !CONDITION_OPS.includes(cnd?.op) || !CODE.test(cnd?.fail ?? "")) throw bad("invalid_config", `check ${id}: each condition needs field, op and fail code`);
       if (["ok", "not_found"].includes(cnd.fail)) throw bad("invalid_config", `check ${id}: "ok" and "not_found" are reserved codes`);
@@ -104,7 +127,9 @@ export function validateConfig(input: unknown): AppConfig {
       const connector = str(v.connector, 60, `aggregate ${id}: connector`);
       const query = str(v.query, 1000, `aggregate ${id}: query`);
       assertSafeSelect(query, connector === "sample");
-      return { title, kind: "company", connector, query, buckets, min_group: typeof v.min_group === "number" ? Math.max(1, Math.floor(v.min_group)) : 10 };
+      // Company totals are head counts. Groups smaller than the minimum are never shown, and the minimum cannot go below 10.
+      if (!/^select\s+count\s*\(/i.test(query)) throw bad("invalid_config", `aggregate ${id}: a company total must be a count, starting with SELECT count(...)`);
+      return { title, kind: "company", connector, query, buckets, min_group: typeof v.min_group === "number" ? Math.max(10, Math.floor(v.min_group)) : 10 };
     }
     if (!["spend", "income"].includes(v?.direction)) throw bad("invalid_config", `aggregate ${id}: direction is spend or income`);
     if (v.category !== "all" && !(CATEGORIES as readonly string[]).includes(v.category)) throw bad("invalid_config", `aggregate ${id}: unknown category`);

@@ -1,4 +1,4 @@
-import { addConnection, ownerOfSubject, readConnections } from "../apps";
+import { NO_DEVICE, addConnection, ownerOfSubject, readConnections } from "../apps";
 import { RelayError, bad } from "../errors";
 import { DAY_MS } from "../env";
 
@@ -16,10 +16,12 @@ const RULES: [string, RegExp][] = [
   ["health", /apotheke|pharmacy|farmacia|arzt|doctor|dentist|zahnarzt|klinik|hospital|physio|optiker|krankenkasse/],
   ["shopping", /amazon|zalando|h&m|zara|ikea|mediamarkt|saturn|decathlon|uniqlo|ebay|vinted|etsy|otto |shop|store/],
 ];
+// A keyword only counts at the start of a word, so "tfl" does not match inside "netflix" and "rent" does not match inside "parent".
+const WORD_RULES: [string, RegExp][] = RULES.map(([cat, re]) => [cat, new RegExp(`(?<![a-z0-9])(?:${re.source})`)]);
 export function categorise(description: string, amount: number): string {
   if (amount > 0) return "income";
   const s = ` ${description.toLowerCase()} `;
-  for (const [cat, re] of RULES) if (re.test(s)) return cat;
+  for (const [cat, re] of WORD_RULES) if (re.test(s)) return cat;
   return "other";
 }
 
@@ -86,10 +88,10 @@ export function parseBankCsv(text: string): MinTx[] {
   return out;
 }
 
-export async function addBankCsv(subjectId: string, name: string, text: string) {
-  if (text.length > 5_000_000) throw bad("too_large", "Bank exports up to 5 MB are supported");
+export async function addBankCsv(subjectId: string, name: string, text: string, device = NO_DEVICE) {
+  if (text.length > 4_000_000) throw bad("too_large", "Bank exports up to 4 MB are supported");
   const tx = parseBankCsv(text);
-  return addConnection(ownerOfSubject(subjectId), "transactions_upload", name.slice(0, 80) || "Bank export", JSON.stringify(tx), { rows: tx.length });
+  return addConnection(ownerOfSubject(subjectId), "transactions_upload", name.slice(0, 80) || "Bank export", JSON.stringify(tx), { rows: tx.length, device });
 }
 
 export function sampleTransactions(now = Date.now()): MinTx[] {
@@ -111,10 +113,10 @@ export function sampleTransactions(now = Date.now()): MinTx[] {
   }
   return out;
 }
-export const addSampleTransactions = (subjectId: string) => addConnection(ownerOfSubject(subjectId), "transactions_sample", "Sample bank history", "{}", {});
+export const addSampleTransactions = (subjectId: string, device = NO_DEVICE) => addConnection(ownerOfSubject(subjectId), "transactions_sample", "Sample bank history", "{}", { device });
 
-export async function transactionsFor(subjectId: string): Promise<MinTx[]> {
-  const cons = await readConnections(ownerOfSubject(subjectId), "transactions_");
+export async function transactionsFor(subjectId: string, device: string): Promise<MinTx[]> {
+  const cons = await readConnections(ownerOfSubject(subjectId), "transactions_", device);
   if (!cons.length) throw new RelayError("no_source", 409, "This person has not shared any bank history");
   return cons.flatMap((c) => (c.kind === "transactions_sample" ? sampleTransactions() : (JSON.parse(c.secret) as MinTx[])));
 }

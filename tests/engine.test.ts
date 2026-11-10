@@ -61,3 +61,21 @@ describe("the five operations, end to end", () => {
     expect(agg.result).toEqual({ bucket: -1, from: null, to: null });
   });
 });
+
+describe("find_slots stays on the grid for every slot length", () => {
+  it("returns valid slots for 30, 45 and 60 minutes on an empty calendar", async () => {
+    const { addIcsUpload } = await import("@/lib/sources/calendar");
+    const app = (await getApp(DEMO.booking))!;
+    const { grant } = await consent(app, ["find_slots"], {}, "grid-user", (s) => addIcsUpload(s, "BEGIN:VCALENDAR\nEND:VCALENDAR", "Europe/Berlin"));
+    for (const slot_minutes of [30, 45, 60]) for (const window_days of [3, 7, 14]) {
+      const r = await runOperation({ app, grantId: grant.id, operation: "find_slots", input: { date_from: today(), window_days, slot_minutes, days: "all" }, channel: "api" }).catch((e) => e);
+      if (r.code === "budget_exhausted") continue;
+      const slots = (r.result as { slots: { start: string; end: string }[] }).slots;
+      expect(slots.length).toBeGreaterThan(0);
+      for (const s of slots) {
+        expect(new Date(s.start).getUTCMinutes() % 30).toBe(0);
+        expect(Date.parse(s.end) - Date.parse(s.start)).toBe(slot_minutes * 60000);
+      }
+    }
+  });
+});
