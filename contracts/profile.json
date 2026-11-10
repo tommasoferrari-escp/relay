@@ -1,0 +1,27 @@
+{
+  "operation": "profile",
+  "version": "1.0.0",
+  "title": "Profile facts",
+  "summary": "Releases a small set of facts the person reviewed and approved one by one. Each fact is one choice from a list the app registered in advance.",
+  "modes": ["personal"],
+  "compute": "ai_then_person_review",
+  "source": "documents",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["profile"],
+    "properties": { "profile": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" } }
+  },
+  "fixed": { "max_attributes": 8, "max_options": 12 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["facts"],
+    "properties": {
+      "facts": { "type": "object", "maxProperties": 8, "additionalProperties": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" } }
+    }
+  },
+  "disclosure": { "max_bits_per_call": 30, "calls_per_30_days": 6, "bits_per_30_days": 60, "cache_hours": 24 },
+  "never_released": ["the documents the facts came from", "anything the person did not approve"],
+  "consent": { "gets": "Only the facts you tick, exactly as shown", "never_sees": "The documents behind them, or anything you leave unticked" }
+}

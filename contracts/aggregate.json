@@ -1,0 +1,29 @@
+{
+  "operation": "aggregate",
+  "version": "1.0.0",
+  "title": "Bounded totals",
+  "summary": "Returns one registered total as a coarse range, for example monthly spend on groceries between 200 and 400. Individual rows never leave.",
+  "modes": ["personal", "company"],
+  "compute": "rules",
+  "source": "transactions",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["aggregate"],
+    "properties": { "aggregate": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" } }
+  },
+  "fixed": { "min_buckets": 3, "max_buckets": 8, "company_min_group": 10 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["bucket", "from", "to"],
+    "properties": {
+      "bucket": { "type": "integer", "minimum": -1, "maximum": 8 },
+      "from": { "type": ["number", "null"] },
+      "to": { "type": ["number", "null"] }
+    }
+  },
+  "disclosure": { "max_bits_per_call": 4, "calls_per_30_days": 30, "bits_per_30_days": 60, "cache_hours": 24 },
+  "never_released": ["individual transactions", "merchants", "exact amounts", "dates"],
+  "consent": { "gets": "A few totals as rough ranges", "never_sees": "Your transactions, merchants or exact amounts" }
+}

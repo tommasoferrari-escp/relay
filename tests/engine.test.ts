@@ -1,0 +1,63 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { getApp } from "@/lib/apps";
+import { verifyChain } from "@/lib/audit";
+import { DEMO, demoSupportGrant, ensureDemo } from "@/lib/demo";
+import { runOperation } from "@/lib/engine";
+import { addSampleCalendar } from "@/lib/sources/calendar";
+import { addSampleProfile } from "@/lib/sources/documents";
+import { addSampleTransactions } from "@/lib/sources/transactions";
+import { consent, fresh, today } from "./helpers";
+
+describe("the five operations, end to end", () => {
+  beforeAll(async () => { await fresh(); await ensureDemo(); });
+
+  it("find_slots returns up to three free slots and nothing else", async () => {
+    const app = (await getApp(DEMO.booking))!;
+    const { grant, subjectId } = await consent(app, ["find_slots"], {}, "u1", (s) => addSampleCalendar(s, "Europe/Berlin"));
+    const r = await runOperation({ app, grantId: grant.id, operation: "find_slots", input: { date_from: today(), window_days: 7, slot_minutes: 60 }, channel: "api" });
+    const out = r.result as { slots: { start: string; end: string }[] };
+    expect(Object.keys(out)).toEqual(["slots"]);
+    expect(out.slots.length).toBeGreaterThan(0);
+    expect(out.slots.length).toBeLessThanOrEqual(3);
+    for (const s of out.slots) expect(Object.keys(s).sort()).toEqual(["end", "start"]);
+    expect((await verifyChain(`s:${subjectId}`)).ok).toBe(true);
+  });
+
+  it("rank_options returns registered ids only", async () => {
+    const app = (await getApp(DEMO.trips))!;
+    const { grant } = await consent(app, ["rank_options"], { candidate_sets: ["weekend-trips"] }, "u2", addSampleProfile);
+    const r = await runOperation({ app, grantId: grant.id, operation: "rank_options", input: { candidate_set: "weekend-trips", top_k: 3 }, channel: "api" });
+    const ranking = (r.result as { ranking: string[] }).ranking;
+    expect(ranking).toHaveLength(3);
+    const ids = app.config.candidate_sets!["weekend-trips"].items.map((i) => i.id);
+    for (const id of ranking) expect(ids).toContain(id);
+    expect(ranking).not.toContain("ibiza-clubs");
+  });
+
+  it("aggregate returns a range, not an amount", async () => {
+    const app = (await getApp(DEMO.coach))!;
+    const { grant } = await consent(app, ["aggregate"], { aggregates: ["groceries", "income"] }, "u3", addSampleTransactions);
+    const r = await runOperation({ app, grantId: grant.id, operation: "aggregate", input: { aggregate: "groceries" }, channel: "api" });
+    expect(Object.keys(r.result as object).sort()).toEqual(["bucket", "from", "to"]);
+    await expect(runOperation({ app, grantId: grant.id, operation: "aggregate", input: { aggregate: "subscriptions" }, channel: "api" })).rejects.toMatchObject({ code: "not_in_grant" });
+  });
+
+  it("profile releases only what the person approved", async () => {
+    const app = (await getApp(DEMO.assistant))!;
+    const { grant } = await consent(app, ["profile"], { profiles: ["traveller"] }, "u4", addSampleProfile, { facts: { traveller: { diet: "vegetarian", style: "outdoors", bogus: "x", budget: "not-an-option" } } });
+    const r = await runOperation({ app, grantId: grant.id, operation: "profile", input: { profile: "traveller" }, channel: "api" });
+    expect(r.result).toEqual({ facts: { diet: "vegetarian", style: "outdoors" } });
+  });
+
+  it("check answers yes or no with a reason code", async () => {
+    const { app, grant } = await demoSupportGrant();
+    const run = (order_id: string) => runOperation({ app, grantId: grant.id, operation: "check", input: { check: "order-refundable", params: { order_id } }, channel: "api" }).then((r) => r.result);
+    expect(await run("NW-1001")).toEqual({ answer: true, reason: "ok" });
+    expect(await run("NW-1002")).toEqual({ answer: false, reason: "outside_30_day_window" });
+    expect(await run("NW-1003")).toEqual({ answer: false, reason: "final_sale_item" });
+    expect(await run("NW-1004")).toEqual({ answer: false, reason: "not_delivered_yet" });
+    expect(await run("NW-9999")).toEqual({ answer: false, reason: "not_found" });
+    const agg = await runOperation({ app, grantId: grant.id, operation: "aggregate", input: { aggregate: "iceland-customers" }, channel: "api" });
+    expect(agg.result).toEqual({ bucket: -1, from: null, to: null });
+  });
+});

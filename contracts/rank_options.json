@@ -1,0 +1,30 @@
+{
+  "operation": "rank_options",
+  "version": "1.0.0",
+  "title": "Rank candidates",
+  "summary": "Orders a list of options the app registered in advance by how well they fit the person. Only the top option IDs are released, without scores or reasons.",
+  "modes": ["personal"],
+  "compute": "ai",
+  "source": "documents",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["candidate_set", "top_k"],
+    "properties": {
+      "candidate_set": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" },
+      "top_k": { "type": "integer", "minimum": 1, "maximum": 3 }
+    }
+  },
+  "fixed": { "min_candidates": 3, "max_candidates": 20 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["ranking"],
+    "properties": {
+      "ranking": { "type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" } }
+    }
+  },
+  "disclosure": { "max_bits_per_call": 13, "calls_per_30_days": 20, "bits_per_30_days": 130, "cache_hours": 24 },
+  "never_released": ["the documents and history used", "scores", "reasons", "any free text"],
+  "consent": { "gets": "Its own options, ordered by how well they suit you (top 3 only)", "never_sees": "Your documents, history, or why an option ranked high" }
+}

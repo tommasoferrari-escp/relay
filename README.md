@@ -1,0 +1,151 @@
+# Relay
+
+**Give AI agents and apps answers, not access.**
+
+Relay is an open-source boundary between personal data and the software that wants to use it. An app or AI agent asks Relay to run a registered operation. Relay checks the grant, fetches only what the operation needs, computes privately (rules, or an isolated AI model with no tools), and releases a result only if it fits a fixed public contract and a disclosure budget. The app never receives the records.
+
+```
+ WHERE THE DATA LIVES              RELAY                            WHO GETS RESULTS
+
+ calendar            ┐   ┌──────────────────────────────────┐   ┌  your app      (REST API)
+ documents           │   │ 1 Check    grant + contract      │   │
+ bank export         ├──▶│ 2 Fetch    only what is needed   │──▶├  your AI agent (MCP)
+ company database    │   │ 3 Compute  rules / isolated model│   │
+ company API         ┘   │ 4 Release  must fit the contract │   └  vendors, customers' assistants
+                         ├──────────────────────────────────┤
+                         │ disclosure budget                │      { "answer": true,
+                         │ audit log and receipts           │        "reason": "ok" }
+                         └──────────────────────────────────┘
+```
+
+Two modes run on the same engine:
+
+- **Personal mode.** A person approves each app in a consent window. They need no Relay account. They get a private receipts page that shows every operation and lets them revoke.
+- **Company mode.** A company puts data it already holds behind the same boundary and sets the policy itself. Its AI agents, vendors and its customers' assistants get only results.
+
+Relay is built for EU software teams that ship an AI agent or assistant which touches personal data and has to pass a privacy or security review.
+
+## Quick start (local)
+
+You need Node.js 22.12 or newer.
+
+```bash
+npm install
+cp .env.example .env.local   # optional: every value has a development default
+npm run dev                  # http://localhost:3210
+```
+
+Then:
+
+1. Open `http://localhost:3210/demo` and try the five demos. Sample data is built in.
+2. Open `http://localhost:3210/console`, create an account with the sign-up code `relay-dev`, and create an app.
+3. Follow the quickstarts at `http://localhost:3210/docs`.
+
+Locally Relay uses an embedded database in `./.relay-data` and a fixed development key that is not secret. Do not put real data into a development server.
+
+For production set `RELAY_MASTER_KEY` (required), `DATABASE_URL` (Postgres), `APP_URL` and `SIGNUP_CODE`. See `.env.example` and the self-hosting section of the docs.
+
+## The five operations
+
+Each operation is held to a public contract in `contracts/`. The contract fixes the input, the only shape a result may have, and how much a result can reveal.
+
+| Operation | What is released | Mode | Computed by |
+| --- | --- | --- | --- |
+| `find_slots` | Up to 3 free time slots from a person's calendar | Personal | Rules |
+| `rank_options` | The top 1 to 3 IDs from a list of options the app registered in advance. No scores, no reasons | Personal | An isolated AI model, then a check. Rules when no model key is set |
+| `check` | Yes or no to a registered question about a record, plus a reason code | Company | Rules |
+| `aggregate` | One registered total as a coarse range | Personal and company | Rules |
+| `profile` | Facts the person reviewed and ticked one by one, each a choice from a registered list | Personal | A suggestion by AI or rules, then the person decides |
+
+Bounded disclosure: each answer is charged in bits to a 30-day budget, per grant and per operation. The numbers are in the contracts and on the `/contracts` page.
+
+## Connectors
+
+Personal sources, added by the person in the consent window:
+
+- Calendar file upload (`.ics`)
+- Live calendar address (private feeds from Google Calendar, Outlook, iCloud, Proton Calendar, Fastmail, Cal.com and Zoho)
+- Google Calendar sign-in, limited to free/busy (when the deployment has Google credentials)
+- Document upload (text files)
+- Bank export upload (CSV)
+- Built-in sample data for trying things
+
+Company connectors, added in the console:
+
+- Postgres (registered read-only queries with parameters)
+- REST / JSON API
+- Built-in sample tables
+
+## Interfaces
+
+- **REST API** under `/api/v1` for your server
+- **Browser SDK** at `/sdk/relay.js`: `Relay.open({ linkToken })` opens the consent window
+- **MCP server** at `/api/mcp` for AI agents, with a bearer token bound to one grant
+- **Console** at `/console` for developers
+- **Demos** at `/demo`
+
+## Tests
+
+```bash
+npm test            # all tests, on an in-memory database
+npm run redteam     # only the attack tests in tests/attacks
+npm run typecheck   # tsc --noEmit
+```
+
+The attack tests try to get something past the boundary. A version is meant to ship only when all of them pass.
+
+## Project layout
+
+```
+app/                 pages and API routes (Next.js App Router)
+  api/v1/            the REST API: link tokens, operations, grants, receipts, config, contracts
+  api/mcp/           the MCP endpoint for agents
+  api/connect/       endpoints used by the consent window
+  api/r/             endpoints used by the receipts page
+  connect/           the consent window
+  r/                 the person's receipts page
+  console/           the developer console
+  demo/              the five demo apps
+  contracts/ trust/ docs/   public pages
+contracts/           the five operation contracts as JSON
+lib/
+  engine.ts          the pipeline: check, budget, fetch, compute, release, record
+  contracts.ts       loads the contracts and validates inputs and outputs
+  config.ts          validation of candidate sets, checks, totals and profile forms
+  ops/               one file per operation
+  sources/           calendar, documents, bank exports, company connectors
+  ledger.ts          the disclosure budget and stored answers
+  audit.ts           the hash-chained log
+  apps.ts            accounts, apps, link tokens, grants, agent tokens
+  mcp.ts             the MCP server
+  crypto.ts          hashing and envelope encryption
+public/sdk/relay.js  the browser SDK (Apache-2.0)
+tests/               tests; tests/attacks holds the attack tests
+```
+
+## Status and limits
+
+This is a first version. It has had no outside security review. Billing is not built in.
+
+What holds today:
+
+- Answers, not access: apps and agents get results in a fixed shape.
+- Bounded disclosure: each app can learn only this much, per person, per 30 days. The budget is counted per grant and per operation.
+- Your app never holds raw data, tokens or credentials.
+- The code is open. Every release and refusal is written to a hash-chained log, and each result has a receipt.
+
+What does not hold, stated plainly:
+
+- Relay itself can technically read tokens and data until it runs on attested servers. Attested servers are planned, not built.
+- Hidden instructions in data can still nudge a ranking inside the allowed outputs.
+- Two apps that pool their results can learn more than either alone. A new approval by the same person starts a new budget.
+- Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address or token.
+- AI operations call the configured model provider and send the person's document text in that call. Without a key they run on rules.
+- Reproducible container builds, email receipts and OAuth sign-in for MCP are not built. Agents use a bearer token bound to one grant.
+- Using Relay does not take you out of data protection law, and your responsibility does not move to Relay.
+
+Security reports: see [SECURITY.md](SECURITY.md).
+
+## Licence
+
+Relay core is licensed under the GNU Affero General Public License v3.0 only. The browser SDK in `public/sdk` is licensed under Apache-2.0. See [LICENSE](LICENSE).

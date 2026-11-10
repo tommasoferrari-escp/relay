@@ -1,0 +1,31 @@
+{
+  "operation": "check",
+  "version": "1.0.0",
+  "title": "Check",
+  "summary": "Answers one registered yes/no question about a record the company holds, with a reason code. The record itself never reaches the agent.",
+  "modes": ["company"],
+  "compute": "rules",
+  "source": "company",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["check", "params"],
+    "properties": {
+      "check": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" },
+      "params": { "type": "object", "maxProperties": 4, "additionalProperties": { "type": "string", "maxLength": 64 } }
+    }
+  },
+  "fixed": { "max_reason_codes": 15 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["answer", "reason"],
+    "properties": {
+      "answer": { "type": "boolean" },
+      "reason": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" }
+    }
+  },
+  "disclosure": { "max_bits_per_call": 4, "calls_per_30_days": 5000, "bits_per_30_days": 20000, "cache_hours": 1 },
+  "never_released": ["the customer record", "names, emails, addresses", "free-text notes"],
+  "consent": { "gets": "Yes or no, plus a reason code", "never_sees": "The record behind the answer" }
+}

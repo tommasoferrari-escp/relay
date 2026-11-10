@@ -1,0 +1,53 @@
+/* Extras for the public pages (landing, contracts, trust, docs). Everything else comes from globals.css. */
+
+/* Boundary diagram: three panes joined by arrows. Stacks on phones, arrows turn to point down. */
+.flow{display:grid;gap:8px;grid-template-columns:1fr;align-items:stretch;margin:16px 0}
+.flow-arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);padding:2px 0}
+.flow-arrow svg{width:28px;height:28px;transform:rotate(90deg)}
+@media(min-width:900px){
+  .flow{grid-template-columns:minmax(0,1fr) 32px minmax(0,1.5fr) 32px minmax(0,1fr)}
+  .flow-arrow svg{transform:none}
+}
+.flow .pane ul{margin:0;padding-left:18px;font-size:14.5px}
+.flow .pane li{margin:0 0 4px}
+.flow .steps{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0}
+.flow-bars{display:grid;gap:8px;grid-template-columns:1fr}
+@media(min-width:480px){.flow-bars{grid-template-columns:1fr 1fr}}
+.flow-bar{border:1px solid var(--ink);border-radius:9px;padding:7px 10px;font-size:13px;background:var(--card)}
+.flow-bar b{display:block;font-size:14px}
+
+/* Numbered step cards */
+.num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;margin-right:8px;vertical-align:1px}
+
+/* Collapsible blocks */
+details.fold{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:8px 0}
+details.fold>summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:14.5px}
+details.fold>summary:focus-visible{outline:2px solid var(--green-line);outline-offset:2px;border-radius:12px}
+details.fold>pre{margin:0 10px 10px}
+details.fold>div{padding:0 14px 12px}
+
+/* Contract blocks */
+.contract{border-top:2px solid var(--ink);padding-top:16px;margin-top:40px;scroll-margin-top:16px}
+.contract .grid{margin:12px 0}
+.contract ul.plain,.card ul.plain{list-style:none;padding:0;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+
+/* Docs: table of contents and section anchors */
+.toc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--soft);margin:16px 0}
+.toc ol{margin:0;padding-left:20px;display:grid;gap:4px 24px;grid-template-columns:1fr;font-size:14.5px}
+@media(min-width:620px){.toc ol{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.toc ol{grid-template-columns:1fr 1fr 1fr}}
+.doc section{scroll-margin-top:16px}
+.doc h3{margin-top:22px;scroll-margin-top:16px}
+.doc ul,.doc ol.list{padding-left:20px;margin:0 0 10px}
+.doc li{margin:0 0 4px}
+.ep{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px;margin:12px 0}
+.ep h4{margin:0 0 6px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ep h4 code{font-size:13.5px}
+.ep .kv{margin-top:8px}
+.ep pre{margin:8px 0 0}
+td code{white-space:normal}
+
+/* Price cards */
+.price .big{margin-top:2px}
+.price .per{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}

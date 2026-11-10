@@ -1,0 +1,134 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { addConnection, createAccount, createApp, createLinkToken, createPolicyGrant, deleteConnection, getGrant, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setConfig, setOrigins } from "@/lib/apps";
+import { verifyChain } from "@/lib/audit";
+import { runOperation } from "@/lib/engine";
+import { appUrl } from "@/lib/env";
+import { RelayError, bad } from "@/lib/errors";
+import { clearSession, requireAccount, requireApp, setSession } from "@/lib/session";
+import { validateCompanySecret } from "@/lib/sources/company";
+
+export type ActionState = { ok?: boolean; error?: string; data?: Record<string, any> } | null;
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+async function guard(fn: () => Promise<ActionState>): Promise<ActionState> {
+  try { return await fn(); } catch (e) {
+    if (e instanceof RelayError) return { error: e.message };
+    if ((e as { digest?: string })?.digest?.startsWith?.("NEXT_")) throw e; // redirects and not-found pass through
+    console.error("[relay] console action failed", e);
+    return { error: "Something went wrong. Try again." };
+  }
+}
+function parseJson(text: string, what: string): any {
+  try { return JSON.parse(text || "{}"); } catch { throw bad("invalid_json", `${what} is not valid JSON`); }
+}
+
+export async function signupAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const a = await createAccount(s(fd, "email"), String(fd.get("password") ?? ""), s(fd, "name"), s(fd, "code"));
+    await setSession(a.id);
+    redirect("/console");
+  });
+}
+export async function loginAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const a = await login(s(fd, "email"), String(fd.get("password") ?? ""));
+    await setSession(a.id);
+    redirect("/console");
+  });
+}
+export async function logoutAction(): Promise<void> {
+  await clearSession();
+  redirect("/console/login");
+}
+
+export async function createAppAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const account = await requireAccount();
+    const origins = s(fd, "origins").split(/[\s,]+/).filter(Boolean);
+    const { app, api_key } = await createApp(account.id, { name: s(fd, "name"), mode: s(fd, "mode"), origins });
+    revalidatePath("/console");
+    return { ok: true, data: { app_id: app.id, api_key, name: app.name } };
+  });
+}
+export async function rotateKeyAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    return { ok: true, data: { api_key: await rotateKey(app.id) } };
+  });
+}
+export async function saveOriginsAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    await setOrigins(app.id, s(fd, "origins").split(/[\s,]+/).filter(Boolean));
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true };
+  });
+}
+export async function saveConfigAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    await setConfig(app.id, parseJson(String(fd.get("config") ?? ""), "The configuration"));
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true };
+  });
+}
+export async function addConnectorAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const type = s(fd, "type");
+    const secret = validateCompanySecret(type === "postgres" ? { type, url: s(fd, "url") } : { type, base_url: s(fd, "base_url"), header_name: s(fd, "header_name") || undefined, header_value: String(fd.get("header_value") ?? "") });
+    const con = await addConnection(ownerOfApp(app.id), `company_${secret.type}`, s(fd, "label") || (secret.type === "postgres" ? "Database" : "REST API"), JSON.stringify(secret), { type: secret.type });
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true, data: { connector_id: con.id } };
+  });
+}
+export async function deleteConnectorAction(fd: FormData): Promise<void> {
+  const { app } = await requireApp(s(fd, "app_id"));
+  await deleteConnection(ownerOfApp(app.id), s(fd, "connector_id"));
+  revalidatePath(`/console/apps/${app.id}`);
+}
+export async function createPolicyGrantAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const grant = await createPolicyGrant(app, { label: s(fd, "label"), operations: fd.getAll("operations").map(String), days: Number(s(fd, "days")) || 90 });
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true, data: { grant_id: grant.id } };
+  });
+}
+export async function testLinkAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const operations = fd.getAll("operations").map(String);
+    const lt = await createLinkToken(app, { subject: s(fd, "subject") || "console-test-user", operations, origin: appUrl(), candidate_sets: Object.keys(app.config.candidate_sets ?? {}).slice(0, 5), aggregates: Object.keys(app.config.aggregates ?? {}).filter((id) => app.config.aggregates![id].kind === "personal").slice(0, 5), profiles: Object.keys(app.config.profiles ?? {}).slice(0, 5) }, { fromConsole: true });
+    return { ok: true, data: { connect_url: `${appUrl()}/connect/${lt.link_token}` } };
+  });
+}
+export async function revokeGrantAction(fd: FormData): Promise<void> {
+  const { app } = await requireApp(s(fd, "app_id"));
+  const grant = await getGrant(s(fd, "grant_id"));
+  if (grant && grant.app_id === app.id) await revokeGrant(grant, "console");
+  revalidatePath(`/console/apps/${app.id}`);
+}
+export async function mintAgentTokenAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const grant = await getGrant(s(fd, "grant_id"));
+    if (!grant || grant.app_id !== app.id || grant.revoked_at || grant.expires_at <= Date.now()) throw bad("grant_inactive", "That grant is not active");
+    return { ok: true, data: { agent_token: await mintAgentToken(grant), mcp_url: `${appUrl()}/api/mcp` } };
+  });
+}
+export async function runAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const r = await runOperation({ app, grantId: s(fd, "grant_id"), operation: s(fd, "operation"), input: parseJson(String(fd.get("input") ?? ""), "The input"), channel: "console" });
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true, data: r as unknown as Record<string, any> };
+  });
+}
+export async function verifyLogAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    return { ok: true, data: await verifyChain(`a:${app.id}`) };
+  });
+}

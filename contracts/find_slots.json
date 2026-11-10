@@ -1,0 +1,45 @@
+{
+  "operation": "find_slots",
+  "version": "1.0.0",
+  "title": "Find options",
+  "summary": "Returns up to three free time slots from a person's calendar. Only busy and free times are read; nothing else leaves.",
+  "modes": ["personal"],
+  "compute": "rules",
+  "source": "calendar",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["date_from", "window_days", "slot_minutes"],
+    "properties": {
+      "date_from": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+      "window_days": { "enum": [3, 7, 14] },
+      "slot_minutes": { "enum": [30, 45, 60] },
+      "days": { "enum": ["weekdays", "all"] },
+      "timezone": { "type": "string", "maxLength": 40, "pattern": "^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$" }
+    }
+  },
+  "fixed": { "grid_minutes": 30, "day_start": "08:00", "day_end": "20:00", "max_slots": 3 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["slots"],
+    "properties": {
+      "slots": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:00\\.000Z$" },
+            "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:00\\.000Z$" }
+          }
+        }
+      }
+    }
+  },
+  "disclosure": { "max_bits_per_call": 23, "calls_per_30_days": 12, "bits_per_30_days": 140, "cache_hours": 24 },
+  "never_released": ["event titles", "attendees", "locations", "descriptions", "why a time is busy"],
+  "consent": { "gets": "Up to 3 free time slots", "never_sees": "Event titles, who you meet, locations" }
+}
