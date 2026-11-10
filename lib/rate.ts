@@ -1,4 +1,5 @@
 import { q } from "./db";
+import { isTest } from "./env";
 import { limited } from "./errors";
 
 /** The caller's network address as the platform reports it. Used only as a rate-limit key, never stored elsewhere. */
@@ -21,6 +22,7 @@ export async function hit(key: string, windowMs: number): Promise<number> {
 
 /** Refuse with 429 once `max` events have happened in the current window. */
 export async function limit(key: string, max: number, windowMs: number, message = "Too many requests. Try again later."): Promise<void> {
+  if (isTest() && process.env.RELAY_RATE_LIMIT_TEST !== "1") return; // tests switch limits on explicitly
   if ((await hit(key, windowMs)) > max) throw limited("rate_limited", message);
 }
 

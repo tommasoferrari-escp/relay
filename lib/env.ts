@@ -37,6 +37,9 @@ export const googleConfig = () => ({
 
 export const DAY_MS = 86_400_000;
 
+/** True only inside the automated test run. Nothing in a real deployment can switch test shortcuts on. */
+export const isTest = (): boolean => process.env.RELAY_DB === "memory" && !!process.env.VITEST;
+
 /**
  * The Postgres connection string for hosted deployments. Database add-ons name it differently (DATABASE_URL, POSTGRES_URL,
  * or with a custom prefix), so the pooled variant is looked up by pattern. Parameters the driver does not understand are removed.
