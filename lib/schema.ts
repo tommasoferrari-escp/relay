@@ -41,6 +41,10 @@ export const SCHEMA: string[] = [
      prev_hash text not null, hash text not null, primary key (chain, seq))`,
   `create index if not exists events_app on events (app_id, ts)`,
   `create table if not exists chain_heads (chain text primary key, seq int not null, hash text not null, mac text not null)`,
+  `create table if not exists receipt_links (
+     token_hash text primary key, subject_id text not null, device text not null, created_at double precision not null)`,
+  `create index if not exists receipt_links_subject on receipt_links (subject_id)`,
+  `create table if not exists rate_counters (key text not null, win double precision not null, n int not null default 0, primary key (key, win))`,
   `create table if not exists oauth_states (
      id text primary key, link_token text not null, provider text not null, created_at double precision not null)`,
   `create table if not exists demo_orders (
