@@ -10,6 +10,8 @@ import { requireApp } from "@/lib/session";
 import { addConnectorAction, createPolicyGrantAction, deleteConnectorAction, mintAgentTokenAction, revokeGrantAction, rotateKeyAction, runAction, saveConfigAction, saveOriginsAction, testLinkAction, verifyLogAction } from "../../actions";
 import { Icon, type IconName } from "../../../components/Icon";
 import { ActionForm, ConfigEditor, TryIt } from "../../Forms";
+import { PresetFields } from "../../Presets";
+import { PROOF_TEXT, presetCards } from "@/lib/sources/presets";
 
 const EVENT_TONE: Record<string, string> = { "operation.released": "ok", "grant.approved": "ok", "operation.refused": "bad", "operation.blocked": "bad", "grant.declined": "bad", "grant.revoked": "bad" };
 /** Plain names for what the log records. The recorded name stays next to it in small type. */
@@ -255,6 +257,11 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                   <ActionForm action={addConnectorAction} submit="Add HubSpot" tone="plain" hidden={{ ...hidden, type: "hubspot" }} result="connector">
                     <label className="field"><span>Name</span><input type="text" name="label" placeholder="HubSpot" /></label>
                     <label className="field"><span>Access token with read scopes (stored encrypted)</span><input type="password" name="token" autoComplete="off" required /></label>
+                  </ActionForm>
+                </div>
+                <div className="stack"><h3>Add a tool from the list</h3>
+                  <ActionForm action={addConnectorAction} submit="Add tool" tone="plain" hidden={{ ...hidden, type: "preset" }} result="connector">
+                    <PresetFields presets={presetCards()} proof={PROOF_TEXT} />
                   </ActionForm>
                 </div>
                 <div className="stack"><h3>Add an MCP server</h3>

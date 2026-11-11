@@ -5,6 +5,7 @@ import { RelayError, bad } from "../errors";
 import { assertPublicHostname, assertPublicHttps, assertResolvesPublic, fetchText } from "../net";
 import { callJson, unavailable } from "./api";
 import { type McpSecret, mcpProbe, mcpRecord } from "./mcp-client";
+import { type PresetSecret, presetById, presetRecord, validatePresetSecret } from "./presets";
 import { assertRestrictedKey, stripeRecord } from "./stripe";
 
 export type CompanySecret =
@@ -12,8 +13,12 @@ export type CompanySecret =
   | { type: "rest"; base_url: string; header_name?: string; header_value?: string }
   | { type: "stripe"; key: string }
   | { type: "hubspot"; token: string }
-  | McpSecret;
-export const CONNECTOR_NAMES: Record<CompanySecret["type"], string> = { postgres: "Database", rest: "REST API", stripe: "Stripe", hubspot: "HubSpot", mcp: "MCP server" };
+  | McpSecret
+  | PresetSecret;
+const CONNECTOR_NAMES: Record<Exclude<CompanySecret["type"], "preset">, string> = { postgres: "Database", rest: "REST API", stripe: "Stripe", hubspot: "HubSpot", mcp: "MCP server" };
+/** The name a connector gets when the company gives none, and the type shown next to it. */
+export const connectorName = (secret: CompanySecret): string => (secret.type === "preset" ? presetById(secret.preset)?.name ?? "Tool" : CONNECTOR_NAMES[secret.type]);
+export const connectorType = (secret: CompanySecret): string => (secret.type === "preset" ? secret.preset : secret.type);
 
 /**
  * The one host a connection string points at. Lists of hosts and any parameter that could redirect the connection
@@ -51,7 +56,8 @@ export function validateCompanySecret(input: any): CompanySecret {
     if (input.header_name) Object.assign(out, authHeader(input));
     return out;
   }
-  throw bad("invalid_connector", "type is postgres, rest, stripe, hubspot or mcp");
+  if (input?.type === "preset") return validatePresetSecret(input);
+  throw bad("invalid_connector", "type is postgres, rest, stripe, hubspot, mcp or preset");
 }
 function authHeader(input: any): { header_name: string; header_value: string } {
   if (!/^[A-Za-z0-9-]{1,40}$/.test(input.header_name) || typeof input.header_value !== "string" || input.header_value.length > 4000) throw bad("invalid_connector", "The header name or value is not valid");
@@ -124,6 +130,7 @@ export async function lookupRecord(app: App, def: LookupDef, params: string[], n
   if (secret.type === "hubspot") return hubspotRecord(secret.token, def.path, named, (def.conditions ?? []).map((c) => c.field));
   const path = def.path.replace(/\{([A-Za-z0-9_.]+)\}/g, (_, k) => segment(named[k]));
   if (secret.type === "stripe") return stripeRecord(secret.key, path);
+  if (secret.type === "preset") return presetRecord(secret, def.path, path, (def.conditions ?? []).map((c) => c.field));
   if (secret.type !== "rest") throw bad("connector_mismatch", "This operation needs a REST connector");
   const url = assertPublicHttps(secret.base_url + path);
   const res = await fetchText(url, { maxBytes: 1_000_000, timeoutMs: 8000, headers: { accept: "application/json", ...(secret.header_name ? { [secret.header_name]: secret.header_value ?? "" } : {}) } }).catch(() => {

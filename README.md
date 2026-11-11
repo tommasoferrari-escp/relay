@@ -81,6 +81,14 @@ Company connectors, added in the console:
 - Stripe (one object by id, restricted key only)
 - HubSpot (one record by id or unique property)
 - MCP server (one registered tool per check)
+- A tool from the list, with a read key (one record by id per check). 50 tools:
+  - Payments and billing: Mollie, GoCardless, Paddle, Chargebee, Lemon Squeezy, Square, PayPal
+  - Shops and shipping: Shopify, BigCommerce, Sendcloud, EasyPost, Shippo, ShipStation
+  - Support: Zendesk, Freshdesk, Intercom, Front, Gorgias, Kustomer
+  - Sales and marketing: Pipedrive, Close, Attio, Copper, Freshsales, Klaviyo, Brevo, Mailchimp, ActiveCampaign, Customer.io
+  - People and payroll: BambooHR, Factorial, Deel, Personio
+  - Accounting and banking: Lexware Office, sevDesk, Moneybird, Pennylane, Holded, Qonto, Wise
+  - Tables and work: Airtable, Baserow, NocoDB, Coda, Asana, ClickUp, Jira, GitLab, Calendly, Cal.com
 - Built-in sample tables
 
 ## Interfaces
@@ -120,7 +128,7 @@ lib/
   contracts.ts       loads the contracts and validates inputs and outputs
   config.ts          validation of candidate sets, checks, totals and profile forms
   ops/               one file per operation
-  sources/           calendar, documents, bank exports, company connectors
+  sources/           calendar, documents, bank exports, company connectors, tool presets
   ledger.ts          the disclosure budget and stored answers
   audit.ts           the hash-chained log
   apps.ts            accounts, apps, link tokens, grants, agent tokens
@@ -146,7 +154,7 @@ What does not hold, stated plainly:
 - Relay itself can technically read tokens and data until it runs on attested servers. Attested servers are planned, not built.
 - Hidden instructions in data can still nudge a ranking inside the allowed outputs.
 - Two apps that pool their results can learn more than either alone.
-- Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address, token or session id, and GitHub stores no token at all. None of the live connectors has been run against the real service yet; they are tested against stand-ins that answer in the documented shape.
+- Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address, token or session id, and GitHub stores no token at all. How far the live connectors are proven: the MCP connector listed tools on four public MCP servers and read a result from one (12 November 2026). 36 of the 50 listed tools refused a made-up key at the address and in the key format Relay uses, which confirms those two things and nothing more. No connector has been run with a real account yet; all are tested against stand-ins that answer in the documented shape. The list is in `lib/sources/preset-list.ts`, with a `proof` mark on each tool.
 - AI operations call the configured model provider and send the person's document text in that call. Without a key they run on rules.
 - Reproducible container builds, email receipts and OAuth sign-in for MCP are not built. Agents use a bearer token bound to one grant.
 - Using Relay does not take you out of data protection law, and your responsibility does not move to Relay.

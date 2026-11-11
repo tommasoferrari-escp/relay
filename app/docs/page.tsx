@@ -1,3 +1,4 @@
+import { presetCards, presetToolCount } from "@/lib/sources/presets";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Site } from "@/app/components/Site";
@@ -381,7 +382,7 @@ const ERRORS: { group: string; rows: [string, string, string][] }[] = [
       ["source_unavailable", "400 or 502", "A live source could not be read: access to a calendar, bank or Stripe account ended, or the company database, API or MCP server failed."],
       ["feed_unreachable", "400", "A live calendar address could not be read or returned no calendar."],
       ["connector_missing", "409", "The connector named in the definition no longer exists."],
-      ["connector_mismatch", "400", "The definition does not fit the connector: a query with a REST connector, a path outside what a Stripe or HubSpot connector reads, or a tool the MCP server does not know."],
+      ["connector_mismatch", "400", "The definition does not fit the connector: a query with a REST connector, a path outside what a Stripe, HubSpot or listed-tool connector reads, or a tool the MCP server does not know."],
       ["compute_failed", "502", "Unexpected failure. Nothing was released."],
       ["release_blocked", "502", "The result failed the release check. Nothing was released."],
     ],
@@ -877,7 +878,7 @@ export default function DocsPage() {
                   <tbody>
                     <tr><td><code>connector</code></td><td>A connector ID from the console (<code>con_...</code>) or <code>sample</code>.</td></tr>
                     <tr><td><code>query</code></td><td>Database connectors. One SELECT of up to 1,000 characters, no <code>;</code>, no comments. No words that write or change things, such as <code>insert</code>, <code>update</code>, <code>delete</code>, <code>drop</code>, <code>alter</code>, <code>create</code>, <code>grant</code>, <code>truncate</code>, <code>copy</code>, <code>call</code>, <code>do</code> or <code>set</code>, and no <code>information_schema</code>. The first row is used. On Postgres it runs in a read-only transaction.</td></tr>
-                    <tr><td><code>path</code></td><td>REST, Stripe and HubSpot connectors, in place of <code>query</code>. Placeholders in braces are filled with the URL-encoded parameter values. The API must answer with a JSON object. A 404 counts as "no record".</td></tr>
+                    <tr><td><code>path</code></td><td>REST, Stripe, HubSpot and listed-tool connectors, in place of <code>query</code>. Placeholders in braces are filled with the URL-encoded parameter values. The API must answer with a JSON object. A 404 counts as "no record".</td></tr>
                     <tr><td><code>tool</code></td><td>MCP server connectors, in place of <code>query</code>. The name of one tool. The check's parameters are passed as its arguments, so their names must match.</td></tr>
                     <tr><td><code>params</code></td><td>Up to 4, each with a <code>pattern</code>: a regular expression of up to 120 characters the whole value must match. Passed to the query as <code>$1</code>, <code>$2</code> and so on, in listed order. The caller sends exactly these, as text of up to 64 characters.</td></tr>
                     <tr><td><code>conditions</code></td><td>1 to 15. <code>field</code> is a column name, or a dotted path such as <code>billing.overdue</code> for nested JSON.</td></tr>
@@ -1009,6 +1010,7 @@ export default function DocsPage() {
                   <tr><td>Stripe</td><td><code>check</code></td><td>A restricted, read-only key.</td></tr>
                   <tr><td>HubSpot</td><td><code>check</code></td><td>An access token.</td></tr>
                   <tr><td>MCP server</td><td><code>check</code></td><td>The server address and one optional auth header.</td></tr>
+                  <tr><td>A tool from the list ({presetToolCount()} tools)</td><td><code>check</code></td><td>A read key, and for some tools an account name or a second credential.</td></tr>
                   <tr><td>Sample tables (<code>sample</code>)</td><td><code>check</code>, <code>aggregate</code></td><td>Nothing.</td></tr>
                 </tbody>
               </table>
@@ -1023,8 +1025,27 @@ export default function DocsPage() {
                     <tr><td>Stripe</td><td>One object by id: <code>path</code> is, for example, <code>/charges/{"{charge_id}"}</code>. Charges, payment intents, refunds, disputes, customers, subscriptions, invoices, products, prices and checkout sessions. Lists are not reachable. Times are converted from seconds to milliseconds, so <code>within_days</code> works. Secret keys are refused.</td></tr>
                     <tr><td>HubSpot</td><td>One record by id, <code>/deals/{"{deal_id}"}</code>, or by a unique property, <code>/contacts/email/{"{email}"}</code>. Contacts, companies, deals, tickets, products, line items and orders. Relay asks HubSpot only for the properties the check's conditions name; use them as field names.</td></tr>
                     <tr><td>MCP server</td><td>https only. The check names a <code>tool</code>; its parameters are passed as the tool's arguments. Relay reads the structured result, or the first text block when it is JSON. A tool error counts as "no record". Speaks the 2026-07-28 protocol and falls back to the older handshake. The server is tried once when added.</td></tr>
+                    <tr><td>A tool from the list</td><td>One record by id. <code>path</code> is the tool's own path to that record, as listed below; a segment in braces is one of the check's parameters or a fixed id you write in. Only the listed paths can be read. Relay unwraps the record, so use the tool's own field names, with dots for nested ones.</td></tr>
                     <tr><td>Sample tables</td><td>Two built-in demo tables, <code>demo_orders</code> and <code>demo_customers</code>.</td></tr>
                     <tr><td>Connector ID</td><td>Shown in the console, starting with <code>con_</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+            <Fold title="Tools on the list">
+              <p>Each tool was written from its public API reference. "Confirmed" means the live service refused a made-up key at this address on 12 November 2026, so the address and the way the key is sent are right. No tool on this list has been run with a real account yet.</p>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Tool</th><th>Records a check can read</th><th>Needs</th><th>Address and key format</th></tr></thead>
+                  <tbody>
+                    {presetCards().map((p) => (
+                      <tr key={p.id}>
+                        <td><a href={p.docs}>{p.name}</a><br /><span className="small muted">{p.group}</span></td>
+                        <td>{p.paths.map((path) => <div key={path}><code>{path}</code></div>)}</td>
+                        <td>{[p.account?.label, p.user?.label, p.credential].filter(Boolean).join(", ")}</td>
+                        <td>{p.proof === "docs" ? "From the reference" : p.proof === "wire" ? "Confirmed" : "Run live"}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
