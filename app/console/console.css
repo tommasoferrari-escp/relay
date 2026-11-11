@@ -1,0 +1,28 @@
+/* Console: operate mode. Dense, scannable, one primary action per screen. Built only from tokens; see DESIGN.md. */
+.console h2 { font-size: var(--text-xl); max-width: none; }
+.console .page-head { margin-bottom: var(--space-xl); }
+.console .page-head h1 { max-width: none; overflow-wrap: anywhere; }
+.console .section-head { margin-bottom: var(--space-lg); }
+.console .section-head p, .console .page-head > p { max-width: 70ch; }
+.console .section-head.split { align-items: start; }
+.console-narrow { max-width: 30rem; margin-inline: auto; }
+
+/* Forms bound to server actions: the status line takes no room until it has something to say. */
+.form.wide { max-width: none; }
+.form > [aria-live]:empty { display: none; }
+.form > [aria-live] { display: grid; gap: var(--space-sm); min-width: 0; }
+.form.inline { display: inline-grid; gap: var(--space-xs); }
+textarea.short { min-height: 9.5rem; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
+.examples { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-xs); }
+
+/* A value shown once: it wraps instead of scrolling, so nothing is cut off when copied by hand. */
+pre.secret { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-ink); }
+pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.actions-cell { white-space: nowrap; }
+.actions-cell .form { max-width: 26rem; white-space: normal; }
+
+/* Ids and hashes in tables stay on one line; the table scrolls sideways on a narrow screen instead of breaking them letter by letter. */
+.console td code, .console td.measured, .console td .measured { overflow-wrap: normal; white-space: nowrap; }
+.console td .secret, .console td .notice .small { white-space: normal; }
+.console td { min-width: 6rem; }

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Boundary } from "../components/Boundary";
-import { ActionButton, ConsentStatus, Gets } from "../components/Consent";
+import { AppSurface } from "../components/AppSurface";
+import { ActionButton, ConsentStatus, ErrorNote, type Failure, Gets, failureOf } from "../components/Consent";
 import { post, useRelayGrant } from "../lib/client";
 import type { ContractInfo, Run } from "../lib/types";
 
@@ -59,7 +60,7 @@ function greeting(attributes: Attribute[], facts: Record<string, string>): strin
 export function AssistantDemo({ title, attributes, contract }: { title: string; attributes: Attribute[]; contract: ContractInfo }) {
   const consent = useRelayGrant("assistant");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const [run, setRun] = useState<ProfileRun | null>(null);
 
   async function skip() {
@@ -72,7 +73,7 @@ export function AssistantDemo({ title, attributes, contract }: { title: string; 
       setRun((await post<{ run: ProfileRun }>("/api/demo/assistant/run", { grant_id: grant })).run);
     } catch (e) {
       setRun(null);
-      setError(consent.explain(e));
+      setError(failureOf(consent, e));
     } finally {
       setBusy(false);
     }
@@ -82,50 +83,51 @@ export function AssistantDemo({ title, attributes, contract }: { title: string; 
   const labelOf = (a: Attribute) => a.options.find((o) => o.id === facts[a.key])?.label ?? null;
   const shared = attributes.filter((a) => labelOf(a)).length;
 
-  if (!attributes.length) return <p className="err" role="alert">The profile form is not registered yet. Reload the page in a moment.</p>;
+  if (!attributes.length) return <ErrorNote>The profile form is not registered yet. Reload the page in a moment.</ErrorNote>;
   return (
     <>
-      <section>
-        <h2>Before we plan your first trip</h2>
-        <div className="card" style={{ marginTop: 12 }}>
-          <p>Fernweh usually starts with {attributes.length} questions: {attributes.map((a) => a.label.toLowerCase()).join(", ")}. You can skip them and let Relay pass on only the answers you approve.</p>
-          <ActionButton consent={consent} busy={busy} working="Fetching your approved answers" onClick={skip}>Skip the questionnaire</ActionButton>
-          <Gets app={APP} contract={contract} />
-          <ConsentStatus app={APP} consent={consent} onForget={() => { setRun(null); setError(null); }} />
-          {error ? <p className="err" role="alert">{error}</p> : null}
-        </div>
-      </section>
-
-      <div aria-live="polite">
-        {run ? (
+      <AppSurface name={APP} descriptor="AI travel assistant">
+        <div className="app-split">
           <section>
-            <h2>{title}</h2>
-            <p className="muted">{shared} of {attributes.length} answers shared. The assistant sees nothing for the rest.</p>
-            <div className="grid g2">
-              <div className="card">
-                <p className="lab">What the assistant now knows</p>
-                <dl className="kv">
-                  {attributes.map((a) => {
-                    const label = labelOf(a);
-                    return (
-                      <div key={a.key} style={{ display: "contents" }}>
-                        <dt>{a.label}</dt>
-                        <dd>{label ? <span className="pill p-g">{label}</span> : <span className="pill p-n">not shared</span>}</dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-              </div>
-              <div className="card green">
-                <p className="lab">Fernweh Assistant says</p>
-                {greeting(attributes, facts).map((line) => <p key={line}>{line}</p>)}
-              </div>
-            </div>
+            <h2>Before we plan your first trip</h2>
+            <p>Fernweh usually starts with {attributes.length} questions: {attributes.map((a) => a.label.toLowerCase()).join(", ")}. You can skip them and let Relay pass on only the answers you approve.</p>
+            <div><ActionButton consent={consent} busy={busy} working="Fetching your approved answers" onClick={skip}>Skip the questionnaire</ActionButton></div>
+            <Gets app={APP} contract={contract} />
+            <ConsentStatus app={APP} consent={consent} failure={error} onForget={() => { setRun(null); setError(null); }} />
           </section>
-        ) : null}
-      </div>
 
-      {run ? <Boundary receiver={APP} runs={[{ run }]} contract={contract} /> : null}
+          <div className="app-out" aria-live="polite">
+            {run ? (
+              <section className="stack">
+                <h2>{title}</h2>
+                <p className="small muted">{shared} of {attributes.length} answers shared. The assistant sees nothing for the rest.</p>
+                <div className="stack s">
+                  <h3 className="label">What the assistant now knows</h3>
+                  <dl className="kv">
+                    {attributes.map((a) => {
+                      const label = labelOf(a);
+                      return (
+                        <div key={a.key} style={{ display: "contents" }}>
+                          <dt>{a.label}</dt>
+                          <dd>{label ? <span className="chip person">{label}</span> : <span className="chip">not shared</span>}</dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                </div>
+                <div className="well says">
+                  <h3 className="label">Fernweh Assistant says</h3>
+                  {greeting(attributes, facts).map((line) => <p key={line}>{line}</p>)}
+                </div>
+              </section>
+            ) : (
+              <p className="app-empty">Nothing shared yet. The answers you approve and the assistant&apos;s briefing show here.</p>
+            )}
+          </div>
+        </div>
+      </AppSurface>
+
+      {run ? <Boundary receiver={APP} runs={[{ run }]} contract={contract} ask="The answers this person ticked on Fernweh's registered form." /> : null}
     </>
   );
 }

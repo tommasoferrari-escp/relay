@@ -1,0 +1,58 @@
+# Relay design system
+
+One system for every screen. Theme: Hallmark "Console". Rules of craft: Hallmark's Floor and Impeccable's craft floor. The tokens live in `app/tokens.css`, base rules in `app/base.css`, components in `app/globals.css`. Read `app/globals.css` and `app/page.tsx` before changing a page: they are the reference.
+
+## The idea
+
+An instrument kept by careful people. Graphite ground in three steps, hairline panels cut from one surface, no shadows, no gradients, no glow.
+
+Colour carries meaning and nothing else:
+
+| Colour | Means | Classes |
+| --- | --- | --- |
+| Amber | A person: who approved, the one primary button, the person's choices | `.person`, `.chip.person`, `.btn.primary`, `.icon.person` |
+| Cool blue | What Relay measured or wrote: results, receipts, ids, hashes, budgets | `.instrument`, `.chip.cool`, `.icon.cool` |
+| Green / red | Released / refused, yes / no. Status only | `.chip.ok`, `.chip.bad`, `.icon.ok`, `.icon.bad`, `.notice.ok`, `.notice.bad` |
+
+Never swap these. Never add another accent colour.
+
+Two colourways: graphite (default: site, docs, console) and paper (add class `paper` to a container: the person's side, meaning the consent window, the receipts page, and the made-up third-party apps in the demos). The same classes work in both.
+
+## Type
+
+- Host Grotesk 400 and 500 only. Headings 500, sentence case. Never bold 700, never italics for emphasis.
+- Atkinson Hyperlegible Mono (`.measured`, `code`, `pre`, `.reading`) only for what the system wrote: JSON, ids, hashes, operation names, numbers with units. Never on a label, heading or button.
+- Labels, table heads and captions use `.label`: body face, a step smaller, sentence case. Never uppercase, never letter-spaced.
+
+## Hard rules
+
+1. No eyebrow or kicker above a heading. The heading speaks alone.
+2. No uppercase tracked labels, no middle-dot-joined strings, no arrows glued to link text, no decorative dots.
+3. No grids of same-size cards. Use `.ruled` rows, a table, or `.panels` (one surface with 1px seams, one panel may be `.deep`).
+4. No panel inside a panel. Inside a panel use `.well` or a seam.
+5. No coloured side-stripe borders, no shadows, no gradients, no emoji or text glyphs as icons (use `<Icon name=... />` from `app/components/Icon.tsx`; add a path there if one is missing).
+6. Every colour, font and space goes through a token (`var(--color-*)`, `var(--space-*)`, `var(--text-*)`). No hex values, no literal font names in pages. Inline `style` only for one-off layout (a margin, a grid span) using tokens.
+7. Never `transition: all`; animate only transform, opacity and colour. Honour reduced motion.
+8. Every control has hover, focus-visible, disabled and busy states (the classes already do). Minimum hit area 44px (34px for `.btn.small`).
+9. Nothing invented: no fake numbers, quotes or logos. Example values are labelled as examples.
+10. Keep every word of consent text, terms and limits. Keep all wiring: handlers, ids, names, hrefs, form actions, aria attributes, data flow.
+
+## Vocabulary
+
+- Layout: `.shell` (+ `.narrow`), `.page`, `.page-head`, `.section` (+ `.tight`), `.section-head` (+ `.split`), `.stack` (+ `.s .l .xl`), `.row` (+ `.between .top`), `.cols` (+ `.c2 .c3 .aside .lead`), `.band`.
+- Type: `h1 h2 h3 h4`, `.lede`, `.muted`, `.small`, `.label`, `.measured`, `.reading`, `.person`, `.instrument`.
+- Surfaces: `.panel` (+ `.flush .deep`), `.panel-head`, `.panel-body`, `.panels` (+ `.c2 .c3 .c4`, children `.wide .deep`), `.well`.
+- Lists: `.ruled` (+ `.split`, `.three`), `a.rowlink`, `.kv`, `.trail` (li `.on`), `.marks` (li with an `<Icon>` first).
+- Data: `.table-wrap > table`, `pre`, `code`.
+- Controls: `.btn` (+ `.primary .danger .quiet .small .block`), `.chip` (+ `.person .cool .ok .bad`), `.chips`, `.picker` (children with `aria-pressed` or `aria-current`), `.field`, `.choice`, `.form`, inputs.
+- Messages: `.notice` (+ `.ok .bad .person`, optional `<Icon>` first child), `.err`, `.okmsg`, `.spin`, `details.fold`.
+- The record: `.record`, `.record-ask`, `.record-sides` (child `.stayed`), `.record-foot`. Shows one operation: asked, crossed, stayed, who allowed it.
+- Chrome: `<Site>`, `<TopBar>`, `<Footer>` from `app/components/Site.tsx`.
+
+Page-specific styles go in a CSS file next to the page, built only from tokens.
+
+## Modes
+
+- Landing: persuade. One idea per screen, set big.
+- Docs, contracts, trust: read. Measure 65 to 75 characters, clear heading steps, sticky contents list on wide screens.
+- Console, consent window, receipts, demos: operate. Dense, scannable, familiar patterns, one primary action per screen.

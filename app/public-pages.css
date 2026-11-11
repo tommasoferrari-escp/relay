@@ -1,53 +1,70 @@
-/* Extras for the public pages (landing, contracts, trust, docs). Everything else comes from globals.css. */
+/* Read mode: docs, contracts, trust. Built for comprehension, from tokens only. Everything else comes from globals.css. */
 
-/* Boundary diagram: three panes joined by arrows. Stacks on phones, arrows turn to point down. */
-.flow{display:grid;gap:8px;grid-template-columns:1fr;align-items:stretch;margin:16px 0}
-.flow-arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);padding:2px 0}
-.flow-arrow svg{width:28px;height:28px;transform:rotate(90deg)}
-@media(min-width:900px){
-  .flow{grid-template-columns:minmax(0,1fr) 32px minmax(0,1.5fr) 32px minmax(0,1fr)}
-  .flow-arrow svg{transform:none}
+/* A contents list beside the text on wide screens, above it on narrow ones. */
+.read-layout { display: grid; gap: var(--space-xl) var(--space-2xl); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 62rem) { .read-layout { grid-template-columns: 13rem minmax(0, 1fr); } }
+
+.toc { font-size: var(--text-sm); border-top: 1px solid var(--color-rule); padding-top: var(--space-md); min-width: 0; }
+.toc ol { list-style: none; margin: var(--space-xs) 0 0; padding: 0; columns: 2; column-gap: var(--gap-columns); }
+.toc li { margin: 0; break-inside: avoid; }
+.toc a { display: flex; align-items: center; min-height: 40px; color: var(--color-ink-2); text-decoration: none; }
+.toc a:hover { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent-text); }
+@media (min-width: 62rem) {
+  .toc { position: sticky; top: var(--space-lg); max-height: calc(100dvh - 2 * var(--space-lg)); overflow-y: auto; padding-top: var(--space-xl); }
+  .toc ol { columns: auto; }
+  .toc a { min-height: 32px; }
 }
-.flow .pane ul{margin:0;padding-left:18px;font-size:14.5px}
-.flow .pane li{margin:0 0 4px}
-.flow .steps{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0}
-.flow-bars{display:grid;gap:8px;grid-template-columns:1fr}
-@media(min-width:480px){.flow-bars{grid-template-columns:1fr 1fr}}
-.flow-bar{border:1px solid var(--ink);border-radius:9px;padding:7px 10px;font-size:13px;background:var(--card)}
-.flow-bar b{display:block;font-size:14px}
 
-/* Numbered step cards */
-.num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;margin-right:8px;vertical-align:1px}
+/* The text column. Prose keeps a measure of about 70 characters; tables, code and panels may use the full column. */
+.read { --measure: 58ch; min-width: 0; }
+.read > section, .read > article { border-top: 1px solid var(--color-rule); padding-top: var(--space-xl); }
+.read > * + section, .read > * + article { margin-top: var(--section-gap-s); }
+.read h2 { font-size: clamp(1.5rem, 1vw + 1.15rem, 2rem); line-height: 1.12; max-width: 28ch; }
+.read h3 { font-size: var(--text-lg); }
+.read p:not([class]), .read p.small, .read .lede, .read .flow > ul:not([class]) { max-width: var(--measure); }
+.read .notice, .page-head .notice { max-width: 44rem; }
+.read .panels p, .read .ruled p, .read td p, .read .notice p { max-width: none; }
 
-/* Collapsible blocks */
-details.fold{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:8px 0}
-details.fold>summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:14.5px}
-details.fold>summary:focus-visible{outline:2px solid var(--green-line);outline-offset:2px;border-radius:12px}
-details.fold>pre{margin:0 10px 10px}
-details.fold>div{padding:0 14px 12px}
+/* Vertical rhythm inside a section: one step between blocks, generous space above headings. */
+.flow > * + * { margin-top: var(--space-md); }
+.flow > h2 + * { margin-top: var(--space-lg); }
+.flow > * + h3 { margin-top: var(--space-2xl); }
+.flow > h3 + * { margin-top: var(--space-sm); }
+.flow > * + .table-wrap, .flow > * + .panels, .flow > * + .ruled, .flow > * + .terms, .flow > * + .numbered { margin-top: var(--space-lg); }
+.flow > .table-wrap + *, .flow > .panels + * { margin-top: var(--space-lg); }
+.flow > .table-wrap + .small, .flow > .panels + .small, .flow > pre + .small { margin-top: var(--space-sm); }
+.flow > * + h3, .flow > .table-wrap + h3, .flow > .panels + h3 { margin-top: var(--space-2xl); }
+.flow > * + .notice { margin-top: var(--space-lg); }
+.flow > pre + pre { margin-top: var(--space-xs); }
+.flow > .label + pre { margin-top: var(--space-2xs); }
+.flow > details.fold + details.fold { margin-top: var(--space-xs); }
 
-/* Contract blocks */
-.contract{border-top:2px solid var(--ink);padding-top:16px;margin-top:40px;scroll-margin-top:16px}
-.contract .grid{margin:12px 0}
-.contract ul.plain,.card ul.plain{list-style:none;padding:0;margin:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+/* Tables: on narrow screens long code in the first column may wrap, and tables with three or more columns scroll sideways. */
+@media (max-width: 46rem) {
+  .read .table-wrap:not(:has(th:nth-child(3))) td:first-child > code { white-space: normal; }
+  .read .table-wrap:has(th:nth-child(3)) table { min-width: 40rem; }
+}
 
-/* Docs: table of contents and section anchors */
-.toc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--soft);margin:16px 0}
-.toc ol{margin:0;padding-left:20px;display:grid;gap:4px 24px;grid-template-columns:1fr;font-size:14.5px}
-@media(min-width:620px){.toc ol{grid-template-columns:1fr 1fr}}
-@media(min-width:900px){.toc ol{grid-template-columns:1fr 1fr 1fr}}
-.doc section{scroll-margin-top:16px}
-.doc h3{margin-top:22px;scroll-margin-top:16px}
-.doc ul,.doc ol.list{padding-left:20px;margin:0 0 10px}
-.doc li{margin:0 0 4px}
-.ep{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px;margin:12px 0}
-.ep h4{margin:0 0 6px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ep h4 code{font-size:13.5px}
-.ep .kv{margin-top:8px}
-.ep pre{margin:8px 0 0}
-td code{white-space:normal}
+/* Terms: a name and what it means, on ruled rows. */
+.terms { margin: 0; border-top: 1px solid var(--color-rule); }
+.terms > div { display: grid; gap: var(--space-2xs) var(--gap-columns); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); }
+.terms dt { font-weight: 500; color: var(--color-ink); }
+.terms dd { margin: 0; }
+@media (min-width: 34rem) { .terms > div { grid-template-columns: 10rem minmax(0, 1fr); align-items: baseline; } }
 
-/* Price cards */
-.price .big{margin-top:2px}
-.price .per{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}
+/* Numbered: an ordered list whose number sits in front of each item's heading. */
+.numbered { list-style: none; padding: 0; counter-reset: item; }
+.numbered > li { counter-increment: item; }
+.numbered > li > h3::before { content: counter(item) ". "; color: var(--color-muted); }
+.procedure { margin: 0; }
+.procedure > li { margin: 0; }
+.procedure > li + li { margin-top: var(--space-2xl); }
+
+/* One endpoint: method and path, then facts, then bodies. */
+.ep { border-top: 1px solid var(--color-rule); padding-top: var(--space-lg); }
+.flow > * + .ep { margin-top: var(--space-xl); }
+.ep h4 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.ep h4 code { font-size: var(--text-sm); }
+
+/* Contract figures: a reading set smaller than on the landing page, in the instrument colour. */
+.figures .reading { font-size: var(--text-xl); letter-spacing: -0.02em; line-height: 1.2; color: var(--color-cool); }

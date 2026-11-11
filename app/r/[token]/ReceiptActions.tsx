@@ -14,5 +14,10 @@ export function ReceiptActions({ token, action, id, label }: { token: string; ac
       router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "That did not work."); } finally { setBusy(false); }
   };
-  return <span><button className="btn sm danger" onClick={go} disabled={busy}>{busy ? "…" : label}</button>{error && <span className="err"> {error}</span>}</span>;
+  return (
+    <span className="receipts-action">
+      <button className="btn danger" onClick={go} disabled={busy} aria-busy={busy}>{busy && <span className="spin" aria-hidden="true" />}{label}</button>
+      {error && <span className="err" role="alert">{error}</span>}
+    </span>
+  );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Script from "next/script";
 import { Site } from "@/app/components/Site";
+import "../demo.css";
 
 export type Step = { title: string; text: string };
 
@@ -9,18 +10,25 @@ export function DemoFrame({ kind, name, lede, steps, sdk = true, children }: { k
   return (
     <Site active="/demo">
       {sdk ? <Script src="/sdk/relay.js" strategy="afterInteractive" /> : null}
-      <p className="eyebrow"><Link href="/demo">Demos</Link> / {kind}</p>
-      <h1>{name}</h1>
-      <p className="lede">{lede}</p>
-      <ol className="grid g3" aria-label="How this demo works" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-        {steps.map((s, i) => (
-          <li className="card" key={s.title}>
-            <p className="lab">{i + 1}. {s.title}</p>
-            <p>{s.text}</p>
-          </li>
-        ))}
-      </ol>
-      <p className="sm muted" style={{ marginTop: 10 }}>{name} is a made-up company. The calls to Relay on this page are real.</p>
+      <header className="page-head demo-head">
+        <div className="stack">
+          <h1>{name}</h1>
+          <p className="lede">{lede}</p>
+          <div className="row small">
+            <span className="chip">{kind}</span>
+            <Link href="/demo">Back to all demos</Link>
+          </div>
+        </div>
+        <ol className="ruled demo-steps" aria-label="How this demo works">
+          {steps.map((s) => (
+            <li key={s.title}>
+              <h3>{s.title}</h3>
+              <p className="small muted">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </header>
+      <p className="small muted demo-caption">{name} is a made-up company. The calls to Relay on this page are real.</p>
       {children}
     </Site>
   );

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Boundary } from "../components/Boundary";
-import { ActionButton, ConsentStatus, Gets } from "../components/Consent";
+import { AppSurface } from "../components/AppSurface";
+import { ActionButton, ConsentStatus, ErrorNote, type Failure, Gets, failureOf } from "../components/Consent";
 import { capital, post, rangeWords, useRelayGrant } from "../lib/client";
 import type { ContractInfo, Range, Run } from "../lib/types";
 
@@ -46,7 +47,7 @@ export function CoachDemo({ totals, contract }: { totals: Total[]; contract: Con
   const consent = useRelayGrant("coach");
   const [busy, setBusy] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const [runs, setRuns] = useState<Record<string, RangeRun>>({});
   const [started, setStarted] = useState(false);
 
@@ -66,7 +67,7 @@ export function CoachDemo({ totals, contract }: { totals: Total[]; contract: Con
         setRuns((prev) => ({ ...prev, [t.id]: r.run }));
       }
     } catch (e) {
-      setError(consent.explain(e));
+      setError(failureOf(consent, e));
     } finally {
       setCurrent(null);
       setBusy(false);
@@ -80,51 +81,55 @@ export function CoachDemo({ totals, contract }: { totals: Total[]; contract: Con
   }
 
   const done = totals.filter((t) => runs[t.id]);
-  if (!totals.length) return <p className="err" role="alert">The totals are not registered yet. Reload the page in a moment.</p>;
+  if (!totals.length) return <ErrorNote>The totals are not registered yet. Reload the page in a moment.</ErrorNote>;
   return (
     <>
-      <section>
-        <h2>Your monthly check-up</h2>
-        <div className="card" style={{ marginTop: 12 }}>
-          <p>Pennywise looks at five totals: {totals.map((t) => t.title.toLowerCase()).join(", ")}. Each is an average over the last three months.</p>
-          <ActionButton consent={consent} busy={busy} working="Checking your totals" onClick={check}>Check my spending</ActionButton>
-          <Gets app={APP} contract={contract} />
-          <ConsentStatus app={APP} consent={consent} onForget={reset} />
-          {error ? <p className="err" role="alert">{error}</p> : null}
+      <AppSurface name={APP} descriptor="Budgeting coach">
+        <div className="app-split">
+          <section>
+            <h2>Your monthly check-up</h2>
+            <p>Pennywise looks at five totals: {totals.map((t) => t.title.toLowerCase()).join(", ")}. Each is an average over the last three months.</p>
+            <div><ActionButton consent={consent} busy={busy} working="Checking your totals" onClick={check}>Check my spending</ActionButton></div>
+            <Gets app={APP} contract={contract} />
+            <ConsentStatus app={APP} consent={consent} failure={error} onForget={reset} />
+          </section>
+
+          <div className="app-out">
+            {started ? (
+              <section className="stack">
+                <h2>What Pennywise can tell you</h2>
+                <p className="small muted" aria-live="polite">
+                  {busy ? `Checked ${done.length} of ${totals.length} totals.` : done.length === totals.length ? "All five totals checked." : `Stopped after ${done.length} of ${totals.length} totals.`}
+                </p>
+                <ul className="ruled">
+                  {totals.map((t) => {
+                    const run = runs[t.id];
+                    return (
+                      <li className="total" key={t.id}>
+                        <span className="label">{t.title}</span>
+                        {run ? (
+                          <>
+                            <span className="reading s">{capital(rangeWords(run.result))}<small>euros a month</small></span>
+                            <p className="small muted">{advice(t.id, run.result, runs)}</p>
+                          </>
+                        ) : current === t.id ? (
+                          <p className="row small muted"><span className="spin" aria-hidden="true" />Asking Relay</p>
+                        ) : (
+                          <p className="small muted">{busy ? "Waiting" : "Not checked"}</p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : (
+              <p className="app-empty">Nothing checked yet. The five ranges and one line of advice for each show here.</p>
+            )}
+          </div>
         </div>
-      </section>
+      </AppSurface>
 
-      {started ? (
-        <section>
-          <h2>What Pennywise can tell you</h2>
-          <p className="muted" aria-live="polite">
-            {busy ? `Checked ${done.length} of ${totals.length} totals.` : done.length === totals.length ? "All five totals checked." : `Stopped after ${done.length} of ${totals.length} totals.`}
-          </p>
-          <ul className="grid g3" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {totals.map((t) => {
-              const run = runs[t.id];
-              return (
-                <li className={run ? "card top" : "card"} key={t.id}>
-                  <p className="lab">{t.title}</p>
-                  {run ? (
-                    <>
-                      <p className="big">{capital(rangeWords(run.result))}</p>
-                      <p className="sm">euros a month</p>
-                      <p>{advice(t.id, run.result, runs)}</p>
-                    </>
-                  ) : current === t.id ? (
-                    <p><span className="spin" aria-hidden="true" /> Asking Relay</p>
-                  ) : (
-                    <p>{busy ? "Waiting" : "Not checked"}</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-
-      {done.length ? <Boundary receiver={APP} runs={done.map((t) => ({ label: t.title, run: runs[t.id] }))} contract={contract} /> : null}
+      {done.length ? <Boundary receiver={APP} runs={done.map((t) => ({ label: t.title, run: runs[t.id] }))} contract={contract} ask="Five monthly totals, each as a rough range, one call per total." /> : null}
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon, Mark, type IconName } from "../../components/Icon";
 
 type Con = { id: string; kind: string; label: string };
 type State = {
@@ -16,6 +17,8 @@ type State = {
   google_calendar: boolean;
 };
 type Facts = Record<string, Record<string, string>>;
+/** What Relay wrote about one operation: contract version, fingerprint and limits. Read on the server from the contracts. */
+export type ContractFacts = { version: string; hash: string; perCall: number; per30: number };
 
 const SOURCE_TITLE = { calendar: "Your calendar", documents: "Your notes and documents", transactions: "Your bank history" } as const;
 const SOURCE_HINT = {
@@ -23,8 +26,12 @@ const SOURCE_HINT = {
   documents: "Used inside Relay to work out the answer. The app never receives them.",
   transactions: "Merchant names are dropped after each row is sorted into a category. The app never receives rows.",
 } as const;
+const SOURCE_ICON: Record<keyof typeof SOURCE_TITLE, IconName> = { calendar: "calendar", documents: "file", transactions: "bank" };
 
-export function ConnectClient({ token, initial }: { token: string; initial: State }) {
+const Brand = () => <header className="consent-brand"><Mark /><span>Relay</span></header>;
+const Foot = () => <p className="consent-foot"><span>Secured by Relay</span><span>open source</span><span>revoke anytime</span></p>;
+
+export function ConnectClient({ token, initial, contracts }: { token: string; initial: State; contracts?: Record<string, ContractFacts> }) {
   const [state, setState] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,77 +100,105 @@ export function ConnectClient({ token, initial }: { token: string; initial: Stat
   const decline = () => run("deny", async () => { await api("/deny", { body: {} }); setDeclined(true); tell({ type: "relay:declined" }); if (opened) setTimeout(() => window.close(), 600); });
 
   const app = state.app.name;
-  if (declined) return <main className="cx"><div className="cx-card"><div className="cx-logo" aria-hidden="true"><i /></div><h1 className="cx-title">Nothing was shared</h1><p className="cx-sub">{opened ? "You can close this window." : "You declined the request."}</p>{!opened && backTo("declined") && <div className="cx-actions"><a className="btn primary block" href={backTo("declined")!}>Back to {app}</a></div>}</div></main>;
+  if (declined) {
+    return (
+      <main className="paper consent">
+        <div className="consent-col">
+          <Brand />
+          <div className="consent-top">
+            <h1>Nothing was shared</h1>
+            <p className="muted">{opened ? "You can close this window." : "You declined the request."}</p>
+          </div>
+          {!opened && backTo("declined") && <div className="consent-bar consent-end"><a className="btn primary block" href={backTo("declined")!}>Back to {app}</a></div>}
+        </div>
+      </main>
+    );
+  }
   if (done) {
     return (
-      <main className="cx">
-        <div className="cx-card" role="status">
-          <div className="cx-logo" aria-hidden="true"><i /></div>
-          <h1 className="cx-title">Approved</h1>
-          <p className="cx-sub">{app} now gets only the results listed. You can stop this at any time.</p>
-          <div className="cx-block">
-            <h2>Your receipts page</h2>
-            <p className="sm" style={{ margin: 0 }}>It shows every operation run on your data and what was released, and lets you revoke access. There is no account, so keep this link.</p>
-            <a className="cx-link" href={done.receipt_url} target="_blank" rel="noreferrer">{done.receipt_url}</a>
-            <button className="btn sm" onClick={() => navigator.clipboard?.writeText(done.receipt_url)}>Copy link</button>
+      <main className="paper consent">
+        <div className="consent-col" role="status">
+          <Brand />
+          <div className="consent-top">
+            <h1>Approved</h1>
+            <p className="muted">{app} now gets only the results listed. You can stop this at any time.</p>
           </div>
-          <div className="cx-actions">{opened ? <button className="btn primary block" onClick={() => window.close()}>Back to {app}</button> : backTo("granted", done.grant_id) ? <a className="btn primary block" href={backTo("granted", done.grant_id)!}>Back to {app}</a> : <p className="sm muted center">You can close this page.</p>}</div>
-          <p className="cx-foot">Secured by Relay · open source · revoke anytime</p>
+          <section className="consent-sec">
+            <h2>Your receipts page</h2>
+            <p className="small">It shows every operation run on your data and what was released, and lets you revoke access. There is no account, so keep this link.</p>
+            <a className="well measured instrument consent-link" href={done.receipt_url} target="_blank" rel="noreferrer">{done.receipt_url}</a>
+            <div><button className="btn" onClick={() => navigator.clipboard?.writeText(done.receipt_url)}><Icon name="copy" className="s" />Copy link</button></div>
+          </section>
+          <div className="consent-bar consent-end">{opened ? <button className="btn primary block" onClick={() => window.close()}>Back to {app}</button> : backTo("granted", done.grant_id) ? <a className="btn primary block" href={backTo("granted", done.grant_id)!}>Back to {app}</a> : <p className="small muted">You can close this page.</p>}</div>
+          <Foot />
         </div>
       </main>
     );
   }
 
   return (
-    <main className="cx">
-      <div className="cx-card">
-        <div className="cx-pair" aria-hidden="true"><span className="cx-app">{app.slice(0, 1).toUpperCase()}</span><span className="cx-dots">····</span><span className="cx-relay" /></div>
-        <h1 className="cx-title">{app} wants a result from your data</h1>
-        <p className="cx-sub">Through Relay. No account needed.</p>
+    <main className="paper consent">
+      <div className="consent-col">
+        <Brand />
+        <div className="consent-top">
+          <h1>{app} wants a result from your data</h1>
+          <p className="muted">Through Relay. No account needed.</p>
+        </div>
 
-        {state.operations.map((op) => (
-          <div className="cx-block" key={op.operation}>
-            <h2>{op.title}</h2>
-            <p className="cx-line"><b className="tick" aria-hidden="true">✓</b><span><span className="sm muted">{app} will get: </span>{op.gets}</span></p>
-            <p className="cx-line"><b className="cross" aria-hidden="true">✕</b><span><span className="sm muted">{app} will never see: </span>{op.never_sees}</span></p>
-            {op.operation === "rank_options" && state.scope.candidate_sets.map((s) => <p className="cx-scope" key={s.id}>List to rank: {s.title} ({s.options.length} options)</p>)}
-            {op.operation === "aggregate" && <p className="cx-scope">Totals: {state.scope.aggregates.map((a) => a.title).join(", ")}</p>}
-          </div>
-        ))}
+        {state.operations.map((op) => {
+          const k = contracts?.[op.operation];
+          return (
+            <section className="consent-sec" key={op.operation}>
+              <h2>{op.title}</h2>
+              <ul className="marks">
+                <li><Icon name="check" className="ok" /><span><span className="small muted">{app} will get: </span>{op.gets}</span></li>
+                <li><Icon name="x" className="bad" /><span><span className="small muted">{app} will never see: </span>{op.never_sees}</span></li>
+                {op.operation === "rank_options" && state.scope.candidate_sets.map((s) => <li className="small muted" key={s.id}><Icon name="info" className="s" /><span>List to rank: {s.title} ({s.options.length} options)</span></li>)}
+                {op.operation === "aggregate" && <li className="small muted"><Icon name="info" className="s" /><span>Totals: {state.scope.aggregates.map((a) => a.title).join(", ")}</span></li>}
+              </ul>
+              {k && (
+                <p className="consent-facts measured instrument">
+                  <span>Contract v{k.version} {k.hash}</span>
+                  <span>{k.perCall} bits an answer, {k.per30.toLocaleString("en")} per 30 days</span>
+                </p>
+              )}
+            </section>
+          );
+        })}
 
         {state.needed.map((n) => (
-          <div className="cx-block" key={n.kind}>
-            <h2>{SOURCE_TITLE[n.kind]}</h2>
-            {n.connected.map((c) => (
-              <div className="cx-src" key={c.id}><span><b className="tick" aria-hidden="true">✓ </b>{c.label}</span><button onClick={() => run("remove", async () => { await api(`/sources/${c.id}`, { method: "DELETE" }); await refresh(); })}>Remove</button></div>
-            ))}
-            <p className="sm muted" style={{ margin: "0 0 4px" }}>{SOURCE_HINT[n.kind]}</p>
-            <div className="cx-opts">
+          <section className="consent-sec" key={n.kind}>
+            <h2><Icon name={SOURCE_ICON[n.kind]} />{SOURCE_TITLE[n.kind]}</h2>
+            <p className="small muted">{SOURCE_HINT[n.kind]}</p>
+            <ul className="consent-list">
+              {n.connected.map((c) => (
+                <li className="consent-src" key={c.id}><Icon name="check" className="person" /><span>{c.label}</span><button className="btn quiet" onClick={() => run("remove", async () => { await api(`/sources/${c.id}`, { method: "DELETE" }); await refresh(); })}>Remove</button></li>
+              ))}
               {n.kind === "calendar" && <>
-                {state.google_calendar && <a className="btn" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}>Connect Google Calendar (busy times only)</a>}
-                <label className="btn">Upload a calendar file (.ics)<input className="cx-file" type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label>
-                <div className="cx-inline"><input type="url" aria-label="Private calendar address" placeholder="Paste a private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn sm" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div>
-                {!n.connected.some((x) => x.kind === "calendar_sample") && <button className="btn" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}>Use a sample calendar</button>}
+                {state.google_calendar && <li><a className="consent-opt" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}><Icon name="calendar" /><span>Connect Google Calendar (busy times only)</span><Icon name="arrow" className="s" /></a></li>}
+                <li><label className="consent-opt"><Icon name="file" /><span>Upload a calendar file (.ics)</span><Icon name="arrow" className="s" /><input type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label></li>
+                <li><div className="consent-feed"><Icon name="lock" /><input type="url" aria-label="Private calendar address" placeholder="Paste a private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div></li>
+                {!n.connected.some((x) => x.kind === "calendar_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}><Icon name="database" /><span>Use a sample calendar</span><Icon name="arrow" className="s" /></button></li>}
               </>}
               {n.kind === "documents" && <>
-                <label className="btn">Upload notes or an export (.txt, .md, .csv, .json)<input className="cx-file" type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label>
-                {!n.connected.some((x) => x.kind === "documents_sample") && <button className="btn" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}>Use sample notes</button>}
+                <li><label className="consent-opt"><Icon name="file" /><span>Upload notes or an export (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
+                {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample notes</span><Icon name="arrow" className="s" /></button></li>}
               </>}
               {n.kind === "transactions" && <>
-                <label className="btn">Upload a bank export (.csv)<input className="cx-file" type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label>
-                {!n.connected.some((x) => x.kind === "transactions_sample") && <button className="btn" disabled={!!busy} onClick={() => add("sample", { kind: "transactions_sample" })}>Use a sample bank history</button>}
+                <li><label className="consent-opt"><Icon name="file" /><span>Upload a bank export (.csv)</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
+                {!n.connected.some((x) => x.kind === "transactions_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "transactions_sample" })}><Icon name="database" /><span>Use a sample bank history</span><Icon name="arrow" className="s" /></button></li>}
               </>}
-            </div>
-          </div>
+            </ul>
+          </section>
         ))}
 
         {hasProfiles && docsConnected > 0 && state.scope.profiles.map((p) => (
-          <div className="cx-block" key={p.id}>
+          <section className="consent-sec" key={p.id}>
             <h2>{p.title}: review before sharing</h2>
-            {!facts ? <p className="sm muted"><span className="spin" aria-hidden="true" /> Reading your notes…</p> : <>
-              <p className="sm muted" style={{ margin: "0 0 6px" }}>These are suggestions. {app} gets exactly what you leave selected, nothing else.</p>
+            {!facts ? <p className="small muted consent-status"><span className="spin" aria-hidden="true" /> Reading your notes…</p> : <>
+              <p className="small muted">These are suggestions. {app} gets exactly what you leave selected, nothing else.</p>
               {p.attributes.map((a) => (
-                <label className="cx-fact" key={a.key}>
+                <label className="field" key={a.key}>
                   <span>{a.label}</span>
                   <select value={facts[p.id]?.[a.key] ?? ""} onChange={(e) => setFacts((f) => { const next = { ...(f ?? {}), [p.id]: { ...(f?.[p.id] ?? {}) } }; if (e.target.value) next[p.id][a.key] = e.target.value; else delete next[p.id][a.key]; return next; })}>
                     <option value="">Don't share</option>
@@ -172,19 +207,24 @@ export function ConnectClient({ token, initial }: { token: string; initial: Stat
                 </label>
               ))}
             </>}
-          </div>
+          </section>
         ))}
 
-        <div className="cx-rowline"><label htmlFor="cx-days">Access for</label>
-          <select id="cx-days" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option></select>
+        <section className="consent-sec">
+          <div className="consent-row"><label htmlFor="cx-days">Access for</label>
+            <select id="cx-days" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option></select>
+          </div>
+        </section>
+
+        <div className="consent-bar consent-end">
+          <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && <p className="small muted consent-status"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
+          {!allConnected && <p className="small muted">Connect a source above to continue.</p>}
+          <div className="consent-actions">
+            <button className="btn primary block" disabled={!allConnected || !!busy || (hasProfiles && !facts)} aria-busy={busy === "allow"} onClick={allow}>Allow</button>
+            <button className="btn block" disabled={busy === "allow"} onClick={decline}>Not now</button>
+          </div>
         </div>
-        <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && <p className="sm muted"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
-        <div className="cx-actions">
-          <button className="btn primary block" disabled={!allConnected || !!busy || (hasProfiles && !facts)} onClick={allow}>Allow</button>
-          <button className="btn block" style={{ border: 0, color: "var(--muted)" }} disabled={busy === "allow"} onClick={decline}>Not now</button>
-        </div>
-        {!allConnected && <p className="sm muted center" style={{ marginTop: 6 }}>Connect a source above to continue.</p>}
-        <p className="cx-foot">Secured by Relay · open source · revoke anytime</p>
+        <Foot />
       </div>
     </main>
   );

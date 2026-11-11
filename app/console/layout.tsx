@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { currentAccount } from "@/lib/session";
+import { TopBar } from "../components/Site";
 import { logoutAction } from "./actions";
+import "./console.css";
 
 export const metadata: Metadata = { title: "Console", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -10,16 +12,15 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   const account = await currentAccount();
   return (
     <>
-      <div className="navline">
-        <nav className="nav" aria-label="Console">
-          <Link href="/" className="brand"><i aria-hidden="true" />Relay</Link>
-          <Link href="/console">Apps</Link>
-          <Link href="/docs">Docs</Link>
-          <Link href="/contracts">Contracts</Link>
-          {account && <form action={logoutAction}><button className="btn sm">Sign out ({account.email})</button></form>}
-        </nav>
-      </div>
-      <main className="wrap">{children}</main>
+      <TopBar
+        active="/console"
+        label="Console"
+        links={[["/console", "Apps"], ["/docs", "Docs"], ["/contracts", "Contracts"]]}
+        end={account
+          ? <form action={logoutAction}><button className="btn small">Sign out ({account.email})</button></form>
+          : <Link href="/console/login" className="btn small">Sign in</Link>}
+      />
+      <main className="shell page console">{children}</main>
     </>
   );
 }
