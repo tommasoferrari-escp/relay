@@ -49,7 +49,7 @@ export function Steps() {
   }, [at]);
   const pick = (i: number) => { manual.current = true; setAt(i); };
   const items = [
-    ["An app asks one question", "It asks Relay, not your calendar."],
+    ["An app asks one question", "It asks Relay, not your bank."],
     ["You approve", "See what it gets. One button."],
     ["It gets the answer", "You keep a receipt and a stop button."],
   ];
@@ -70,9 +70,9 @@ export function Steps() {
       <div className="d-tray d-steps-view" key={at} onPointerDown={() => { manual.current = true; }}>
         {at === 0 ? (
           <div className="d-chat">
-            <span className="d-chat-who"><Icon name="calendar" className="s" />Luma Tutoring</span>
-            <p className="d-bubble">When is Lea free for a one-hour lesson next week?</p>
-            <span className="d-chat-to"><Mark />asks Relay, not the calendar</span>
+            <span className="d-chat-who"><Icon name="bank" className="s" />Hausly, a rental site</span>
+            <p className="d-bubble">Does Lea earn at least three times the rent?</p>
+            <span className="d-chat-to"><Mark />asks Relay, not the bank</span>
           </div>
         ) : at === 1 ? (
           <div className="d-phone">
@@ -80,15 +80,15 @@ export function Steps() {
             {allowed ? (
               <>
                 <h3>Approved</h3>
-                <p className="muted">3 free times, for 30 days. Nothing else.</p>
+                <p className="muted">One income range, for 30 days. Nothing else.</p>
                 <button type="button" className="btn block" onClick={() => setAllowed(false)}>Undo</button>
               </>
             ) : (
               <>
-                <h3>Luma Tutoring asks when you&apos;re free</h3>
+                <h3>Hausly asks about your income</h3>
                 <ul className="marks">
-                  <li><Icon name="check" className="s ok" />Gets up to 3 free times</li>
-                  <li><Icon name="x" className="s bad" />Never sees your calendar</li>
+                  <li><Icon name="check" className="s ok" />Gets one income range</li>
+                  <li><Icon name="x" className="s bad" />Never sees your statements</li>
                 </ul>
                 <button type="button" className="btn dark block" onClick={() => setAllowed(true)}>Allow for 30 days</button>
                 <button type="button" className="btn block">Not now</button>
@@ -97,10 +97,10 @@ export function Steps() {
           </div>
         ) : (
           <div className="d-receipt">
-            <p className="d-answer">Tuesday 15:00 or Thursday 09:00</p>
+            <p className="d-answer">Income €2,700 to €3,000</p>
             <ul className="d-log">
-              <li className={stopped ? "off" : undefined}><span>Today 10:27</span>Luma Tutoring got 3 free times</li>
-              <li className={stopped ? "off" : undefined}><span>Today 10:26</span>You allowed Luma Tutoring</li>
+              <li className={stopped ? "off" : undefined}><span>Today 10:27</span>Hausly got an income range</li>
+              <li className={stopped ? "off" : undefined}><span>Today 10:26</span>You allowed Hausly</li>
               {stopped ? <li className="stop"><span>Just now</span>You stopped sharing</li> : null}
             </ul>
             <button type="button" className={stopped ? "btn" : "btn danger"} onClick={() => setStopped((s) => !s)}>{stopped ? "Share again" : "Stop sharing"}</button>
@@ -136,7 +136,7 @@ export function StopTile() {
   return (
     <div className="d-mini">
       <button type="button" className="d-switch" role="switch" aria-checked={on} onClick={() => setOn((v) => !v)}><span /></button>
-      <p className={on ? "d-mini-msg ok" : "d-mini-msg bad"}>{on ? "Luma Tutoring can ask" : "Stopped. It gets nothing."}</p>
+      <p className={on ? "d-mini-msg ok" : "d-mini-msg bad"}>{on ? "Hausly can ask" : "Stopped. It gets nothing."}</p>
       <span className="small muted">Try the switch.</span>
     </div>
   );

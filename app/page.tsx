@@ -40,7 +40,7 @@ export default function Home() {
       <div className="d-shell">
         <section className="d-hero" aria-labelledby="top">
           <span className="d-new"><b>New</b>Works with AI agents</span>
-          <h1 id="top">Share the answer,<br />not your <RotatingWord words={[{ text: "calendar", icon: "calendar", tone: "amber" }, { text: "bank account", icon: "bank", tone: "blue" }, { text: "health records", icon: "file", tone: "green" }, { text: "customer data", icon: "database", tone: "violet" }]} /></h1>
+          <h1 id="top">Share the answer,<br />not your <RotatingWord words={[{ text: "user data", icon: "person", tone: "amber" }, { text: "bank account", icon: "bank", tone: "blue" }, { text: "health records", icon: "file", tone: "green" }, { text: "calendar", icon: "calendar", tone: "violet" }]} /></h1>
           <p className="d-sub">Apps ask Relay a question. They get the answer, not your data.</p>
           <div className="row" style={{ justifyContent: "center" }}>
             <Link href="/demo" className="btn primary big">Try a live demo</Link>
@@ -91,7 +91,7 @@ export default function Home() {
           <h2 className="d-two">Who it&apos;s for. <span>Pick yours.</span></h2>
           <div className="d-who" data-reveal="group">
             <Link href="/demo/rent"><Icon name="person" /><h3>It&apos;s my data</h3><p>See what an app gets before you say yes.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
-            <Link href="/demo/support"><Icon name="database" /><h3>I run a business</h3><p>AI agents use customer data you never hand over.</p><span>See the support agent demo<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/demo/support"><Icon name="database" /><h3>I run a business</h3><p>AI agents use user data you never hand over.</p><span>See the support agent demo<Icon name="arrow" className="s" /></span></Link>
             <Link href="/docs"><Icon name="key" /><h3>I build apps</h3><p>One API call. One checked answer.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
           </div>
         </section>

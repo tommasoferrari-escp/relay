@@ -13,15 +13,6 @@ export type Scene = {
 /** Everyday cases. The data on the left is sample data from the live demos; the answers have the exact shape each contract allows. */
 export const SCENES: Scene[] = [
   {
-    tab: "A calendar",
-    source: "Lea's calendar",
-    sourceIcon: "calendar",
-    rows: [["Mon 10:00", "Physio appointment"], ["Tue 13:00", "Lunch with Sam, Café Lindt"], ["Wed 18:00", "Therapy session"], ["Thu 11:00", "Job interview at Acme"]],
-    app: "A tutoring site",
-    question: "When could Lea take a one-hour lesson next week?",
-    answer: "Tuesday 15:00 or Thursday 09:00",
-  },
-  {
     tab: "A bank account",
     source: "Lea's bank history",
     sourceIcon: "bank",
@@ -56,5 +47,14 @@ export const SCENES: Scene[] = [
     app: "A loan broker",
     question: "Does Lea pre-qualify for this loan?",
     answer: "Only the facts Lea ticked.",
+  },
+  {
+    tab: "A calendar",
+    source: "Lea's calendar",
+    sourceIcon: "calendar",
+    rows: [["Mon 10:00", "Physio appointment"], ["Tue 13:00", "Lunch with Sam, Café Lindt"], ["Wed 18:00", "Therapy session"], ["Thu 11:00", "Job interview at Acme"]],
+    app: "A tutoring site",
+    question: "When could Lea take a one-hour lesson next week?",
+    answer: "Tuesday 15:00 or Thursday 09:00",
   },
 ];

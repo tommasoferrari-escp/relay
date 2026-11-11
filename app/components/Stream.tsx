@@ -5,7 +5,7 @@ import { Icon, Mark } from "./Icon";
 import { SCENES } from "./scenes";
 
 /** The short form of each answer, as the app would receive it. Same cases and sample data as the hero. */
-const SHORT = ["Tue 15:00 or Thu 09:00", "Income €2,700 to €3,000", "Yes, refundable", "Top three tariffs", "The facts Lea ticked"];
+const SHORT = ["Income €2,700 to €3,000", "Yes, refundable", "Top three tariffs", "The facts Lea ticked", "Tue 15:00 or Thu 09:00"];
 
 const clamp = (n: number) => Math.min(96, Math.max(4, n));
 
