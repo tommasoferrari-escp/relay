@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: { default: "Relay: answers, not access", template: "%s · Relay" },
   description: "An open-source boundary that lets apps and AI agents run approved operations on personal data and receive only the result.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "dark", themeColor: "#0f1114" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "light", themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

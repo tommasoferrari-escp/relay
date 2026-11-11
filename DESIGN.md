@@ -1,22 +1,25 @@
 # Relay design system
 
-One system for every screen. Theme: Hallmark "Console". Rules of craft: Hallmark's Floor and Impeccable's craft floor. The tokens live in `app/tokens.css`, base rules in `app/base.css`, components in `app/globals.css`. Read `app/globals.css` and `app/page.tsx` before changing a page: they are the reference.
+One system for every screen. Rules of craft: Hallmark's Floor and Impeccable's craft floor. The tokens live in `app/tokens.css`, base rules in `app/base.css`, components in `app/globals.css`. Read `app/globals.css` and `app/page.tsx` before changing a page: they are the reference.
 
 ## The idea
 
-An instrument kept by careful people. Graphite ground in three steps, hairline panels cut from one surface, no shadows, no gradients, no glow.
+Light, tight and product-first, in the spirit of Cal.com, Notion, Linear and Ramp. A white page, near-black type with tight tracking, soft grey trays that hold the product, and small working widgets instead of descriptions. No shadows, no gradients.
 
 Colour carries meaning and nothing else:
 
 | Colour | Means | Classes |
 | --- | --- | --- |
-| Amber | A person: who approved, the one primary button, the person's choices | `.person`, `.chip.person`, `.btn.primary`, `.icon.person` |
-| Cool blue | What Relay measured or wrote: results, receipts, ids, hashes, budgets | `.instrument`, `.chip.cool`, `.icon.cool` |
+| Near-black | The main action on a screen | `.btn.primary` (same as `.btn.dark`) |
+| Amber | The answer, and the person's side: highlights, the answer chip, step markers | `.person`, `.chip.person`, `--color-accent-soft` surfaces |
+| Cool blue | What Relay measured or wrote: results, receipts, ids, hashes, limits | `.instrument`, `.chip.cool`, `.icon.cool` |
 | Green / red | Released / refused, yes / no. Status only | `.chip.ok`, `.chip.bad`, `.icon.ok`, `.icon.bad`, `.notice.ok`, `.notice.bad` |
 
 Never swap these. Never add another accent colour.
 
-Two colourways: graphite (default: site, docs, console) and paper (add class `paper` to a container: the person's side, meaning the consent window, the receipts page, and the made-up third-party apps in the demos). The same classes work in both.
+The default is light everywhere. `.paper` is kept for older markup and equals the default. `.graphite` is an optional dark variant for a container that should stand apart.
+
+Show, don't tell: wherever a section explains something the product does, put a small working widget there (a switch, a meter, a draggable line, a looping exchange). Motion uses transform, opacity and colour only, and every effect has a still fallback.
 
 ## Type
 

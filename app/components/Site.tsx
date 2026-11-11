@@ -14,7 +14,7 @@ export function TopBar({ active, links = LINKS, label = "Main", end }: { active?
             <Link key={href} href={href} aria-current={active === href ? "page" : undefined}>{text}</Link>
           ))}
         </div>
-        <div className="nav-end">{end ?? <Link href="/demo" className="btn small primary">Try a demo</Link>}</div>
+        <div className="nav-end">{end ?? <><Link href="/console" className="btn small quiet">Sign in</Link><Link href="/demo" className="btn small primary">Try a demo</Link></>}</div>
       </nav>
     </header>
   );
