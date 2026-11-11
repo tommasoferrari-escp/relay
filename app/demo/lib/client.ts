@@ -48,7 +48,7 @@ function demoUser(): string {
 
 // ---------- the Relay browser SDK (loaded from /sdk/relay.js) ----------
 type Outcome = { status: "granted"; grant_id: string } | { status: "declined" } | { status: "closed" };
-type RelaySdk = { open(opts: { linkToken: string; fallback?: "redirect" }): Promise<Outcome> };
+type RelaySdk = { open(opts: { linkToken: string | Promise<string>; fallback?: "redirect" }): Promise<Outcome> };
 const sdk = (): RelaySdk | undefined => (window as unknown as { Relay?: RelaySdk }).Relay;
 
 export type PersonalSlug = "booking" | "trips" | "coach" | "assistant";
@@ -116,20 +116,18 @@ export function useRelayGrant(slug: PersonalSlug) {
       setError("The Relay window is not ready yet. Wait a moment, then press the button again.");
       return null;
     }
-    let held = spare.current && Date.now() - spare.current.at < FRESH_MS ? spare.current : null;
+    const held = spare.current && Date.now() - spare.current.at < FRESH_MS ? spare.current : null;
     spare.current = null;
     try {
-      if (!held) {
-        setPhase("linking");
-        held = { token: await newLink(), at: Date.now() };
-      }
+      // The window must open in the same tick as the click, so a link that is not ready yet is passed as a promise.
+      const link: string | Promise<string> = held ? held.token : newLink();
       setPhase("waiting");
       let outcome: Outcome;
       try {
-        outcome = await relay.open({ linkToken: held.token, fallback: "redirect" });
+        outcome = await relay.open({ linkToken: link, fallback: "redirect" });
       } catch (e) {
         if (e instanceof Error && e.message === "popup_blocked") {
-          spare.current = held; // unused, so the next click can open the window right away
+          if (held) spare.current = held; // unused, so the next click can open the window right away
           setError("Your browser blocked the Relay window. Allow pop-ups for this site, then press the button again.");
           return null;
         }

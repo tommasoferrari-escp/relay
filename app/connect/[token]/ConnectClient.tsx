@@ -28,7 +28,7 @@ const SOURCE_HINT = {
 } as const;
 const SOURCE_ICON: Record<keyof typeof SOURCE_TITLE, IconName> = { calendar: "calendar", documents: "file", transactions: "bank" };
 
-const Brand = () => <header className="consent-brand"><Mark /><span>Relay</span></header>;
+const Brand = () => <div className="consent-brand"><Mark /><span>Relay</span></div>;
 const Foot = () => <p className="consent-foot"><span>Secured by Relay</span><span>open source</span><span>revoke anytime</span></p>;
 
 export function ConnectClient({ token, initial, contracts }: { token: string; initial: State; contracts?: Record<string, ContractFacts> }) {
@@ -40,6 +40,8 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
   const [feed, setFeed] = useState("");
   const [done, setDone] = useState<{ grant_id: string; receipt_url: string } | null>(null);
   const [declined, setDeclined] = useState(false);
+  const [step, setStep] = useState(0);
+  const [more, setMore] = useState(false);
   const [opened, setOpened] = useState(true); // true when another window opened this one and is waiting for the answer
   useEffect(() => { setOpened(!!window.opener); }, []);
   const backTo = (status: string, grantId?: string) => {
@@ -137,99 +139,135 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
     );
   }
 
+  const steps = ["deal", "source", ...(hasProfiles ? ["review"] : []), "allow"] as const;
+  const at = Math.min(step, steps.length - 1);
+  const name = steps[at];
+  const canNext = name === "deal" ? true : name === "source" ? allConnected : name === "review" ? !!facts : false;
+  const sources = state.needed.flatMap((n) => n.connected.map((c) => c.label));
+
   return (
     <main className="paper consent">
       <div className="consent-col">
-        <Brand />
-        <div className="consent-top">
-          <h1>{app} wants an answer, not your data</h1>
-          <p className="muted">You decide. No account needed.</p>
+        <div className="consent-head">
+          <Brand />
+          <ol className="consent-dots" aria-label={`Step ${at + 1} of ${steps.length}`}>{steps.map((k, i) => <li key={k} className={i === at ? "on" : i < at ? "done" : undefined} />)}</ol>
+          <button type="button" className="btn quiet small" disabled={busy === "allow"} onClick={decline}>Not now</button>
         </div>
 
-        {state.operations.map((op) => {
-          const k = contracts?.[op.operation];
-          return (
-            <section className="consent-card" key={op.operation} aria-label={op.title}>
-              <ul className="consent-deal">
-                <li className="gets"><Icon name="check" className="ok" /><span><span className="consent-k">{app} gets</span>{op.gets}</span></li>
-                <li className="never"><Icon name="x" className="bad" /><span><span className="consent-k">It never sees</span>{op.never_sees}</span></li>
-                {op.operation === "rank_options" && state.scope.candidate_sets.map((s) => <li className="small muted" key={s.id}><Icon name="info" className="s" /><span>List to rank: {s.title} ({s.options.length} options)</span></li>)}
-                {op.operation === "aggregate" && <li className="small muted"><Icon name="info" className="s" /><span>Totals: {state.scope.aggregates.map((a) => a.title).join(", ")}</span></li>}
-              </ul>
-              {k && (
-                <details className="consent-fine">
-                  <summary>The fine print</summary>
-                  <p className="small muted">This is the &ldquo;{op.title}&rdquo; question. Its rules are public and fixed, and there is a cap on how much {app} can learn from it.</p>
-                  <p className="consent-facts measured instrument">
-                    <span>Contract v{k.version} {k.hash}</span>
-                    <span>{k.perCall} bits an answer, {k.per30.toLocaleString("en")} per 30 days</span>
-                  </p>
-                </details>
-              )}
-            </section>
-          );
-        })}
+        <div className="consent-body" key={name}>
+          {name === "deal" && <>
+            <div className="consent-top">
+              <h1>{app} wants an answer, not your data</h1>
+              <p className="muted">You decide. No account needed.</p>
+            </div>
+            {state.operations.map((op) => {
+              const k = contracts?.[op.operation];
+              return (
+                <section className="consent-card" key={op.operation} aria-label={op.title}>
+                  <ul className="consent-deal">
+                    <li className="gets"><Icon name="check" className="ok" /><span><span className="consent-k">{app} gets</span>{op.gets}</span></li>
+                    <li className="never"><Icon name="x" className="bad" /><span><span className="consent-k">It never sees</span>{op.never_sees}</span></li>
+                    {op.operation === "rank_options" && state.scope.candidate_sets.map((s) => <li className="small muted" key={s.id}><Icon name="info" className="s" /><span>List to rank: {s.title} ({s.options.length} options)</span></li>)}
+                    {op.operation === "aggregate" && <li className="small muted"><Icon name="info" className="s" /><span>Totals: {state.scope.aggregates.map((a) => a.title).join(", ")}</span></li>}
+                  </ul>
+                  {k && (
+                    <details className="consent-fine">
+                      <summary>The fine print</summary>
+                      <p className="small muted">This is the &ldquo;{op.title}&rdquo; question. Its rules are public and fixed, and there is a cap on how much {app} can learn from it.</p>
+                      <p className="consent-facts measured instrument">
+                        <span>Contract v{k.version} {k.hash}</span>
+                        <span>{k.perCall} bits an answer, {k.per30.toLocaleString("en")} per 30 days</span>
+                      </p>
+                    </details>
+                  )}
+                </section>
+              );
+            })}
+          </>}
 
-        {state.needed.map((n) => (
-          <section className="consent-sec" key={n.kind}>
-            <h2><Icon name={SOURCE_ICON[n.kind]} />{SOURCE_TITLE[n.kind]}</h2>
-            <p className="small muted">{SOURCE_HINT[n.kind]}</p>
-            <ul className="consent-list">
-              {n.connected.map((c) => (
-                <li className="consent-src" key={c.id}><Icon name="check" className="person" /><span>{c.label}</span><button className="btn quiet" onClick={() => run("remove", async () => { await api(`/sources/${c.id}`, { method: "DELETE" }); await refresh(); })}>Remove</button></li>
-              ))}
-              {n.kind === "calendar" && <>
-                {state.google_calendar && <li><a className="consent-opt" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}><Icon name="calendar" /><span>Connect Google Calendar (busy times only)</span><Icon name="arrow" className="s" /></a></li>}
-                <li><label className="consent-opt"><Icon name="file" /><span>Upload a calendar file (.ics)</span><Icon name="arrow" className="s" /><input type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label></li>
-                <li><div className="consent-feed"><Icon name="lock" /><input type="url" aria-label="Private calendar address" placeholder="Paste a private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div></li>
-                {!n.connected.some((x) => x.kind === "calendar_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}><Icon name="database" /><span>Use a sample calendar</span><Icon name="arrow" className="s" /></button></li>}
-              </>}
-              {n.kind === "documents" && <>
-                <li><label className="consent-opt"><Icon name="file" /><span>Upload notes or an export (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
-                {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample notes</span><Icon name="arrow" className="s" /></button></li>}
-              </>}
-              {n.kind === "transactions" && <>
-                <li><label className="consent-opt"><Icon name="file" /><span>Upload a bank export (.csv)</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
-                {!n.connected.some((x) => x.kind === "transactions_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "transactions_sample" })}><Icon name="database" /><span>Use a sample bank history</span><Icon name="arrow" className="s" /></button></li>}
-              </>}
-            </ul>
-          </section>
-        ))}
-
-        {hasProfiles && docsConnected > 0 && state.scope.profiles.map((p) => (
-          <section className="consent-sec" key={p.id}>
-            <h2>{p.title}: review before sharing</h2>
-            {!facts ? <p className="small muted consent-status"><span className="spin" aria-hidden="true" /> Reading your notes…</p> : <>
-              <p className="small muted">These are suggestions. {app} gets exactly what you leave selected, nothing else.</p>
-              {p.attributes.map((a) => (
-                <label className="field" key={a.key}>
-                  <span>{a.label}</span>
-                  <select value={facts[p.id]?.[a.key] ?? ""} onChange={(e) => setFacts((f) => { const next = { ...(f ?? {}), [p.id]: { ...(f?.[p.id] ?? {}) } }; if (e.target.value) next[p.id][a.key] = e.target.value; else delete next[p.id][a.key]; return next; })}>
-                    <option value="">Don't share</option>
-                    {a.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                  </select>
-                </label>
-              ))}
-            </>}
-          </section>
-        ))}
-
-        <section className="consent-sec">
-          <h2 id="cx-days">For how long?</h2>
-          <div className="consent-days" role="group" aria-labelledby="cx-days">
-            {[[1, "1 day"], [7, "7 days"], [30, "30 days"], [90, "90 days"]].map(([d, t]) => (
-              <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d as number)}>{t}</button>
+          {name === "source" && <>
+            <div className="consent-top">
+              <h1>Where should the answer come from?</h1>
+              <p className="muted">{app} never receives what you pick here.</p>
+            </div>
+            {state.needed.map((n) => (
+              <section className="consent-sec" key={n.kind}>
+                <h2><Icon name={SOURCE_ICON[n.kind]} />{SOURCE_TITLE[n.kind]}</h2>
+                <p className="small muted">{SOURCE_HINT[n.kind]}</p>
+                <ul className="consent-list">
+                  {n.connected.map((c) => (
+                    <li className="consent-src" key={c.id}><Icon name="check" className="person" /><span>{c.label}</span><button className="btn quiet" onClick={() => run("remove", async () => { await api(`/sources/${c.id}`, { method: "DELETE" }); await refresh(); })}>Remove</button></li>
+                  ))}
+                  {(n.connected.length === 0 || more) && n.kind === "calendar" && <>
+                    {state.google_calendar && <li><a className="consent-opt" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}><Icon name="calendar" /><span>Connect Google Calendar (busy times only)</span><Icon name="arrow" className="s" /></a></li>}
+                    <li><label className="consent-opt"><Icon name="file" /><span>Upload a calendar file (.ics)</span><Icon name="arrow" className="s" /><input type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label></li>
+                    <li><div className="consent-feed"><Icon name="lock" /><input type="url" aria-label="Private calendar address" placeholder="Paste a private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div></li>
+                    {!n.connected.some((x) => x.kind === "calendar_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}><Icon name="database" /><span>Use a sample calendar</span><Icon name="arrow" className="s" /></button></li>}
+                  </>}
+                  {(n.connected.length === 0 || more) && n.kind === "documents" && <>
+                    <li><label className="consent-opt"><Icon name="file" /><span>Upload notes or an export (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
+                    {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample notes</span><Icon name="arrow" className="s" /></button></li>}
+                  </>}
+                  {(n.connected.length === 0 || more) && n.kind === "transactions" && <>
+                    <li><label className="consent-opt"><Icon name="file" /><span>Upload a bank export (.csv)</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
+                    {!n.connected.some((x) => x.kind === "transactions_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "transactions_sample" })}><Icon name="database" /><span>Use a sample bank history</span><Icon name="arrow" className="s" /></button></li>}
+                  </>}
+                </ul>
+                {n.connected.length > 0 && !more && <div><button type="button" className="btn quiet small" onClick={() => setMore(true)}>Use a different or extra source</button></div>}
+              </section>
             ))}
-          </div>
-          <p className="small muted">You can stop it sooner, at any time.</p>
-        </section>
+          </>}
 
-        <div className="consent-bar consent-end">
+          {name === "review" && <>
+            {hasProfiles && docsConnected > 0 && state.scope.profiles.map((p) => (
+              <section className="consent-sec" key={p.id}>
+                <h2>{p.title}: review before sharing</h2>
+                {!facts ? <p className="small muted consent-status"><span className="spin" aria-hidden="true" /> Reading your notes…</p> : <>
+                  <p className="small muted">These are suggestions. {app} gets exactly what you leave selected, nothing else.</p>
+                  {p.attributes.map((a) => (
+                    <label className="field" key={a.key}>
+                      <span>{a.label}</span>
+                      <select value={facts[p.id]?.[a.key] ?? ""} onChange={(e) => setFacts((f) => { const next = { ...(f ?? {}), [p.id]: { ...(f?.[p.id] ?? {}) } }; if (e.target.value) next[p.id][a.key] = e.target.value; else delete next[p.id][a.key]; return next; })}>
+                        <option value="">Don't share</option>
+                        {a.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </>}
+              </section>
+            ))}
+          </>}
+
+          {name === "allow" && <>
+            <div className="consent-top">
+              <h1>Allow {app}?</h1>
+              <p className="muted">You can stop it sooner, at any time.</p>
+            </div>
+            <section className="consent-card" aria-label="Summary">
+              <ul className="consent-deal">
+                {state.operations.map((op) => <li className="gets" key={op.operation}><Icon name="check" className="ok" /><span><span className="consent-k">{app} gets</span>{op.gets}</span></li>)}
+                <li className="never"><Icon name="lock" /><span><span className="consent-k">Answered from</span>{sources.join(", ") || "Nothing picked yet"}</span></li>
+              </ul>
+            </section>
+            <section className="consent-sec">
+              <h2 id="cx-days">For how long?</h2>
+              <div className="consent-days" role="group" aria-labelledby="cx-days">
+                {[[1, "1 day"], [7, "7 days"], [30, "30 days"], [90, "90 days"]].map(([d, t]) => (
+                  <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d as number)}>{t}</button>
+                ))}
+              </div>
+            </section>
+          </>}
+        </div>
+
+        <div className="consent-bar">
           <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && <p className="small muted consent-status"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
-          {!allConnected && <p className="small muted">Choose where the answer comes from to continue.</p>}
-          <div className="consent-actions">
-            <button className="btn primary block" disabled={!allConnected || !!busy || (hasProfiles && !facts)} aria-busy={busy === "allow"} onClick={allow}>Allow</button>
-            <button className="btn block" disabled={busy === "allow"} onClick={decline}>Not now</button>
+          {name === "source" && !allConnected && <p className="small muted">Pick a source to continue.</p>}
+          <div className={at === 0 ? "consent-actions one" : "consent-actions"}>
+            {at > 0 && <button type="button" className="btn block" disabled={busy === "allow"} onClick={() => { setError(null); setStep(at - 1); }}>Back</button>}
+            {name === "allow"
+              ? <button type="button" className="btn primary block" disabled={!allConnected || !!busy || (hasProfiles && !facts)} aria-busy={busy === "allow"} onClick={allow}>Allow</button>
+              : <button type="button" className="btn primary block" disabled={!canNext || !!busy} onClick={() => { setError(null); setMore(false); setStep(at + 1); }}>Continue</button>}
           </div>
         </div>
         <Foot />

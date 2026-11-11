@@ -11,29 +11,42 @@
   }
 
   /**
-   * Relay.open({ linkToken, fallback? }) -> Promise<{ status: "granted", grant_id } | { status: "declined" } | { status: "closed" }>
+   * Relay.open({ linkToken, fallback? }) where linkToken is a string or a promise of one -> Promise<{ status: "granted", grant_id } | { status: "declined" } | { status: "closed" }>
    * The page only ever receives an opaque grant id. Create link tokens on your server, never in the browser.
    */
   function open(opts) {
     return new Promise(function (resolve, reject) {
-      if (!opts || typeof opts.linkToken !== "string") return reject(new Error("linkToken is required"));
+      var given = opts && opts.linkToken;
+      if (typeof given !== "string" && !(given && typeof given.then === "function")) return reject(new Error("linkToken is required"));
       var origin = opts.baseUrl ? new URL(opts.baseUrl).origin : base;
-      var w = 460, h = 780;
-      var left = Math.max(0, (window.screen.width - w) / 2), top = Math.max(0, (window.screen.height - h) / 2);
-      var popup = window.open(origin + "/connect/" + encodeURIComponent(opts.linkToken), "relay-connect", "popup=yes,width=" + w + ",height=" + h + ",left=" + left + ",top=" + top);
+      var w = 480, h = 720;
+      var left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2)), top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
+      var features = "popup=yes,width=" + w + ",height=" + h + ",left=" + left + ",top=" + top + ",menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=no";
+      var target = function (token) { return origin + "/connect/" + encodeURIComponent(token); };
+      // Open the window in the same tick as the click. Browsers only allow a pop-up window straight from a user action,
+      // so when the link token is still being fetched (a promise), the window opens empty first and is pointed at Relay after.
+      var popup = window.open(typeof given === "string" ? target(given) : "about:blank", "relay-connect", features);
+      var tokenReady = typeof given === "string" ? Promise.resolve(given) : Promise.resolve(given);
       if (!popup) {
         // Pop-ups are blocked (common in in-app browsers). With fallback "redirect" the consent screen opens as a full page
         // and Relay sends the person back to the link token's return_url; read the outcome there with Relay.completed().
-        if (opts.fallback === "redirect") { window.location.assign(origin + "/connect/" + encodeURIComponent(opts.linkToken)); return; }
+        if (opts.fallback === "redirect") { tokenReady.then(function (t) { window.location.assign(target(t)); }, reject); return; }
         return reject(new Error("popup_blocked"));
       }
+      if (typeof given !== "string") {
+        try { popup.document.title = "Relay"; popup.document.body.style.cssText = "margin:0;display:grid;place-items:center;height:100vh;font:16px system-ui,sans-serif;color:#555"; popup.document.body.textContent = "Opening Relay\u2026"; } catch (e) { /* not writable: ignore */ }
+        tokenReady.then(function (t) {
+          if (typeof t !== "string") throw new Error("linkToken is required");
+          popup.location.replace(target(t));
+        }).catch(function (e) { try { popup.close(); } catch (x) { /* already closed */ } finish(null, e instanceof Error ? e : new Error("link_failed")); });
+      }
       var done = false;
-      function finish(result) {
+      function finish(result, error) {
         if (done) return;
         done = true;
         window.removeEventListener("message", onMessage);
         clearInterval(timer);
-        resolve(result);
+        if (error) reject(error); else resolve(result);
       }
       function onMessage(event) {
         if (!accept(event, origin, popup)) return;
