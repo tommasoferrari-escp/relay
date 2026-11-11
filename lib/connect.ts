@@ -1,6 +1,7 @@
 import { type Connection, NO_DEVICE, approveLink, deleteConnection, getApp, getLinkToken, getSubject, listConnections, listSubjectGrants, ownerOfSubject, revokeGrant, subjectFromReceipt } from "./apps";
 import { appendEvent, listEvents, subjectChain, verifyChain } from "./audit";
 import { CONTRACTS, type SourceKind } from "./contracts";
+import { getBranding } from "./branding";
 import { q } from "./db";
 import { appUrl, googleConfig } from "./env";
 import { bad, denied, notFound } from "./errors";
@@ -20,11 +21,12 @@ const mine = (cons: Connection[], device: string | null) => (device ? cons.filte
 export async function connectState(token: string, device: string | null) {
   const lt = await getLinkToken(token);
   const app = (await getApp(lt.app_id))!;
+  const branding = await getBranding(app.id);
   // Only sources connected from this same browser are shown and usable. Whoever opens the link from elsewhere starts with none.
   const cons = mine(await listConnections(ownerOfSubject(lt.subject_id)), device);
   const needed = [...new Set(lt.operations.map((op) => CONTRACTS[op].source))].filter((s): s is Exclude<SourceKind, "company"> => s !== "company");
   return {
-    app: { name: app.name },
+    app: { name: app.name, logo: branding.logo ?? null, hide_relay: !!branding.hide_relay },
     origin: lt.origin,
     return_url: lt.params.return_url ?? null,
     expires_at: new Date(lt.expires_at).toISOString(),
@@ -114,10 +116,11 @@ async function subjectOr404(receiptToken: string) {
 export async function receiptState(receiptToken: string) {
   const subject = await subjectOr404(receiptToken);
   const app = (await getApp(subject.app_id))!;
+  const branding = await getBranding(app.id);
   const now = Date.now();
   const [grants, cons, events, chain] = await Promise.all([listSubjectGrants(subject.id), listConnections(ownerOfSubject(subject.id)), listEvents(subjectChain(subject.id), 200), verifyChain(subjectChain(subject.id))]);
   return {
-    app: { name: app.name },
+    app: { name: app.name, logo: branding.logo ?? null, hide_relay: !!branding.hide_relay },
     grants: grants.map((g) => ({ id: g.id, status: g.revoked_at ? "revoked" : g.expires_at <= now ? "expired" : "active", operations: g.operations.map((op) => CONTRACTS[op]?.title ?? op), created_at: g.created_at, expires_at: g.expires_at })),
     sources: cons.map(publicCon),
     events: events.map((e) => ({ id: e.id, seq: e.seq, ts: e.ts, type: e.type, operation: e.operation, title: e.operation ? CONTRACTS[e.operation]?.title ?? e.operation : null, detail: e.detail, hash: e.hash })),

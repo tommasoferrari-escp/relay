@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { addConnection, createAccount, createApp, createLinkToken, createPolicyGrant, deleteConnection, getGrant, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setConfig, setOrigins } from "@/lib/apps";
 import { verifyChain } from "@/lib/audit";
+import { logoFromSite, setBranding } from "@/lib/branding";
 import { runOperation } from "@/lib/engine";
 import { appUrl } from "@/lib/env";
 import { RelayError, bad } from "@/lib/errors";
@@ -130,5 +131,20 @@ export async function verifyLogAction(_p: ActionState, fd: FormData): Promise<Ac
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
     return { ok: true, data: await verifyChain(`a:${app.id}`) };
+  });
+}
+
+/** Branding of the approval window: upload a logo, fetch it from the company's website, or remove it; show or hide "Secured by Relay". */
+export async function saveBrandingAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const intent = s(fd, "intent");
+    const hide = fd.get("hide_relay") === "on";
+    let branding;
+    if (intent === "remove") branding = await setBranding(app.id, { logo: null, hide_relay: hide });
+    else if (intent === "fetch") { const got = await logoFromSite(s(fd, "website")); branding = await setBranding(app.id, { logo: got.logo, source: got.source, hide_relay: hide }); }
+    else { const logo = String(fd.get("logo") ?? ""); branding = await setBranding(app.id, { ...(logo ? { logo, source: "upload" } : {}), hide_relay: hide }); }
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true, data: { logo: branding.logo ?? null, hide_relay: !!branding.hide_relay, source: branding.source ?? null } };
   });
 }

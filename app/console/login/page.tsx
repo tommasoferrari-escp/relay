@@ -9,7 +9,7 @@ export default async function LoginPage() {
     <div className="console-narrow stack l">
       <header className="stack s">
         <h1>Sign in</h1>
-        <p className="muted">The console is where you create apps, register operations, connect company data and watch every call.</p>
+        <p className="muted">The console is where you set up Relay for your business: say which questions your app may ask, connect company data and watch every call.</p>
       </header>
       <div className="panel">
         <ActionForm action={loginAction} submit="Sign in">

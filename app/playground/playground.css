@@ -1,0 +1,87 @@
+/* Playground: one workbench on a tray. Pick a question, set the inputs, run it, ask again. Tokens only: see DESIGN.md. */
+
+.pg-hero { display: grid; gap: var(--space-md); justify-items: center; text-align: center; padding: var(--space-lg) 0 var(--space-xl); }
+.pg-hero h1 { font-size: clamp(2.25rem, 3.4vw + 1rem, 3.75rem); max-width: 18ch; line-height: 1.02; }
+.pg-hero .lede { max-width: 46ch; color: var(--color-muted); }
+
+/* One tone per question type, as on the demo index. It tints the icon, the chosen row and the answer. */
+.pg, .pg-q { --tone-bg: var(--color-accent-soft); --tone-fg: var(--color-accent-text); }
+.pg.tone-violet, .pg-q.tone-violet { --tone-bg: var(--color-violet-soft); --tone-fg: var(--color-violet); }
+.pg.tone-blue, .pg-q.tone-blue { --tone-bg: var(--color-cool-soft); --tone-fg: var(--color-cool); }
+.pg.tone-green, .pg-q.tone-green { --tone-bg: var(--color-ok-soft); --tone-fg: var(--color-ok); }
+.pg.tone-rose, .pg-q.tone-rose { --tone-bg: var(--color-rose-soft); --tone-fg: var(--color-rose); }
+.pg.tone-amber, .pg-q.tone-amber { --tone-bg: var(--color-accent-soft); --tone-fg: var(--color-accent-text); }
+
+.pg { display: grid; gap: var(--space-sm); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 48rem) { .pg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pg-pick, .pg-time, .pg-code { grid-column: 1 / -1; } }
+@media (min-width: 66rem) {
+  .pg { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+  .pg > .pg-pane { grid-column: span 8; } .pg > .pg-pick { grid-column: span 7; } .pg > .pg-out { grid-column: span 9; }
+  .pg > .pg-time, .pg > .pg-code { grid-column: span 12; }
+}
+
+.pg-pane { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-lg); display: grid; gap: var(--space-md); align-content: start; min-width: 0; }
+@media (max-width: 40rem) { .pg-pane { padding: var(--space-md); } }
+.pg-h { font-size: 1.0625rem; letter-spacing: -0.02em; line-height: 1.25; max-width: none; }
+.pg-pane .d-two { font-size: clamp(1.25rem, 0.8vw + 1rem, 1.5625rem); max-width: 32ch; }
+
+/* Left: the five question types. */
+.pg-list { display: grid; gap: var(--space-2xs); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) and (max-width: 65.99rem) { .pg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pg-q { appearance: none; font: inherit; text-align: left; width: 100%; min-height: 44px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3xs) var(--space-sm); align-content: start; padding: var(--space-sm); border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--color-ink-2); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.pg-q:hover { background: var(--color-paper-3); }
+.pg-q[aria-pressed="true"] { background: var(--tone-bg); }
+.pg-ico { grid-row: span 3; width: 2.25rem; height: 2.25rem; border-radius: 10px; display: grid; place-items: center; background: var(--tone-bg); color: var(--tone-fg); transition: background-color var(--dur-short) var(--ease-out); }
+.pg-q[aria-pressed="true"] .pg-ico { background: var(--color-paper); }
+.pg-q-t { font-weight: 500; color: var(--color-ink); letter-spacing: -0.015em; }
+.pg-q-d { font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); }
+.pg-q[aria-pressed="true"] .pg-q-d { color: var(--color-ink-2); }
+.pg-q-who { display: inline-flex; align-items: center; gap: var(--space-2xs); margin-top: var(--space-2xs); font-size: var(--text-xs); font-weight: 500; color: var(--tone-fg); }
+
+/* Middle: the inputs and the request. */
+.pg-fields { display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); align-items: end; }
+.pg-options { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.pg-options li { margin: 0; font-size: var(--text-sm); padding: var(--space-3xs) var(--space-xs); border: 1px solid var(--color-rule); border-radius: 8px; color: var(--color-ink-2); }
+.pg-orders { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.pg .btn[aria-pressed="true"] { background: var(--tone-bg); border-color: transparent; color: var(--tone-fg); }
+.pg-json { font-size: var(--text-xs); line-height: 1.55; border-radius: 12px; padding: var(--space-sm) var(--space-md); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; }
+
+/* Right: run, then the answer. */
+.pg-run { width: 100%; white-space: normal; text-align: center; }
+.pg-status { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-xs); }
+.pg-status .grow { flex: 1 1 12rem; }
+.pg-status .chip { margin-top: 0.15em; }
+.pg-result { display: grid; gap: var(--space-md); }
+.pg-empty { font-size: var(--text-sm); color: var(--color-muted); text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--color-rule-2); border-radius: 12px; max-width: none; }
+.pg-answer { display: grid; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); border-radius: 14px; background: var(--tone-bg); color: var(--color-ink-2); animation: pgIn var(--dur-long) var(--ease-out) both; }
+.pg-answer > .label { font-size: var(--text-xs); color: var(--tone-fg); }
+.pg-big { display: block; font-size: clamp(1.5rem, 1vw + 1.2rem, 2rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.15; color: var(--color-ink); }
+.pg-big.yes { color: var(--color-ok); } .pg-big.no, .pg-refusal .pg-big { color: var(--color-bad); }
+.pg-lines { margin: 0; padding: 0 0 0 1.3em; display: grid; gap: var(--space-3xs); color: var(--color-ink); }
+ul.pg-lines { list-style: none; padding: 0; }
+.pg-lines li { margin: 0; }
+.pg-kv { grid-template-columns: minmax(6rem, 8rem) minmax(0, 1fr); font-size: var(--text-sm); gap: var(--space-2xs) var(--space-md); }
+.pg-kv dd { color: var(--color-ink); }
+.pg-refusal { padding: var(--space-md); border-radius: 14px; animation: pgIn var(--dur-long) var(--ease-out) both; }
+@keyframes pgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pg-facts { margin: 0; display: grid; border-top: 1px solid var(--color-rule); }
+.pg-facts > div { display: grid; gap: var(--space-2xs) var(--space-md); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); }
+@media (min-width: 30rem) { .pg-facts > div { grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); align-items: baseline; } }
+.pg-facts dt { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
+.pg-facts dd { margin: 0; display: grid; gap: var(--space-2xs); justify-items: start; min-width: 0; }
+.pg-meter { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--color-rule); overflow: hidden; }
+.pg-meter > span { display: block; height: 100%; background: var(--color-cool); transform-origin: left; transition: transform var(--dur-long) var(--ease-out); }
+
+/* Below: the calls over time, and the same call as code. */
+.pg-calls { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-rule); }
+.pg-calls > li { margin: 0; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-sm); align-items: center; padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); font-size: var(--text-sm); animation: pgIn var(--dur-long) var(--ease-out) both; }
+.pg-calls-n { color: var(--color-cool); }
+.pg-calls-q { color: var(--color-ink); min-width: 0; overflow-wrap: anywhere; }
+.pg-calls-l { grid-column: 2 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-sm); align-items: center; }
+.pg-code-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); }
+.pg-seg { display: inline-flex; flex-wrap: wrap; gap: var(--space-3xs); padding: 3px; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper-3); }
+.pg-seg > button { appearance: none; border: 0; margin: 0; font: inherit; font-size: var(--text-sm); font-weight: 500; min-height: 34px; padding: 0 var(--space-sm); border-radius: 7px; background: transparent; color: var(--color-muted); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.pg-seg > button:hover { color: var(--color-ink); }
+.pg-seg > button[aria-pressed="true"] { background: var(--color-paper); color: var(--color-ink); }
+.pg-code .pg-json { max-height: 26rem; }
+@media (prefers-reduced-motion: reduce) { .pg-answer, .pg-refusal, .pg-calls > li { animation: none; } }

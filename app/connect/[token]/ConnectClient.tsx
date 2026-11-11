@@ -4,7 +4,7 @@ import { Icon, Mark, type IconName } from "../../components/Icon";
 
 type Con = { id: string; kind: string; label: string };
 type State = {
-  app: { name: string };
+  app: { name: string; logo?: string | null; hide_relay?: boolean };
   origin: string;
   return_url: string | null;
   operations: { operation: string; title: string; gets: string; never_sees: string; source: string }[];
@@ -28,8 +28,11 @@ const SOURCE_HINT = {
 } as const;
 const SOURCE_ICON: Record<keyof typeof SOURCE_TITLE, IconName> = { calendar: "calendar", documents: "file", transactions: "bank" };
 
-const Brand = () => <div className="apv-brand"><Mark /><span>Relay</span></div>;
-const Foot = () => <p className="apv-foot"><span>Secured by Relay</span><span>open source</span><span>revoke anytime</span></p>;
+/** The header shows the company's own logo when it has set one, and Relay's mark otherwise. */
+const Brand = ({ app }: { app: State["app"] }) => app.logo
+  ? <div className="apv-brand"><img src={app.logo} alt="" /><span>{app.name}</span></div>
+  : <div className="apv-brand"><Mark /><span>Relay</span></div>;
+const Foot = ({ app }: { app: State["app"] }) => <p className="apv-foot">{app.hide_relay ? null : <span>Secured by Relay</span>}<span>revoke anytime</span></p>;
 
 export function ConnectClient({ token, initial, contracts }: { token: string; initial: State; contracts?: Record<string, ContractFacts> }) {
   const [state, setState] = useState(initial);
@@ -111,7 +114,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
     return (
       <main className="paper apv">
         <div className="apv-col">
-          <Brand />
+          <Brand app={state.app} />
           <div className="apv-top">
             <h1>Nothing was shared</h1>
             <p className="muted">{opened ? "You can close this window." : "You declined the request."}</p>
@@ -125,7 +128,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
     return (
       <main className="paper apv">
         <div className="apv-col" role="status">
-          <Brand />
+          <Brand app={state.app} />
           <div className="apv-top">
             <span className="apv-done"><Icon name="check" /></span>
             <h1>Approved</h1>
@@ -138,7 +141,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
             <div><button className="btn" onClick={() => navigator.clipboard?.writeText(done.receipt_url)}><Icon name="copy" className="s" />Copy link</button></div>
           </section>
           <div className="apv-bar apv-end">{opened ? <button className="btn primary block" onClick={closeSelf}>Back to {app}</button> : backTo("granted", done.grant_id) ? <a className="btn primary block" href={backTo("granted", done.grant_id)!}>Back to {app}</a> : <p className="small muted">You can close this page.</p>}</div>
-          <Foot />
+          <Foot app={state.app} />
         </div>
       </main>
     );
@@ -154,7 +157,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
     <main className="paper apv">
       <div className="apv-col">
         <div className="apv-head">
-          <Brand />
+          <Brand app={state.app} />
           <ol className="apv-dots" aria-label={`Step ${at + 1} of ${steps.length}`}>{steps.map((k, i) => <li key={k} className={i === at ? "on" : i < at ? "done" : undefined} />)}</ol>
           <button type="button" className="btn quiet small" disabled={busy === "allow"} onClick={decline}>Not now</button>
         </div>
@@ -275,7 +278,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
               : <button type="button" className="btn primary block" disabled={!canNext || !!busy} onClick={() => { setError(null); setMore(false); setStep(at + 1); }}>Continue</button>}
           </div>
         </div>
-        <Foot />
+        <Foot app={state.app} />
       </div>
     </main>
   );

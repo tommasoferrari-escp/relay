@@ -1,3 +1,4 @@
+import { getBranding, monogram, setBranding } from "./branding";
 import { type App, type Grant, createPolicyGrant, getApp, listGrants } from "./apps";
 import { type AppConfig, defHash, validateConfig } from "./config";
 import { hashPassword, hmac, sha256 } from "./crypto";
@@ -118,6 +119,12 @@ async function seed(): Promise<void> {
     } else if (defHash(existing.config) !== defHash(config) || defHash(existing.origins) !== defHash(origins) || existing.key_hash !== sha256(key)) {
       await q("update apps set config = $1::text::jsonb, origins = $2::text::jsonb, key_hash = $3, key_prefix = $4 where id = $5", [JSON.stringify(config), JSON.stringify(origins), sha256(key), key.slice(0, 10), id]);
     }
+  }
+  // The made-up apps show their own letter mark in the approval window, the way a paying customer's logo would appear.
+  const MARKS: Record<string, [string, string]> = { [DEMO.booking]: ["#f3b63f", "#2b1d00"], [DEMO.trips]: ["#7a5cc7", "#ffffff"], [DEMO.coach]: ["#2f8f5b", "#ffffff"], [DEMO.assistant]: ["#c9566b", "#ffffff"], [DEMO.support]: ["#2f6fc4", "#ffffff"] };
+  for (const [id, name] of APPS) {
+    const cur = await getBranding(id);
+    if (!cur.logo && MARKS[id]) await setBranding(id, { logo: monogram(name, MARKS[id][0], MARKS[id][1]), source: "demo" });
   }
   for (const [order_id, name, email, address, items, total, status, daysAgo, finalSale, notes] of ORDERS) {
     await q(`insert into demo_orders (order_id, customer_name, email, address, items, total, status, delivered_at, final_sale, notes) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)

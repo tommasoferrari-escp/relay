@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mark } from "./Icon";
 
-const LINKS: [string, string][] = [["/#how", "How it works"], ["/demo", "Demos"], ["/#business", "For businesses"], ["/trust", "Trust"], ["/docs", "Developers"]];
+const LINKS: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Use cases"], ["/demo", "Demos"], ["/playground", "Playground"], ["/trust", "Trust"], ["/docs", "Developers"]];
 
 /** The top bar every page shares. `end` replaces the one action on the right (the console puts sign-out there). */
 export function TopBar({ active, links = LINKS, label = "Main", end }: { active?: string; links?: [string, string][]; label?: string; end?: React.ReactNode }) {
@@ -20,7 +20,7 @@ export function TopBar({ active, links = LINKS, label = "Main", end }: { active?
   );
 }
 
-const FOOTER: [string, string][] = [["/#how", "How it works"], ["/demo", "Demos"], ["/trust", "Trust"], ["/contracts", "Contracts"], ["/docs", "Developers"], ["/console", "Console"]];
+const FOOTER: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Use cases"], ["/demo", "Demos"], ["/playground", "Playground"], ["/trust", "Trust"], ["/contracts", "Contracts"], ["/docs", "Developers"], ["/console", "Console"]];
 
 export function Footer() {
   return (

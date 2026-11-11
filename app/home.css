@@ -159,3 +159,58 @@
 .d-plans { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-rule); }
 .d-plans li { margin: 0; display: grid; gap: 4px var(--gap-columns); padding: 16px 0; border-bottom: 1px solid var(--color-rule); }
 @media (min-width: 46rem) { .d-plans li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 2.6fr) minmax(0, 1.4fr); align-items: baseline; } }
+
+/* One approval, many answers: a connection across twelve weeks. */
+.last { display: grid; gap: var(--space-lg); }
+.last-top { display: grid; gap: 1px; background: var(--color-rule); border: 1px solid var(--color-rule); border-radius: 16px; overflow: hidden; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 52rem) { .last-top { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.last-stat { background: var(--color-paper); padding: var(--space-md) var(--space-lg); display: grid; gap: 4px; align-content: start; }
+.last-stat b { font-family: var(--font-outlier); font-weight: 400; font-size: 2rem; letter-spacing: -0.03em; line-height: 1.1; color: var(--color-ink); font-variant-numeric: tabular-nums slashed-zero; }
+.last-stat b.ok { color: var(--color-ok); }
+.last-tick { display: inline-block; animation: tick 380ms var(--ease-out); }
+.last-meter { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-top: 12px; }
+.last-meter i { height: 12px; border-radius: 4px; background: var(--color-rule); transition: background-color var(--dur-short) var(--ease-out); }
+.last-meter i.on { background: var(--color-accent); }
+.last-weeks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; position: relative; }
+.last-weeks li { margin: 0; }
+.last-weeks button { appearance: none; width: 100%; border: 0; background: transparent; font: inherit; padding: 0; display: grid; gap: 6px; justify-items: center; cursor: pointer; color: var(--color-muted); }
+.last-weeks button > span { width: 100%; aspect-ratio: 1; max-width: 3rem; border-radius: 12px; display: grid; place-items: center; background: var(--color-paper); border: 1px solid var(--color-rule); color: var(--color-rule-2); transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+.last-weeks button.done > span { background: var(--color-ok-soft); border-color: transparent; color: var(--color-ok); }
+.last-weeks button.on > span { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); transform: scale(1.12); }
+.last-weeks button.dead > span { background: var(--color-bad-soft); border-color: transparent; color: var(--color-bad); }
+.last-weeks small { font-size: var(--text-xs); }
+@media (max-width: 40rem) { .last-weeks { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.last-now { display: grid; gap: var(--space-sm); }
+.last-line { font-size: 1.1875rem; line-height: 1.4; color: var(--color-ink-2); min-height: 2.8em; }
+.last-line b { color: var(--color-ink); background: var(--color-accent-soft); padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+
+/* Use cases */
+.uc-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.uc-filters button { appearance: none; font: inherit; font-size: 0.9375rem; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--color-rule); border-radius: 999px; background: var(--color-paper); color: var(--color-muted); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.uc-filters button span { font-size: var(--text-xs); padding: 1px 7px; border-radius: 999px; background: var(--color-paper-3); color: var(--color-muted); }
+.uc-filters button:hover { color: var(--color-ink); border-color: var(--color-rule-2); }
+.uc-filters button[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+.uc-filters button[aria-pressed="true"] span { background: var(--color-ink-2); color: var(--color-paper); }
+.uc-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 46rem) { .uc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 70rem) { .uc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.uc { --tone-bg: var(--color-accent-soft); --tone-fg: var(--color-accent-text); margin: 0; display: grid; gap: 14px; align-content: start; padding: 22px; background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: 20px; animation: rise 420ms var(--ease-out) both; }
+.uc.tone-blue { --tone-bg: var(--color-cool-soft); --tone-fg: var(--color-cool); }
+.uc.tone-green { --tone-bg: var(--color-ok-soft); --tone-fg: var(--color-ok); }
+.uc.tone-violet { --tone-bg: var(--color-violet-soft); --tone-fg: var(--color-violet); }
+.uc.tone-rose { --tone-bg: var(--color-rose-soft); --tone-fg: var(--color-rose); }
+.uc-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.uc-head h3 { font-size: 1.1875rem; }
+.uc-ico { width: 2.5rem; height: 2.5rem; border-radius: 12px; display: grid; place-items: center; background: var(--tone-bg); color: var(--tone-fg); }
+.uc-q, .uc-a { display: grid; gap: 2px; }
+.uc-q { font-size: 1.0625rem; line-height: 1.35; color: var(--color-ink); }
+.uc-a { justify-self: start; padding: 8px 12px; border-radius: 10px; background: var(--tone-bg); color: var(--color-ink); font-weight: 500; }
+.uc-a .label { color: var(--tone-fg); font-size: var(--text-xs); } .uc-q .label { font-size: var(--text-xs); }
+.uc-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.uc-foot .chip { white-space: normal; padding-block: 2px; }
+.uc-go { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); text-decoration: none; }
+.uc-go:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .uc, .last-tick { animation: none; } }
+
+.uc-cad { background: var(--color-paper); border-color: var(--color-rule); color: var(--color-ink-2); }
+.uc-cad .icon { color: var(--tone-fg); }

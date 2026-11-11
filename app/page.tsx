@@ -8,6 +8,7 @@ import { Stream } from "./components/Stream";
 import { Reveal } from "./components/Reveal";
 import { LiveCount } from "./components/LiveCount";
 import { AgentTile, LimitTile, RotatingWord, Steps, StopTile } from "./components/home/widgets";
+import { Lasting } from "./components/home/Lasting";
 import "./home.css";
 import "./motion.css";
 
@@ -85,6 +86,11 @@ export default function Home() {
               <div className="d-mini"><Link href="/contracts" className="btn small">Read the contracts<Icon name="arrow" className="s" /></Link></div>
             </div>
           </div>
+        </section>
+
+        <section className="d-sec" data-reveal="">
+          <h2 className="d-two">Connect once. Answer for months. <span>One approval covers every later question, until the person stops it. <Link href="/use-cases">See fifteen uses.</Link></span></h2>
+          <div className="d-tray"><Lasting /></div>
         </section>
 
         <section className="d-sec" id="business" data-reveal="">

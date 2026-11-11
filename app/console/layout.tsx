@@ -17,7 +17,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         label="Console"
         links={[["/console", "Apps"], ["/docs", "Docs"], ["/contracts", "Contracts"]]}
         end={account
-          ? <form action={logoutAction}><button className="btn small">Sign out ({account.email})</button></form>
+          ? <form action={logoutAction}><button className="btn small c-signout">Sign out <span>({account.email})</span></button></form>
           : <Link href="/console/login" className="btn small">Sign in</Link>}
       />
       <main className="shell page console">{children}</main>

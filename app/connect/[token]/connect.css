@@ -95,3 +95,5 @@
 .apv-foot { padding-block: var(--space-xs) var(--space-sm); justify-content: center; margin-left: 0; }
 .apv-col > * { animation: none; }
 @media (max-height: 44rem) { .apv h1 { font-size: 1.5rem; } .apv-deal > li.gets, .apv-deal > li.never { font-size: 1.0625rem; } .apv-opt, .apv-src { min-height: 46px; } }
+
+.apv-brand img { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
