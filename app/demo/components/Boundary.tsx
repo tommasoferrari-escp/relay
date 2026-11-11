@@ -19,16 +19,16 @@ export function Boundary({ receiver, inside = "Relay", runs, contract, ask, chil
   return (
     <section className="section tight demo-record" aria-label="What crossed the boundary">
       <div className="section-head">
-        <h2>What crossed the boundary</h2>
+        <h2 className="d-two">What crossed. <span>And everything that stayed behind.</span></h2>
       </div>
       <div className="record">
         <div className="record-ask">
-          <span className="label">{upper(receiver)} asked <code>{contract.operation}</code></span>
+          <span className="label">{upper(receiver)} asked</span>
           <p>{ask ?? contract.title}</p>
         </div>
         <div className="record-sides">
           <div>
-            <h3 className="label">What {receiver} received</h3>
+            <h3 className="label">Exactly what {receiver} received</h3>
             {many ? (
               <div className="record-runs">
                 {runs.map(({ label, run }, i) => (
@@ -48,7 +48,7 @@ export function Boundary({ receiver, inside = "Relay", runs, contract, ask, chil
           <div className="stayed">
             <h3 className="label">What stayed inside {inside}</h3>
             {children}
-            <p className="small muted">The contract never releases:</p>
+            <p className="small muted">This question can never give out:</p>
             <ul className="marks small">
               {contract.never_released.map((item) => (
                 <li key={item}><Icon name="x" className="s bad" />{item}</li>
@@ -71,16 +71,16 @@ export function Boundary({ receiver, inside = "Relay", runs, contract, ask, chil
             </>
           )}
           <div>
-            <span className="label">Budget left</span>
+            <span className="label">Limit left this month</span>
             <span className="measured instrument">{last.budget.bits_left} of {contract.bits_per_30_days} bits, {last.budget.calls_left} of {contract.calls_per_30_days} answers</span>
             <span className="small muted">
-              This month&apos;s disclosure budget{Number.isNaN(resets.getTime()) ? "." : `. It resets on ${resets.toLocaleDateString(undefined, { day: "numeric", month: "long" })}.`}
+              How much more this app may learn{Number.isNaN(resets.getTime()) ? "." : `. It resets on ${resets.toLocaleDateString(undefined, { day: "numeric", month: "long" })}.`}
             </span>
           </div>
           <div>
-            <span className="label">Contract</span>
+            <span className="label">Rules</span>
             <span className="measured instrument">version {last.contract.version}, fingerprint {last.contract.hash}</span>
-            <span className="small muted"><Link href="/contracts">See the contract this result was checked against</Link> ({contract.title}).</span>
+            <span className="small muted"><Link href="/contracts">See the public rules this answer was checked against</Link> (<code>{contract.operation}</code>, {contract.title}).</span>
           </div>
         </div>
       </div>

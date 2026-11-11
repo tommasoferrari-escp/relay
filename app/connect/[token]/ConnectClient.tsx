@@ -20,7 +20,7 @@ type Facts = Record<string, Record<string, string>>;
 /** What Relay wrote about one operation: contract version, fingerprint and limits. Read on the server from the contracts. */
 export type ContractFacts = { version: string; hash: string; perCall: number; per30: number };
 
-const SOURCE_TITLE = { calendar: "Your calendar", documents: "Your notes and documents", transactions: "Your bank history" } as const;
+const SOURCE_TITLE = { calendar: "Pick your calendar", documents: "Pick your notes or documents", transactions: "Pick your bank history" } as const;
 const SOURCE_HINT = {
   calendar: "Relay reads busy and free times only. Titles, people and places are dropped the moment the file is read.",
   documents: "Used inside Relay to work out the answer. The app never receives them.",
@@ -120,12 +120,13 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
         <div className="consent-col" role="status">
           <Brand />
           <div className="consent-top">
+            <span className="consent-done"><Icon name="check" /></span>
             <h1>Approved</h1>
-            <p className="muted">{app} now gets only the results listed. You can stop this at any time.</p>
+            <p className="muted">{app} now gets only the answers listed. You can stop this at any time.</p>
           </div>
           <section className="consent-sec">
             <h2>Your receipts page</h2>
-            <p className="small">It shows every operation run on your data and what was released, and lets you revoke access. There is no account, so keep this link.</p>
+            <p className="small">It lists every answer {app} gets and lets you stop sharing. There is no account, so keep this link.</p>
             <a className="well measured instrument consent-link" href={done.receipt_url} target="_blank" rel="noreferrer">{done.receipt_url}</a>
             <div><button className="btn" onClick={() => navigator.clipboard?.writeText(done.receipt_url)}><Icon name="copy" className="s" />Copy link</button></div>
           </section>
@@ -141,26 +142,29 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
       <div className="consent-col">
         <Brand />
         <div className="consent-top">
-          <h1>{app} wants a result from your data</h1>
-          <p className="muted">Through Relay. No account needed.</p>
+          <h1>{app} wants an answer, not your data</h1>
+          <p className="muted">You decide. No account needed.</p>
         </div>
 
         {state.operations.map((op) => {
           const k = contracts?.[op.operation];
           return (
-            <section className="consent-sec" key={op.operation}>
-              <h2>{op.title}</h2>
-              <ul className="marks">
-                <li><Icon name="check" className="ok" /><span><span className="small muted">{app} will get: </span>{op.gets}</span></li>
-                <li><Icon name="x" className="bad" /><span><span className="small muted">{app} will never see: </span>{op.never_sees}</span></li>
+            <section className="consent-card" key={op.operation} aria-label={op.title}>
+              <ul className="consent-deal">
+                <li className="gets"><Icon name="check" className="ok" /><span><span className="consent-k">{app} gets</span>{op.gets}</span></li>
+                <li className="never"><Icon name="x" className="bad" /><span><span className="consent-k">It never sees</span>{op.never_sees}</span></li>
                 {op.operation === "rank_options" && state.scope.candidate_sets.map((s) => <li className="small muted" key={s.id}><Icon name="info" className="s" /><span>List to rank: {s.title} ({s.options.length} options)</span></li>)}
                 {op.operation === "aggregate" && <li className="small muted"><Icon name="info" className="s" /><span>Totals: {state.scope.aggregates.map((a) => a.title).join(", ")}</span></li>}
               </ul>
               {k && (
-                <p className="consent-facts measured instrument">
-                  <span>Contract v{k.version} {k.hash}</span>
-                  <span>{k.perCall} bits an answer, {k.per30.toLocaleString("en")} per 30 days</span>
-                </p>
+                <details className="consent-fine">
+                  <summary>The fine print</summary>
+                  <p className="small muted">This is the &ldquo;{op.title}&rdquo; question. Its rules are public and fixed, and there is a cap on how much {app} can learn from it.</p>
+                  <p className="consent-facts measured instrument">
+                    <span>Contract v{k.version} {k.hash}</span>
+                    <span>{k.perCall} bits an answer, {k.per30.toLocaleString("en")} per 30 days</span>
+                  </p>
+                </details>
               )}
             </section>
           );
@@ -211,14 +215,18 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
         ))}
 
         <section className="consent-sec">
-          <div className="consent-row"><label htmlFor="cx-days">Access for</label>
-            <select id="cx-days" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option></select>
+          <h2 id="cx-days">For how long?</h2>
+          <div className="consent-days" role="group" aria-labelledby="cx-days">
+            {[[1, "1 day"], [7, "7 days"], [30, "30 days"], [90, "90 days"]].map(([d, t]) => (
+              <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d as number)}>{t}</button>
+            ))}
           </div>
+          <p className="small muted">You can stop it sooner, at any time.</p>
         </section>
 
         <div className="consent-bar consent-end">
           <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && <p className="small muted consent-status"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
-          {!allConnected && <p className="small muted">Connect a source above to continue.</p>}
+          {!allConnected && <p className="small muted">Choose where the answer comes from to continue.</p>}
           <div className="consent-actions">
             <button className="btn primary block" disabled={!allConnected || !!busy || (hasProfiles && !facts)} aria-busy={busy === "allow"} onClick={allow}>Allow</button>
             <button className="btn block" disabled={busy === "allow"} onClick={decline}>Not now</button>

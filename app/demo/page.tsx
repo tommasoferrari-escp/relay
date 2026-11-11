@@ -17,27 +17,25 @@ const DEMOS: { href: string; name: string; kind: string; who: string; personal: 
 export default function Page() {
   return (
     <Site active="/demo">
-      <header className="page-head">
+      <header className="demo-hero">
         <h1>Five apps, five answers</h1>
         <p className="lede">
           Each demo is a small made-up app that talks to Relay the way a real customer would, through the public API and the browser SDK.
           You approve what is shared, then see side by side what the app received and what stayed inside.
         </p>
       </header>
-      <ul className="ruled demo-list">
+      <ul className="demo-grid">
         {DEMOS.map((d) => (
           <li key={d.href}>
-            <Link href={d.href} className="rowlink">
-              <div className="stack s">
-                <h3>{d.name}</h3>
-                <span className="small muted">{d.kind}</span>
-              </div>
-              <span className="muted">{d.text}</span>
-              <span className="stack s">
-                <span className="label">Comes back</span>
-                <span className="measured instrument">{d.back}</span>
+            <Link href={d.href} className="demo-tile">
+              <span className="row between">
+                <span className="label">{d.kind}</span>
+                <span className={d.personal ? "chip person" : "chip cool"}>{d.who}</span>
               </span>
-              <span><span className={d.personal ? "chip person" : "chip cool"}>{d.who}</span></span>
+              <h2>{d.name}</h2>
+              <p className="muted">{d.text}</p>
+              <span className="demo-back-chip"><span className="label">Comes back</span>{d.back}</span>
+              <span className="demo-go">Try it<Icon name="arrow" className="s" /></span>
             </Link>
           </li>
         ))}

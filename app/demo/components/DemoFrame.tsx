@@ -1,33 +1,31 @@
 import Link from "next/link";
 import Script from "next/script";
 import { Site } from "@/app/components/Site";
+import { Icon } from "@/app/components/Icon";
 import "../demo.css";
 
 export type Step = { title: string; text: string };
 
-/** Shared frame of a demo page: navigation, title, the three-step explainer, then the demo itself. */
+/** Shared frame of a demo page: a short centred intro, three steps in a row, then the made-up app on a tray. */
 export function DemoFrame({ kind, name, lede, steps, sdk = true, children }: { kind: string; name: string; lede: string; steps: [Step, Step, Step]; sdk?: boolean; children: React.ReactNode }) {
   return (
     <Site active="/demo">
       {sdk ? <Script src="/sdk/relay.js" strategy="afterInteractive" /> : null}
-      <header className="page-head demo-head">
-        <div className="stack">
-          <h1>{name}</h1>
-          <p className="lede">{lede}</p>
-          <div className="row small">
-            <span className="chip">{kind}</span>
-            <Link href="/demo">Back to all demos</Link>
-          </div>
-        </div>
-        <ol className="ruled demo-steps" aria-label="How this demo works">
-          {steps.map((s) => (
-            <li key={s.title}>
-              <h3>{s.title}</h3>
-              <p className="small muted">{s.text}</p>
-            </li>
-          ))}
-        </ol>
+      <header className="demo-hero">
+        <Link href="/demo" className="demo-back"><Icon name="arrow" className="s flip" />All demos</Link>
+        <span className="chip">{kind}</span>
+        <h1>{name}</h1>
+        <p className="lede">{lede}</p>
       </header>
+      <ol className="demo-steps" aria-label="How this demo works">
+        {steps.map((s, i) => (
+          <li key={s.title}>
+            <span className="demo-n">{i + 1}</span>
+            <h3>{s.title}</h3>
+            <p className="small muted">{s.text}</p>
+          </li>
+        ))}
+      </ol>
       <p className="small muted demo-caption">{name} is a made-up company. The calls to Relay on this page are real.</p>
       {children}
     </Site>
