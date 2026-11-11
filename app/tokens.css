@@ -14,6 +14,7 @@
   --color-rule: oklch(91% 0.004 85); --color-rule-2: oklch(80% 0.006 85);
   --color-accent: oklch(80% 0.15 80); --color-accent-ink: oklch(20% 0.04 75); --color-accent-soft: oklch(94% 0.05 85); --color-focus: oklch(46% 0.14 250); --color-accent-text: oklch(46% 0.12 65);
   --color-cool: oklch(46% 0.14 250); --color-cool-soft: oklch(94.5% 0.03 245);
+  --color-violet: oklch(45% 0.16 300); --color-violet-soft: oklch(94.5% 0.035 300);
   --color-ok: oklch(43% 0.12 150); --color-ok-soft: oklch(95% 0.035 150); --color-bad: oklch(48% 0.17 25); --color-bad-soft: oklch(95.5% 0.03 25);
   --font-display: "Host Grotesk", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
   --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
@@ -33,6 +34,7 @@
   --color-rule: oklch(31% 0.01 250); --color-rule-2: oklch(42% 0.012 250);
   --color-accent: oklch(82% 0.15 80); --color-accent-ink: oklch(18% 0.04 75); --color-accent-soft: oklch(29% 0.05 80); --color-focus: oklch(82% 0.15 80); --color-accent-text: oklch(82% 0.15 80);
   --color-cool: oklch(77% 0.12 245); --color-cool-soft: oklch(29% 0.05 245);
+  --color-violet: oklch(78% 0.12 300); --color-violet-soft: oklch(29% 0.06 300);
   --color-ok: oklch(76% 0.15 150); --color-ok-soft: oklch(24.5% 0.03 150); --color-bad: oklch(70% 0.17 25); --color-bad-soft: oklch(24.5% 0.035 25);
   background: var(--color-paper); color: var(--color-ink-2);
 }

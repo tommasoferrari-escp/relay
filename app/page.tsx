@@ -40,7 +40,7 @@ export default function Home() {
       <div className="d-shell">
         <section className="d-hero" aria-labelledby="top">
           <span className="d-new"><b>New</b>Works with AI agents</span>
-          <h1 id="top">Give AI the answer,<br />not your <RotatingWord words={[{ text: "calendar", icon: "calendar" }, { text: "bank account", icon: "bank" }, { text: "documents", icon: "file" }, { text: "customer data", icon: "database" }]} /></h1>
+          <h1 id="top">Share the answer,<br />not your <RotatingWord words={[{ text: "calendar", icon: "calendar", tone: "amber" }, { text: "bank account", icon: "bank", tone: "blue" }, { text: "documents", icon: "file", tone: "green" }, { text: "customer data", icon: "database", tone: "violet" }]} /></h1>
           <p className="d-sub">Apps and AI assistants ask Relay a question. Relay looks at the data privately and sends back only the answer.</p>
           <div className="row" style={{ justifyContent: "center" }}>
             <Link href="/demo" className="btn primary big">Try a live demo</Link>

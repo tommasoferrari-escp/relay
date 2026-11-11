@@ -3,18 +3,32 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, Mark, type IconName } from "../Icon";
 
-/** A word in the headline that changes on its own. All words share one cell so the line never jumps. */
-export function RotatingWord({ words }: { words: { text: string; icon: IconName }[] }) {
+export type RotWord = { text: string; icon: IconName; tone: "amber" | "blue" | "green" | "violet" };
+
+/**
+ * A word in the headline that changes on its own, with its own colour each time.
+ * Every word sits in the same cell so they cross-fade in place; the pill's width follows the word that is showing.
+ */
+export function RotatingWord({ words }: { words: RotWord[] }) {
   const [at, setAt] = useState(0);
+  const [widths, setWidths] = useState<number[] | null>(null);
+  const refs = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => {
+    const measure = () => setWidths(refs.current.map((el) => el?.offsetWidth ?? 0));
+    measure();
+    document.fonts?.ready.then(measure).catch(() => {});
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setAt((i) => (i + 1) % words.length), 2400);
+    const id = window.setInterval(() => setAt((i) => (i + 1) % words.length), 2600);
     return () => window.clearInterval(id);
   }, [words.length]);
   return (
-    <span className="d-rot">
+    <span className={`d-rot tone-${words[at].tone}`} style={widths?.[at] ? { width: `calc(${widths[at]}px + 0.5em)` } : undefined}>
       {words.map((w, i) => (
-        <span key={w.text} className={i === at ? "d-rot-word on" : "d-rot-word"} aria-hidden={i !== at}><Icon name={w.icon} />{w.text}</span>
+        <span key={w.text} ref={(el) => { refs.current[i] = el; }} className={i === at ? "d-rot-word on" : "d-rot-word"} aria-hidden={i !== at}><Icon name={w.icon} />{w.text}</span>
       ))}
     </span>
   );

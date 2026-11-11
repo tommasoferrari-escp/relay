@@ -58,11 +58,13 @@
 .d-new b { font-weight: 500; font-size: var(--text-xs); padding: 1px 8px; border-radius: 999px; background: var(--color-paper-3); color: var(--color-ink); }
 .d-hero h1 { font-size: clamp(2.5rem, 5.2vw + 0.6rem, 5.25rem); line-height: 1.02; max-width: none; }
 .d-sub { font-size: clamp(1.0625rem, 0.4vw + 1rem, 1.3125rem); color: var(--color-muted); max-width: 36ch; line-height: 1.45; }
-.d-rot { display: inline-grid; vertical-align: baseline; padding: 0.04em 0.24em 0.1em; margin-top: 0.08em; border-radius: 0.26em; background: var(--color-accent-soft); }
-.d-rot-word { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.18em; white-space: nowrap; opacity: 0; transform: translateY(0.35em); transition: opacity 260ms var(--ease-out), transform 420ms var(--ease-out); }
-.d-rot-word.on { transition-delay: 160ms; }
-.d-rot-word.on { opacity: 1; transform: none; }
-.d-rot-word .icon { width: 0.62em; height: 0.62em; stroke-width: 1.4; color: var(--color-accent-text); }
+.d-rot { --rot-bg: var(--color-accent-soft); --rot-fg: var(--color-accent-text); display: inline-grid; justify-items: start; vertical-align: baseline; box-sizing: border-box; padding: 0.02em 0.25em 0.08em; border-radius: 0.24em; background: var(--rot-bg); overflow: hidden; transition: width 520ms var(--ease-out), background-color 520ms var(--ease-out); }
+.d-rot.tone-blue { --rot-bg: var(--color-cool-soft); --rot-fg: var(--color-cool); }
+.d-rot.tone-green { --rot-bg: var(--color-ok-soft); --rot-fg: var(--color-ok); }
+.d-rot.tone-violet { --rot-bg: var(--color-violet-soft); --rot-fg: var(--color-violet); }
+.d-rot-word { grid-area: 1 / 1; display: inline-block; white-space: nowrap; opacity: 0; transform: translateY(0.3em); transition: opacity 240ms var(--ease-out), transform 420ms var(--ease-out); }
+.d-rot-word.on { opacity: 1; transform: none; transition-delay: 180ms; }
+.d-rot-word .icon { display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.16em; vertical-align: -0.02em; stroke-width: 1.5; color: var(--rot-fg); transition: color 520ms var(--ease-out); }
 
 .d-tray { background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: 22px; padding: clamp(14px, 2.4vw, 32px); }
 .d-tray.d-flush { padding: 0; overflow: hidden; }

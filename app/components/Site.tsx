@@ -27,7 +27,7 @@ export function Footer() {
     <footer className="footer">
       <div className="shell mast">
         <div className="stack s">
-          <span className="wordmark">Relay</span>
+          <span className="wordmark"><Mark />Relay</span>
           <span>Answers, not access. Open source under AGPL-3.0. User data is never sold and never used for training.</span>
         </div>
         <nav aria-label="Footer">
