@@ -39,11 +39,15 @@
 @keyframes pulseBooth { 0% { opacity: 0; transform: translateX(-12vw); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(12vw); } }
 .booth .scene-dots span { width: 0.7vw; height: 0.7vw; min-width: 8px; min-height: 8px; }
 
-.booth-stream { margin-inline: -3.2vw; height: 21vh; }
-.booth .stream-chip { font-size: clamp(0.8125rem, 1.05vw, 1.6rem); padding: 0.3vw 0.8vw; border-radius: 0.4vw; }
+.booth-stream { margin-inline: -3.2vw; height: 23vh; }
+.booth .stream-layer { padding: 4.6vh 3.2vw 2.6vh; gap: 2vw; }
+.booth .stream-badge { top: 1vh; }
+.booth .stream-label { font-size: clamp(0.75rem, 0.95vw, 1.5rem); }
+.booth .stream-chip { font-size: clamp(0.8125rem, 1vw, 1.55rem); padding: 0.25vw 0.7vw; border-radius: 0.4vw; }
+.booth .stream-chip.out { font-size: clamp(1rem, 1.45vw, 2.3rem); padding: 0.7vw 1vw; border-radius: 0.6vw; }
+.booth .stream-col { gap: 0.6vh; }
 .booth .stream-badge { font-size: clamp(0.875rem, 1.1vw, 1.7rem); padding: 0.5vw 0.9vw; }
-.booth .stream-badge svg { width: 1.2em; height: 1.2em; }
-.booth .stream-cap { font-size: clamp(0.75rem, 0.9vw, 1.4rem); left: 3.2vw; }
+.booth .stream-cap { font-size: clamp(0.75rem, 0.9vw, 1.4rem); left: 3.2vw; bottom: 0.8vh; }
 .booth .stream-cap.right { left: auto; right: 3.2vw; }
 
 .booth-hint { position: absolute; left: 50%; top: 1.6vh; transform: translateX(-50%); z-index: 2; appearance: none; font: inherit; font-size: var(--text-xs); color: var(--color-muted); background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: 999px; padding: 6px 12px; cursor: pointer; transition: opacity 600ms var(--ease-out); }
