@@ -457,6 +457,43 @@ a.shot { display: block; }
   .step.act.run::after { animation: draw 3800ms linear forwards; }
 }
 
+/* the talk's own slides */
+.allow { display: grid; grid-template-columns: 1fr 800px; gap: 72px; align-items: center; height: 900px; }
+.allow h1 { font-size: 280px; line-height: 1; letter-spacing: -0.065em; }
+.perm { position: relative; background: var(--paper); border: 1px solid var(--rule-2); border-radius: var(--r-tray); padding: 52px 52px 44px; }
+.perm-head { display: flex; gap: 24px; align-items: center; font-size: 42px; line-height: 1.12; letter-spacing: -0.03em; color: var(--ink-2); }
+.perm-ico { width: 88px; height: 88px; border-radius: 22px; background: var(--accent-soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center; font-size: 48px; flex: none; }
+.perm ul { margin-top: 36px; border-top: 1px solid var(--rule); }
+.perm li { display: flex; gap: 18px; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--rule); font-size: 40px; letter-spacing: -0.02em; color: var(--ink); }
+.perm li .icon { font-size: 36px; color: var(--muted); }
+.perm-btns { margin-top: 40px; display: flex; gap: 16px; justify-content: flex-end; }
+.perm-btns .btn { height: 88px; padding: 0 48px; font-size: 36px; }
+.tap { position: absolute; right: 62px; bottom: 34px; width: 52px; height: 52px; border-radius: 50%; background: oklch(80% 0.15 80 / 0.55); border: 3px solid var(--accent); opacity: 0; pointer-events: none; }
+@keyframes tapmove { 0%, 14% { opacity: 0; transform: translate(150px, 190px); } 22% { opacity: 1; transform: translate(150px, 190px); } 46% { opacity: 1; transform: none; } 50% { transform: scale(0.72); } 56%, 86% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
+@keyframes tappress { 0%, 47% { transform: none; } 51% { transform: scale(0.93); } 56%, 100% { transform: none; } }
+@keyframes taken { 0%, 56% { color: var(--ink); } 62%, 88% { color: var(--bad); } 96%, 100% { color: var(--ink); } }
+@keyframes takenico { 0%, 56% { color: var(--muted); } 62%, 88% { color: var(--bad); } 96%, 100% { color: var(--muted); } }
+.duo { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.duo .tray { padding: 44px 48px 52px; }
+.duo h3 { font-size: 56px; letter-spacing: -0.04em; display: flex; gap: 18px; align-items: center; }
+.duo .marks li { font-size: 40px; line-height: 1.2; margin-top: 24px; letter-spacing: -0.015em; color: var(--ink-2); }
+.duo .marks li .icon { font-size: 34px; }
+.also { margin-top: 40px; grid-template-columns: 420px 1fr 1fr; }
+.also .lead { font-size: 40px; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); font-weight: 500; }
+.also p { display: flex; gap: 16px; align-items: center; margin-top: 12px; font-size: 30px; }
+.also .chip { font-size: 30px; padding: 5px 16px; font-weight: 500; }
+.also s { color: var(--muted); text-decoration-thickness: 2px; }
+.close2 h1 { font-size: 150px; margin-top: 0; }
+.close2 .pilots { margin-top: 20px; }
+.sub2 .todo-tag { font-size: 28px; letter-spacing: 0; vertical-align: middle; margin-left: 8px; color: var(--accent-ink); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .slide.on .tap { animation: tapmove 5200ms var(--ease) 900ms infinite; }
+  .slide.on #allow-btn { animation: tappress 5200ms ease-in-out 900ms infinite; }
+  .slide.on .perm li { animation: taken 5200ms ease-in-out infinite; animation-delay: calc(900ms + var(--n) * 160ms); }
+  .slide.on .perm li .icon { animation: takenico 5200ms ease-in-out infinite; animation-delay: calc(900ms + var(--n) * 160ms); }
+  .slide.on .duo .marks .icon path { stroke-dasharray: 1; animation: stroke 560ms ease-out backwards; animation-delay: calc(var(--i, 0) * 75ms + 340ms); }
+}
+
 /* short stage cut: slides marked "cut" are kept in the file but not shown */
 .slide.cut { display: none !important; }
 .who { margin-top: 72px; }
@@ -529,47 +566,66 @@ Relay</span></div>
   <div class="foot"><span>Answers, not access.</span><span></span></div>
 </section>
 
+<!-- A: Allow? -->
+<section class="slide new" id="s-allow">
+  <div class="allow">
+    <h1>Allow?</h1>
+    <div class="perm" aria-hidden="true">
+      <div class="perm-head"><span class="perm-ico"><i data-i="calendar"></i></span><p><b>Luma Tutoring</b> wants access to your calendar</p></div>
+      <ul>
+        <li style="--n:0"><i data-i="check"></i>See all your events</li>
+        <li style="--n:1"><i data-i="check"></i>See who you meet</li>
+        <li style="--n:2"><i data-i="check"></i>See where you go</li>
+      </ul>
+      <div class="perm-btns"><span class="btn plain">Cancel</span><span class="btn" id="allow-btn">Allow</span></div>
+      <span class="tap"></span>
+    </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
+</span><span>A made-up example of a typical permission screen &nbsp; 1</span></div>
+</section>
+
 <!-- 2 -->
 <section class="slide">
-  <h2 class="one">Today, an app that needs one answer <span>gets everything.</span></h2>
+  <h2 class="one">They need one answer. <span>They ask for everything.</span></h2>
   <div class="askbar"><span class="chip person"><i data-i="person"></i>A tutoring site asks</span><span class="q">When is Lea free for a one-hour lesson?</span><span class="chip ok" style="margin-left: auto">Needs 1 answer</span><span class="chip bad">Gets <b id="leak-n">5</b> of 5 entries</span></div>
   <div class="tray scene leak">
     <div class="card">
       <div class="label lab"><i data-i="calendar"></i><span>Lea's calendar</span><span style="margin-left: auto">Example data</span></div>
       <ul class="rows from">
-          <li style="--n:0"><span class="t">Mon 10:00</span><span>Physio, Praxis Mitte</span></li>
-          <li style="--n:1"><span class="t">Tue 13:00</span><span>Lunch with Jonas</span></li>
+          <li style="--n:0"><span class="t">Mon 10:00</span><span>Dentist appointment</span></li>
+          <li style="--n:1"><span class="t">Tue 13:00</span><span>Call mum back, try 3</span></li>
           <li style="--n:2"><span class="t">Wed 09:30</span><span>Job interview</span></li>
-          <li style="--n:3"><span class="t">Thu 18:00</span><span>Parents' evening</span></li>
+          <li style="--n:3"><span class="t">Thu 18:00</span><span>Pretend to go to gym</span></li>
           <li style="--n:4"><span class="t">Fri 16:00</span><span>Bank, mortgage talk</span></li>
       </ul>
     </div>
     <div class="mid" aria-hidden="true">
-      <span class="lane" style="--n:0"><i class="dots"></i><span class="chip fly">Physio, Praxis Mitte</span></span>
-      <span class="lane" style="--n:1"><i class="dots"></i><span class="chip fly">Lunch with Jonas</span></span>
+      <span class="lane" style="--n:0"><i class="dots"></i><span class="chip fly">Dentist appointment</span></span>
+      <span class="lane" style="--n:1"><i class="dots"></i><span class="chip fly">Call mum back, try 3</span></span>
       <span class="lane" style="--n:2"><i class="dots"></i><span class="chip fly">Job interview</span></span>
-      <span class="lane" style="--n:3"><i class="dots"></i><span class="chip fly">Parents' evening</span></span>
+      <span class="lane" style="--n:3"><i class="dots"></i><span class="chip fly">Pretend to go to gym</span></span>
       <span class="lane" style="--n:4"><i class="dots"></i><span class="chip fly">Bank, mortgage talk</span></span>
     </div>
     <div class="card">
       <div class="label lab"><i data-i="person"></i><span>What the tutoring site now holds</span></div>
       <ul class="rows got">
-          <li style="--n:0"><span class="t">Mon 10:00</span><span>Physio, Praxis Mitte</span><span class="chip bad">readable</span></li>
-          <li style="--n:1"><span class="t">Tue 13:00</span><span>Lunch with Jonas</span><span class="chip bad">readable</span></li>
+          <li style="--n:0"><span class="t">Mon 10:00</span><span>Dentist appointment</span><span class="chip bad">readable</span></li>
+          <li style="--n:1"><span class="t">Tue 13:00</span><span>Call mum back, try 3</span><span class="chip bad">readable</span></li>
           <li style="--n:2"><span class="t">Wed 09:30</span><span>Job interview</span><span class="chip bad">readable</span></li>
-          <li style="--n:3"><span class="t">Thu 18:00</span><span>Parents' evening</span><span class="chip bad">readable</span></li>
+          <li style="--n:3"><span class="t">Thu 18:00</span><span>Pretend to go to gym</span><span class="chip bad">readable</span></li>
           <li style="--n:4"><span class="t">Fri 16:00</span><span>Bank, mortgage talk</span><span class="chip bad">readable</span></li>
       </ul>
     </div>
   </div>
-  <p class="punch"><b>AI agents make it worse.</b> They read everything they can reach.</p>
+  <p class="punch"><b>And now AI assistants want all of it too.</b></p>
   <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
 </span><span>2</span></div>
 </section>
 
 <!-- 3 -->
 <section class="slide">
-  <h2 class="one">Relay gives the app the answer <span>and keeps the rest private.</span></h2>
+  <h2 class="one">Answers, not access. <span>Nothing else crosses.</span></h2>
   <div class="picker" id="cases" aria-label="Pick an example"><span class="hint"></span></div>
   <div class="tray scene s3">
     <div class="card" id="c-card" style="position: relative"><span class="scanbar" id="scan"></span>
@@ -606,7 +662,7 @@ Relay</span></div>
 
 <!-- 4 -->
 <section class="slide">
-  <h2 class="one">One question, one approval, one answer.</h2>
+  <h2 class="one">Let me show you. <span>One question, one answer.</span></h2>
   <div class="steps">
     <button type="button" class="step"><span class="num">1</span>The app asks</button>
     <button type="button" class="step"><span class="num">2</span>They approve</button>
@@ -632,7 +688,7 @@ Relay</span></div>
 </section>
 
 <!-- 6 -->
-<section class="slide">
+<section class="slide cut">
   <h2>Made for three kinds of people.</h2>
   <div class="who">
     <div><span class="mo6 sw" aria-hidden="true"><i></i></span><i data-i="person"></i><h3>It's my data</h3><p>See what an app gets before you say yes.</p></div>
@@ -644,7 +700,7 @@ Relay</span></div>
 </section>
 
 <!-- 7 -->
-<section class="slide">
+<section class="slide cut">
   <h2>Why now: people want AI agents, <span>but won't hand over their data.</span></h2>
   <div class="stats">
     <div><div class="big"><span><span class="cnt" data-to="21">21</span><small>%</small></span><span class="dotgrid" data-n="21" data-of="100"></span></div><p>of people would let an AI agent read their inbox.</p></div>
@@ -787,19 +843,51 @@ Relay, company mode</li><li>Skyflow (masks fields), Archestra</li><li>Data clean
 </span><span>12</span></div>
 </section>
 
+<!-- E: who wins -->
+<section class="slide new" id="s-wins">
+  <h2 class="one">So who wins? <span>Both sides.</span></h2>
+  <div class="duo">
+    <div class="tray">
+      <h3><i data-i="person"></i>You</h3>
+      <ul class="marks">
+        <li><i data-i="check" class="ok-i"></i><span>See exactly what is shared</span></li>
+        <li><i data-i="check" class="ok-i"></i><span>A receipt for every answer</span></li>
+        <li><i data-i="check" class="ok-i"></i><span>Switch any app off in one tap</span></li>
+        <li><i data-i="check" class="ok-i"></i><span>Free. Your data is never sold</span></li>
+      </ul>
+    </div>
+    <div class="tray">
+      <h3><i data-i="key"></i>The app</h3>
+      <ul class="marks">
+        <li><i data-i="check" class="ok-i"></i><span>Gets what its product needs</span></li>
+        <li><i data-i="check" class="ok-i"></i><span>Holds no data to protect</span></li>
+        <li><i data-i="check" class="ok-i"></i><span>Nothing to leak</span></li>
+        <li><i data-i="check" class="ok-i"></i><span>Pays for the service</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="ruled also">
+    <div><p class="lead">Not just calendars.</p></div>
+    <div><h3>A budgeting app gets</h3><p><span class="chip person mono">€250 to €350</span><s>your bank statement</s></p></div>
+    <div><h3>An AI support agent gets</h3><p><span class="chip person mono">refund: yes</span><s>the customer's file</s></p></div>
+  </div>
+  <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
+</span><span>Example values &nbsp; 5</span></div>
+</section>
+
 <!-- 13 -->
 <section class="slide">
   <div class="close2">
     <div>
-      <span class="lockup" style="display: block; height: 52px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
-</span>
-      <h1>See it work<br>in two minutes.</h1>
-      <p class="sub2">Scan to try the demos and <b>join the waiting list.</b></p>
+      <h1>Relay.<br>Answers,<br>not access.</h1>
+      <p class="sub2">Try it at our booth <span class="todo-tag">Booth number to fill in</span></p>
+      <p class="sub2 pilots"><b>Looking for our first three pilot partners.</b></p>
     </div>
     <div class="tray qrbox"><div class="qr2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h29v29H0z"/><path stroke="#000000" d="M0 0.5h7m2 0h1m3 0h1m2 0h1m2 0h2m1 0h7M0 1.5h1m5 0h1m2 0h1m1 0h7m4 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m2 0h3m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h2m1 0h2m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h6m2 0h1m1 0h2m2 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h2m1 0h6m3 0h1m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h2m1 0h3m2 0h1m2 0h1M0 8.5h1m1 0h5m3 0h2m2 0h1m2 0h1m2 0h1m1 0h5M0 9.5h1m1 0h2m1 0h1m2 0h3m5 0h1m2 0h2m1 0h3m3 0h1M0 10.5h3m3 0h5m4 0h1m1 0h2m2 0h4M0 11.5h5m2 0h2m1 0h2m2 0h1m3 0h2m4 0h2m1 0h1M0 12.5h2m2 0h3m2 0h1m7 0h1m2 0h2m3 0h2M1 13.5h2m1 0h1m2 0h1m5 0h2m1 0h1m1 0h7m3 0h1M1 14.5h3m2 0h1m4 0h8m1 0h1m1 0h1m1 0h3M0 15.5h1m2 0h3m4 0h1m1 0h2m2 0h1m3 0h1m2 0h1m3 0h1M1 16.5h1m1 0h4m2 0h1m1 0h1m2 0h1m2 0h1m7 0h2M0 17.5h2m2 0h2m1 0h4m7 0h7m1 0h1m1 0h1M0 18.5h1m1 0h1m1 0h5m2 0h1m3 0h1m4 0h2m1 0h2m1 0h1M0 19.5h1m1 0h1m1 0h2m1 0h1m3 0h1m2 0h2m3 0h2m2 0h2m2 0h1M0 20.5h1m1 0h5m1 0h2m1 0h1m3 0h3m2 0h5m1 0h3M8 21.5h3m2 0h2m1 0h5m3 0h5M0 22.5h7m4 0h5m3 0h2m1 0h1m1 0h3M0 23.5h1m5 0h1m1 0h3m2 0h1m1 0h1m2 0h3m3 0h1M0 24.5h1m1 0h3m1 0h1m1 0h3m1 0h1m1 0h5m1 0h5m1 0h1M0 25.5h1m1 0h3m1 0h1m1 0h1m1 0h2m1 0h1m2 0h5m4 0h4M0 26.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h4m3 0h7M0 27.5h1m5 0h1m2 0h3m3 0h1m2 0h3m1 0h1m2 0h1m1 0h1M0 28.5h7m1 0h3m1 0h4m1 0h1m1 0h1m1 0h2m1 0h3"/></svg>
-</div><p>Five live demos. No account needed.</p></div>
+</div><p>Try the demos. Join the waiting list.</p></div>
   </div>
-  <div class="foot"><span>Answers, not access.</span><span>7</span></div>
+  <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
+</span><span>6</span></div>
 </section>
 
 </div>
@@ -829,15 +917,15 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const every = (fn, ms) => timers.push(setInterval(fn, ms));
 const clearTimers = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
 
-const all = [...document.querySelectorAll(".slide")], slides = all.filter(sl => !sl.classList.contains("cut")), stage = document.getElementById("stage");
+const all = [...document.querySelectorAll(".slide:not(.new)")], slides = [...document.querySelectorAll(".slide:not(.cut)")], stage = document.getElementById("stage");
 const hooks = {};
 
 /* entrance order: each slide's blocks rise in one after another */
-const BLOCKS = ":scope > h2, :scope > h1, :scope > .top, :scope > .sub, :scope > .flow, :scope > .askbar, :scope > .picker, :scope > .punch, :scope > .steps, :scope > .panes, :scope > .demos, :scope > .kind-out, .prob > *, .worse > *, .scene > *, .sol-foot > *, .how > *, .live > *, .who > *, .first, .stats > *, .ready > *, .plans > *, .calc, .track > *, .offer, .map > *, .diff, .status > *, .team > *, .needs > *, .close2 > * > *, :scope > .src";
+const BLOCKS = ":scope > h2, :scope > h1, :scope > .top, :scope > .sub, :scope > .flow, :scope > .askbar, :scope > .picker, :scope > .punch, :scope > .steps, :scope > .panes, :scope > .demos, :scope > .kind-out, .prob > *, .worse > *, .scene > *, .sol-foot > *, .how > *, .live > *, .who > *, .first, .stats > *, .ready > *, .plans > *, .calc, .track > *, .offer, .map > *, .diff, .status > *, .team > *, .needs > *, .close2 > * > *, .allow > *, .duo > *, .also > *, :scope > .src";
 slides.forEach(sl => {
   let i = 0;
   sl.querySelectorAll(BLOCKS).forEach(el => { el.dataset.a = ""; el.style.setProperty("--i", Math.min(i++, 14)); });
-  sl.querySelectorAll(".status li").forEach((el, n) => { el.dataset.a = ""; el.style.setProperty("--i", 3 + n * 0.8); });
+  sl.querySelectorAll(".status li, .duo li").forEach((el, n) => { el.dataset.a = ""; el.style.setProperty("--i", 3 + n * 0.8); });
   sl.querySelectorAll(".qr svg, .track .pin").forEach((el, n) => { el.dataset.a = "pop"; el.style.setProperty("--i", 7 + n * 1.6); });
 });
 
@@ -852,12 +940,16 @@ const show = i => {
 };
 const fit = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`; };
 addEventListener("resize", fit); fit();
+/* on the demo slide the arrow keys walk through the three steps before leaving the slide */
+const onSteps = () => slides[cur] === all[3];
+const fwd = () => { if (onSteps() && stepN < 2) { clearTimers(); lit(stepN + 1); } else show(cur + 1); };
+const back = () => { if (onSteps() && stepN > 0) { clearTimers(); lit(stepN - 1); } else show(cur - 1); };
 addEventListener("keydown", e => {
   const inControl = e.target.closest?.("button, input, a");
   if (inControl && [" ", "Enter"].includes(e.key)) return;
   if (e.target.matches?.("input") && e.key.startsWith("Arrow")) return;
-  if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(cur + 1); }
-  else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); fwd(); }
+  else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); back(); }
   else if (e.key === "Home") show(0); else if (e.key === "End") show(slides.length - 1);
   else if (e.key === "f") toggleFull();
 });
@@ -869,10 +961,10 @@ let firstGesture = true;
 const auto = e => { if (!firstGesture) return; if (e.type === "keydown" && ["Escape", "f", "Meta", "Control", "Alt", "Shift", "Tab"].includes(e.key)) return; firstGesture = false; if (!fsEl()) enterFull(); };
 addEventListener("keydown", auto, true); addEventListener("pointerdown", auto, true);
 addEventListener("fullscreenchange", fit); addEventListener("webkitfullscreenchange", fit);
-$("#prev").onclick = () => show(cur - 1); $("#next").onclick = () => show(cur + 1); $("#full").onclick = toggleFull;
+$("#prev").onclick = back; $("#next").onclick = fwd; $("#full").onclick = toggleFull;
 let navT; addEventListener("mousemove", () => { $("#nav").classList.add("show"); document.body.classList.remove("idle"); clearTimeout(navT); navT = setTimeout(() => { $("#nav").classList.remove("show"); document.body.classList.add("idle"); }, 2200); });
 let tx = null; addEventListener("touchstart", e => { tx = e.touches[0].clientX; }, { passive: true });
-addEventListener("touchend", e => { if (tx === null) return; const d = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(d) > 60 && !e.target.closest("input")) show(cur + (d < 0 ? 1 : -1)); });
+addEventListener("touchend", e => { if (tx === null) return; const d = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(d) > 60 && !e.target.closest("input")) (d < 0 ? fwd : back)(); });
 
 /* slide 1: the changing headline word */
 const words = [["user data", "person", ""], ["bank account", "bank", "blue"], ["health records", "file", "green"], ["calendar", "calendar", "violet"]];
@@ -887,8 +979,11 @@ hooks[1] = () => { const el = $("#leak-n"); if (reduce) { el.textContent = 5; re
 
 /* slide 3: the product in small. All values are examples. */
 const EX = [
+  { tab: "A bouncer", icon: "person", source: "Lea's ID card stays in her pocket", app: "A bouncer asks",
+    rows: [["Name", "Lea Sommer"], ["Address", "Hafenweg 2, Hamburg"], ["Born", "14 June 1998"], ["ID number", "L01X00T47"], ["Signature", "On the card"]],
+    qa: [["Is she over eighteen?", "Yes"], ["Is she over twenty-one?", "Yes"]] },
   { tab: "A calendar", icon: "calendar", source: "Lea's calendar stays here", app: "A tutoring site asks",
-    rows: [["Mon 10:00", "Physio appointment, Praxis Mitte"], ["Tue 13:00", "Lunch with Jonas"], ["Wed 09:30", "Job interview"], ["Thu 18:00", "Parents' evening at school"], ["Fri 16:00", "Bank, mortgage talk"]],
+    rows: [["Mon 10:00", "Dentist appointment"], ["Tue 13:00", "Call mum back, try 3"], ["Wed 09:30", "Job interview"], ["Thu 18:00", "Pretend to go to gym"], ["Fri 16:00", "Bank, mortgage talk"]],
     qa: [["When could Lea take a one-hour lesson next week?", "Tue 15:00 to 16:00<br>Thu 09:00 to 10:00"], ["When could Lea take a 30-minute trial lesson this week?", "Wed 11:00 to 11:30<br>Fri 14:00 to 14:30"]] },
   { tab: "A bank account", icon: "bank", source: "Lea's bank account stays here", app: "A budgeting coach asks",
     rows: [["3 Nov", "Supermarket, €43.20"], ["4 Nov", "Pharmacy, €18.90"], ["5 Nov", "Rent, €1,150.00"], ["6 Nov", "Therapy practice, €90.00"], ["7 Nov", "Salary, +€2,900.00"]],
@@ -950,7 +1045,7 @@ const stepBtns = [...document.querySelectorAll(".step")], panes = [...document.q
 const lit = (n, run) => { stepN = n; stepBtns.forEach((b, i) => { b.classList.toggle("act", i === n); b.classList.remove("run"); }); panes.forEach((pn, i) => pn.classList.toggle("act", i === n)); if (run) { void stepBtns[n].offsetWidth; stepBtns[n].classList.add("run"); } };
 stepBtns.forEach((b, i) => b.onclick = () => { clearTimers(); lit(i); });
 lit(0);
-hooks[3] = () => { lit(0, !reduce); if (!reduce) every(() => lit((stepN + 1) % 3, true), 3800); };
+hooks[3] = () => { lit(0); };
 
 /* slide 5: the five kinds of question, with the example answers shown on the home page */
 const KINDS = [
