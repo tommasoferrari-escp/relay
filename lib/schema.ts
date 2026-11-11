@@ -55,4 +55,6 @@ export const SCHEMA: string[] = [
   `create table if not exists demo_customers (
      customer_id text primary key, name text not null, email text not null, plan text not null,
      country text not null, monthly_spend double precision not null, churn_risk text not null, signup_at double precision not null)`,
+  // People who asked to hear about Relay. Only the address, where they signed up and when.
+  `create table if not exists waitlist (email text primary key, source text not null default '', created_at double precision not null)`,
 ];

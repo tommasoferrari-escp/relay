@@ -455,7 +455,30 @@ a.shot { display: block; }
   .step.act.run::after { animation: draw 3800ms linear forwards; }
 }
 
+/* short stage cut: slides marked "cut" are kept in the file but not shown */
+.slide.cut { display: none !important; }
+.who { margin-top: 72px; }
+.who > div { padding: 60px 52px 84px; }
+.who h3 { font-size: 60px; margin-top: 32px; }
+.who p { font-size: 42px; line-height: 1.22; margin-top: 20px; }
+.mo6 { top: 66px; right: 52px; }
+.close2 { display: grid; grid-template-columns: 1fr 600px; gap: 72px; align-items: center; height: 900px; }
+.close2 h1 { font-size: 132px; line-height: 1; letter-spacing: -0.055em; margin-top: 56px; }
+.sub2 { margin-top: 44px; font-size: 50px; line-height: 1.12; letter-spacing: -0.035em; color: var(--muted); max-width: 900px; }
+.demo-chips { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 10px; max-width: 900px; }
+.demo-chips .chip { font-size: 28px; padding: 6px 18px; background: var(--paper-3); border-color: transparent; }
+.qrbox { padding: 56px 56px 40px; text-align: center; }
+.qr2 { position: relative; width: 488px; background: var(--paper); padding: 24px; border-radius: var(--r-card); }
+.qr2 svg { width: 440px; height: 440px; }
+.qr2::before { content: ""; position: absolute; left: 24px; top: 24px; width: 440px; height: 5px; border-radius: 3px; background: var(--accent); opacity: 0; }
+.qrbox p { margin-top: 26px; font-size: 30px; color: var(--muted); }
+@keyframes qrscan2 { from { transform: translateY(0); } to { transform: translateY(435px); } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .qr2::before { opacity: 0.9; animation: qrscan2 2600ms ease-in-out infinite alternate; }
+}
+
 @media print {
+  .slide.cut { display: none !important; }
   .panes { height: auto; display: flex; gap: 24px; justify-content: center; }
   .pane { position: static; opacity: 1; visibility: visible; transform: none; zoom: 0.5; }
   .pane p { display: none; }
@@ -501,7 +524,7 @@ Relay</span></div>
     </div>
     <div class="card app"><span class="label">The app receives</span><b>only the answer</b></div>
   </div>
-  <div class="foot"><span>Answers, not access.</span><span>relay-answers.vercel.app</span></div>
+  <div class="foot"><span>Answers, not access.</span><span></span></div>
 </section>
 
 <!-- 2 -->
@@ -597,7 +620,7 @@ Relay</span></div>
 </section>
 
 <!-- 5 -->
-<section class="slide">
+<section class="slide cut">
   <h2 class="one">It is live. <span>Five demos you can try today.</span></h2>
   <div class="demos" id="kinds"></div>
   <div class="tray kind-out"><p class="kq" id="k-q"></p><div class="answer mono" id="k-a"></div></div>
@@ -608,19 +631,14 @@ Relay</span></div>
 
 <!-- 6 -->
 <section class="slide">
-  <h2>Made for three kinds of people. <span>We start with one buyer.</span></h2>
+  <h2>Made for three kinds of people.</h2>
   <div class="who">
     <div><span class="mo6 sw" aria-hidden="true"><i></i></span><i data-i="person"></i><h3>It's my data</h3><p>See what an app gets before you say yes.</p></div>
     <div><span class="mo6 keep" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><b></b></span><i data-i="database"></i><h3>I run a business</h3><p>AI agents work with data you never hand over.</p></div>
     <div><span class="mo6 call" aria-hidden="true"><i></i><b></b></span><i data-i="key"></i><h3>I build apps</h3><p>One call, one checked answer.</p></div>
   </div>
-  <div class="first">
-    <p class="lead">Our first customer</p>
-    <p>EU software teams shipping an AI agent that touches personal data.</p>
-  </div>
-  <p class="src">A hypothesis from our plan. Not yet tested with buyers.</p>
   <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
-</span><span>6</span></div>
+</span><span>5</span></div>
 </section>
 
 <!-- 7 -->
@@ -634,7 +652,7 @@ Relay</span></div>
   <p class="punch"><b>The gap:</b> nothing neutral gives assistants answers only.</p>
   <p class="src">Team desk research, 10 Nov 2026 (Ping Identity via iTWire, IBM, MCP registry). Secondary and unverified. One executive poll points the other way.</p>
   <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
-</span><span>7</span></div>
+</span><span>6</span></div>
 </section>
 
 <!-- 8 -->
@@ -656,11 +674,11 @@ Relay</span></div>
   </div>
   <p class="src">Planning assumptions; billing is not built. Extra users cost €0.40 (Build) or €0.20 (Scale). The slider leaves out AI operations.</p>
   <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
-</span><span>8</span></div>
+</span><span>7</span></div>
 </section>
 
 <!-- 9 -->
-<section class="slide">
+<section class="slide cut">
   <h2>Go to market: paid pilots first, <span>then self-serve.</span></h2>
   <div class="gtm">
     <div class="track">
@@ -684,7 +702,7 @@ Relay</span></div>
 </section>
 
 <!-- 10 -->
-<section class="slide">
+<section class="slide cut">
   <h2>Others hand over the data. <span>Relay computes the answer.</span></h2>
   <div class="comp">
     <div class="map">
@@ -713,7 +731,7 @@ Relay, company mode</li><li>Skyflow (masks fields), Archestra</li><li>Data clean
 </section>
 
 <!-- 11 -->
-<section class="slide">
+<section class="slide cut">
   <h2>Where we honestly stand.</h2>
   <div class="status">
     <div>
@@ -748,7 +766,7 @@ Relay, company mode</li><li>Skyflow (masks fields), Archestra</li><li>Data clean
 </section>
 
 <!-- 12 -->
-<section class="slide">
+<section class="slide cut">
   <h2>The team. <span class="todo-tag" style="font-size: 26px; letter-spacing: 0; vertical-align: middle; color: var(--accent-ink)">To fill in</span></h2>
   <div class="team">
     <div class="todo"><span class="ph"><i data-i="person"></i></span><h3>Name</h3><p>Role</p></div>
@@ -769,32 +787,18 @@ Relay, company mode</li><li>Skyflow (masks fields), Archestra</li><li>Data clean
 
 <!-- 13 -->
 <section class="slide">
-  <div class="close">
+  <div class="close2">
     <div>
       <span class="lockup" style="display: block; height: 52px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
 </span>
       <h1>See it work<br>in two minutes.</h1>
-      <a class="url" href="https://relay-answers.vercel.app">relay-answers.vercel.app<i data-i="arrow"></i></a>
-      <div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><path stroke="#0F0D0B" d="M0 0.5h7m1 0h1m1 0h1m1 0h1m9 0h7M0 1.5h1m5 0h1m9 0h2m1 0h2m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m2 0h2m2 0h1m1 0h3m1 0h2m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h3m1 0h2m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h1m3 0h4m3 0h1m2 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h1m2 0h1m2 0h1m2 0h3M0 8.5h1m3 0h1m1 0h4m1 0h7m1 0h1m1 0h5m2 0h1M0 9.5h2m1 0h1m1 0h1m1 0h4m1 0h1m8 0h8M0 10.5h1m1 0h1m1 0h1m1 0h2m1 0h3m1 0h3m5 0h1m6 0h1M2 11.5h1m1 0h2m2 0h1m2 0h1m1 0h1m1 0h3m1 0h1m2 0h2m1 0h1m1 0h2M1 12.5h2m1 0h3m1 0h4m1 0h1m3 0h1m1 0h1m7 0h1M2 13.5h4m1 0h2m2 0h4m1 0h1m1 0h1m3 0h7M1 14.5h2m1 0h1m1 0h2m2 0h1m1 0h1m3 0h1m3 0h1m2 0h1m1 0h2m1 0h1M3 15.5h1m1 0h1m1 0h4m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m1 0h1m2 0h2M0 16.5h1m1 0h1m3 0h3m4 0h3m1 0h1m1 0h3m5 0h1M0 17.5h1m2 0h3m3 0h3m6 0h1m3 0h4m1 0h2M4 18.5h1m1 0h3m4 0h6m1 0h3m3 0h1m1 0h1M4 19.5h1m2 0h1m1 0h5m1 0h6m1 0h1m4 0h2M0 20.5h4m1 0h2m6 0h1m2 0h2m1 0h7m2 0h1M8 21.5h1m2 0h1m1 0h6m1 0h1m3 0h1m3 0h1M0 22.5h7m1 0h3m1 0h1m2 0h6m1 0h1m1 0h3m1 0h1M0 23.5h1m5 0h1m4 0h1m2 0h4m1 0h2m3 0h1m2 0h2M0 24.5h1m1 0h3m1 0h1m1 0h1m1 0h2m1 0h2m1 0h10M0 25.5h1m1 0h3m1 0h1m2 0h2m1 0h1m2 0h4m2 0h1m6 0h1M0 26.5h1m1 0h3m1 0h1m3 0h1m4 0h1m2 0h1m2 0h1m3 0h4M0 27.5h1m5 0h1m2 0h1m2 0h1m1 0h4m1 0h2m2 0h3m1 0h2M0 28.5h7m1 0h1m1 0h1m1 0h1m4 0h1m2 0h1m1 0h1m1 0h1m2 0h1"/></svg>
-<span>Scan to try a live demo.</span></div>
+      <p class="sub2">Scan to try the demos and <b>join the waiting list.</b></p>
+      <div class="demo-chips"><span class="chip">Luma Tutoring</span><span class="chip">Weekender</span><span class="chip">Pennywise</span><span class="chip">Fernweh Assistant</span><span class="chip">Northwind Support</span></div>
     </div>
-    <div style="margin-top: 40px">
-      <div class="todo ask">
-        <span class="todo-tag">To fill in</span>
-        <h3>The ask</h3>
-        <p>Pilot partners, funding or introductions.</p>
-      </div>
-      <div class="next">
-        <h3>Next steps</h3>
-        <ul>
-          <li><span class="n">01</span><span>15 buyer interviews, decision on 8 Dec 2026</span></li>
-          <li><span class="n">02</span><span>First design-partner pilots, 8 weeks each</span></li>
-          <li><span class="n">03</span><span>An outside security review before real data</span></li>
-        </ul>
-      </div>
-    </div>
+    <div class="tray qrbox"><div class="qr2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h29v29H0z"/><path stroke="#000000" d="M0 0.5h7m2 0h1m3 0h1m2 0h1m2 0h2m1 0h7M0 1.5h1m5 0h1m2 0h1m1 0h7m4 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m2 0h3m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h2m1 0h2m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h6m2 0h1m1 0h2m2 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h2m1 0h6m3 0h1m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h2m1 0h3m2 0h1m2 0h1M0 8.5h1m1 0h5m3 0h2m2 0h1m2 0h1m2 0h1m1 0h5M0 9.5h1m1 0h2m1 0h1m2 0h3m5 0h1m2 0h2m1 0h3m3 0h1M0 10.5h3m3 0h5m4 0h1m1 0h2m2 0h4M0 11.5h5m2 0h2m1 0h2m2 0h1m3 0h2m4 0h2m1 0h1M0 12.5h2m2 0h3m2 0h1m7 0h1m2 0h2m3 0h2M1 13.5h2m1 0h1m2 0h1m5 0h2m1 0h1m1 0h7m3 0h1M1 14.5h3m2 0h1m4 0h8m1 0h1m1 0h1m1 0h3M0 15.5h1m2 0h3m4 0h1m1 0h2m2 0h1m3 0h1m2 0h1m3 0h1M1 16.5h1m1 0h4m2 0h1m1 0h1m2 0h1m2 0h1m7 0h2M0 17.5h2m2 0h2m1 0h4m7 0h7m1 0h1m1 0h1M0 18.5h1m1 0h1m1 0h5m2 0h1m3 0h1m4 0h2m1 0h2m1 0h1M0 19.5h1m1 0h1m1 0h2m1 0h1m3 0h1m2 0h2m3 0h2m2 0h2m2 0h1M0 20.5h1m1 0h5m1 0h2m1 0h1m3 0h3m2 0h5m1 0h3M8 21.5h3m2 0h2m1 0h5m3 0h5M0 22.5h7m4 0h5m3 0h2m1 0h1m1 0h3M0 23.5h1m5 0h1m1 0h3m2 0h1m1 0h1m2 0h3m3 0h1M0 24.5h1m1 0h3m1 0h1m1 0h3m1 0h1m1 0h5m1 0h5m1 0h1M0 25.5h1m1 0h3m1 0h1m1 0h1m1 0h2m1 0h1m2 0h5m4 0h4M0 26.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h4m3 0h7M0 27.5h1m5 0h1m2 0h3m3 0h1m2 0h3m1 0h1m2 0h1m1 0h1M0 28.5h7m1 0h3m1 0h4m1 0h1m1 0h1m1 0h2m1 0h3"/></svg>
+</div><p>Five live demos. No account needed.</p></div>
   </div>
-  <div class="foot"><span>Answers, not access.</span><span>13</span></div>
+  <div class="foot"><span>Answers, not access.</span><span>8</span></div>
 </section>
 
 </div>
@@ -824,11 +828,11 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const every = (fn, ms) => timers.push(setInterval(fn, ms));
 const clearTimers = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
 
-const slides = [...document.querySelectorAll(".slide")], stage = document.getElementById("stage");
+const all = [...document.querySelectorAll(".slide")], slides = all.filter(sl => !sl.classList.contains("cut")), stage = document.getElementById("stage");
 const hooks = {};
 
 /* entrance order: each slide's blocks rise in one after another */
-const BLOCKS = ":scope > h2, :scope > h1, :scope > .top, :scope > .sub, :scope > .flow, :scope > .askbar, :scope > .picker, :scope > .punch, :scope > .steps, :scope > .panes, :scope > .demos, :scope > .kind-out, .prob > *, .worse > *, .scene > *, .sol-foot > *, .how > *, .live > *, .who > *, .first, .stats > *, .ready > *, .plans > *, .calc, .track > *, .offer, .map > *, .diff, .status > *, .team > *, .needs > *, .close > * > *, :scope > .src";
+const BLOCKS = ":scope > h2, :scope > h1, :scope > .top, :scope > .sub, :scope > .flow, :scope > .askbar, :scope > .picker, :scope > .punch, :scope > .steps, :scope > .panes, :scope > .demos, :scope > .kind-out, .prob > *, .worse > *, .scene > *, .sol-foot > *, .how > *, .live > *, .who > *, .first, .stats > *, .ready > *, .plans > *, .calc, .track > *, .offer, .map > *, .diff, .status > *, .team > *, .needs > *, .close2 > * > *, :scope > .src";
 slides.forEach(sl => {
   let i = 0;
   sl.querySelectorAll(BLOCKS).forEach(el => { el.dataset.a = ""; el.style.setProperty("--i", Math.min(i++, 14)); });
@@ -843,7 +847,7 @@ const show = i => {
   history.replaceState(null, "", "#" + (cur + 1));
   $("#bar i").style.width = ((cur + 1) / slides.length * 100) + "%";
   $("#pos").textContent = (cur + 1) + " / " + slides.length;
-  hooks[cur]?.();
+  hooks[all.indexOf(slides[cur])]?.();
 };
 const fit = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`; };
 addEventListener("resize", fit); fit();
@@ -968,13 +972,13 @@ hooks[4] = () => { pickKind(0); if (!reduce) later(() => every(() => pickKind((k
 
 /* slide 6: the spotlight passes over the three audiences and lands on the first customer */
 const whoTiles = [...document.querySelectorAll(".who > div")];
-hooks[5] = () => { whoTiles.forEach(d => d.classList.remove("spot")); if (reduce) return; [0, 1, 2, 3].forEach(n => later(() => { whoTiles.forEach((d, i) => d.classList.toggle("spot", i === n)); if (n === 3) again($(".first"), "glow"); }, 1300 + n * 750)); };
+hooks[5] = () => { whoTiles.forEach(d => d.classList.remove("spot")); if (reduce) return; [0, 1, 2, 3].forEach(n => later(() => { whoTiles.forEach((d, i) => d.classList.toggle("spot", i === n)); const f = $(".first"); if (n === 3 && f) again(f, "glow"); }, 1300 + n * 750)); };
 
 /* slide 7: the numbers count up and the dots fill in */
 document.querySelectorAll(".dotgrid").forEach(g => { const of = +g.dataset.of, n = +g.dataset.n; for (let i = 0; i < of; i++) { const d = document.createElement("i"); if (i < n) d.className = "f"; d.style.setProperty("--k", Math.round(i * 100 / of)); g.appendChild(d); } });
 const grids = [...document.querySelectorAll(".dotgrid")];
 const counts = [...document.querySelectorAll(".cnt")];
-hooks[6] = () => { if (reduce) return; grids.forEach(g => g.classList.add("reset")); void document.body.offsetWidth; grids.forEach(g => g.classList.remove("reset")); const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0 - 250) / 1300), e = k <= 0 ? 0 : 1 - Math.pow(1 - k, 3); counts.forEach(el => { el.textContent = Math.round(el.dataset.to * e); }); if (k < 1 && cur === 6) requestAnimationFrame(step); else counts.forEach(el => { el.textContent = el.dataset.to; }); }; counts.forEach(el => { el.textContent = 0; }); requestAnimationFrame(step); };
+hooks[6] = () => { if (reduce) return; grids.forEach(g => g.classList.add("reset")); void document.body.offsetWidth; grids.forEach(g => g.classList.remove("reset")); const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0 - 250) / 1300), e = k <= 0 ? 0 : 1 - Math.pow(1 - k, 3); counts.forEach(el => { el.textContent = Math.round(el.dataset.to * e); }); if (k < 1 && slides[cur] === all[6]) requestAnimationFrame(step); else counts.forEach(el => { el.textContent = el.dataset.to; }); }; counts.forEach(el => { el.textContent = 0; }); requestAnimationFrame(step); };
 
 /* slide 8: what the two cloud plans cost at a given size, from the listed prices */
 const eur = n => "€" + Math.round(n).toLocaleString("en-GB");
@@ -985,7 +989,7 @@ $("#users").oninput = () => { sweep++; price(); }; $("#users").onpointerdown = (
 hooks[7] = () => {
   const r = $("#users"); if (reduce) return;
   const id = ++sweep, t0 = performance.now(), ez = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  const step = t => { if (id !== sweep || cur !== 7) return; const el = t - t0 - 1100; const v = el <= 0 ? 0 : el < 1700 ? 3600 * ez(el / 1700) : el < 2900 ? 3600 - 3000 * ez((el - 1700) / 1200) : 600; r.value = Math.round(v / 50) * 50; price(); if (el < 2900) requestAnimationFrame(step); };
+  const step = t => { if (id !== sweep || slides[cur] !== all[7]) return; const el = t - t0 - 1100; const v = el <= 0 ? 0 : el < 1700 ? 3600 * ez(el / 1700) : el < 2900 ? 3600 - 3000 * ez((el - 1700) / 1200) : 600; r.value = Math.round(v / 50) * 50; price(); if (el < 2900) requestAnimationFrame(step); };
   r.value = 0; price(); requestAnimationFrame(step);
 };
 
