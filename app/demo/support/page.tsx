@@ -24,11 +24,11 @@ export default async function Page() {
       sdk={false}
       kind="Company data"
       name="Northwind Support"
-      lede="A shop lets an AI support agent answer questions about orders. The agent gets a yes or no with a reason. It never gets the customer record."
+      lede="An AI support agent gets yes or no. Never the customer record."
       steps={[
-        { title: "The agent asks", text: "The agent picks one of three questions Northwind registered, for example whether an order can be refunded." },
-        { title: "Northwind decided in advance", text: "No consent window here. Northwind set a policy that lists what the agent may ask. Relay enforces it on every call." },
-        { title: "What comes back", text: "Yes or no, plus a reason code. The name, email, address and notes stay in Northwind's database." },
+        { title: "The agent asks", text: "One of three questions Northwind registered." },
+        { title: "Northwind decided in advance", text: "No window. Relay enforces Northwind's policy on every call." },
+        { title: "What comes back", text: "Yes or no, plus a reason code." },
       ]}
     >
       <SupportConsole orders={orders} checks={checks} totals={totals} checkContract={contractInfo("check")} totalsContract={contractInfo("aggregate")} />

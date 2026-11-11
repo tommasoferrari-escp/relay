@@ -28,7 +28,7 @@ export function Footer() {
       <div className="shell mast">
         <div className="stack s">
           <span className="wordmark"><Mark />Relay</span>
-          <span>Answers, not access. Open source under AGPL-3.0. User data is never sold and never used for training.</span>
+          <span>Answers, not access. Open source. Your data is never sold or used for training.</span>
         </div>
         <nav aria-label="Footer">
           {FOOTER.map(([href, text]) => <Link key={href} href={href}>{text}</Link>)}

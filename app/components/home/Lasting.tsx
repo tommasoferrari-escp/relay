@@ -53,17 +53,17 @@ export function Lasting() {
 
       <div className="last-now" aria-live="polite">
         {stoppedAt !== null && week > stoppedAt ? (
-          <p className="last-line"><span className="chip bad">Stopped</span> Lea stopped sharing in week {stoppedAt}. Luma Tutoring gets nothing more.</p>
+          <p className="last-line"><span className="chip bad">Stopped</span> Lea stopped in week {stoppedAt}. Luma gets nothing more.</p>
         ) : week === 1 ? (
-          <p className="last-line"><span className="chip person">Week 1</span> Lea approves once. Luma Tutoring gets: <b>{WEEKS[0]}</b></p>
+          <p className="last-line"><span className="chip person">Week 1</span> Lea approves once. Luma gets <b>{WEEKS[0]}</b></p>
         ) : (
-          <p className="last-line"><span className="chip">Week {week}</span> No new approval. Luma asks again and gets: <b>{WEEKS[week - 1]}</b></p>
+          <p className="last-line"><span className="chip">Week {week}</span> No new approval. Luma gets <b>{WEEKS[week - 1]}</b></p>
         )}
         <div className="row">
           {stoppedAt === null
             ? <button type="button" className="btn small danger" onClick={() => { manual.current = true; setStoppedAt(week); }}>Stop sharing now</button>
             : <button type="button" className="btn small" onClick={() => { manual.current = false; setStoppedAt(null); setWeek(1); }}>Start again</button>}
-          <span className="small muted">Sample answers. Click a week, or stop the connection to see what happens.</span>
+          <span className="small muted">Sample answers. Click a week.</span>
         </div>
       </div>
     </div>

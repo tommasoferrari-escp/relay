@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Site } from "@/app/components/Site";
-import { Icon } from "@/app/components/Icon";
 import { CATEGORIES, CONDITION_OPS } from "@/lib/config";
 import { CONTRACTS } from "@/lib/contracts";
 import "../public-pages.css";
@@ -12,13 +11,14 @@ export const metadata: Metadata = {
 };
 
 const TOC: [string, string][] = [
-  ["concepts", "Concepts"],
-  ["quickstart-personal", "Quickstart: personal mode"],
-  ["quickstart-company", "Quickstart: company mode"],
+  ["start", "Start here"],
+  ["concepts", "Terms and secrets"],
+  ["quickstart-company", "Company quickstart"],
   ["api", "API reference"],
   ["sdk", "Browser SDK"],
-  ["mcp", "MCP server for agents"],
-  ["config", "Configuration shapes"],
+  ["branding", "Branding"],
+  ["mcp", "MCP for agents"],
+  ["config", "Configuration"],
   ["connectors", "Connectors"],
   ["errors", "Error codes"],
   ["limits", "Limits"],
@@ -44,14 +44,12 @@ const S = {
   sdk: String.raw`<script src="https://YOUR-RELAY/sdk/relay.js"></script>
 <button id="connect">Connect your calendar</button>
 <script>
-  // Fetch the link token from your own backend before the click,
-  // so the window opens directly inside the click handler.
-  let linkToken = null;
-  fetch("/your-backend/relay-link", { method: "POST" })
-    .then((r) => r.json())
-    .then((j) => { linkToken = j.link_token; });
-
   document.getElementById("connect").addEventListener("click", async () => {
+    // A promise is fine: the window opens at once, inside the click.
+    const linkToken = fetch("/your-backend/relay-link", { method: "POST" })
+      .then((r) => r.json())
+      .then((j) => j.link_token);
+
     const outcome = await Relay.open({ linkToken });
     if (outcome.status === "granted") {
       // Send the grant id to your server and store it with your user.
@@ -161,7 +159,7 @@ const S = {
   contractsRes: String.raw`{ "contracts": [ { "operation": "find_slots", "version": "1.0.0", "title": "...", "input": { ... }, "output": { ... }, "disclosure": { ... }, "hash": "..." }, ... ] }`,
   healthRes: String.raw`{ "ok": true, "apps": 5, "ai": "rules", "google_calendar": false }`,
   connectState: String.raw`{
-  "app": { "name": "Luma Tutoring" },
+  "app": { "name": "Luma Tutoring", "logo": null, "hide_relay": false },
   "origin": "https://app.example.com",
   "return_url": null,
   "expires_at": "...",
@@ -201,25 +199,17 @@ const S = {
     "order-refundable": {
       "title": "Is this order refundable?",
       "connector": "con_...",
-      "query": "select status, total, delivered_at, final_sale, country, tracking_code, created_at, plan, is_business, gift_card from orders where order_id = $1 and customer_id = $2",
+      "query": "select status, total, delivered_at, final_sale, country from orders where order_id = $1 and customer_id = $2",
       "params": {
         "order_id": { "pattern": "NW-[0-9]{4}" },
         "customer_id": { "pattern": "C-[0-9]{1,8}" }
       },
       "conditions": [
-        { "field": "status",        "op": "eq",              "value": "delivered",        "fail": "not_delivered_yet" },
-        { "field": "status",        "op": "ne",              "value": "refunded",         "fail": "already_refunded" },
-        { "field": "total",         "op": "gt",              "value": 0,                  "fail": "free_order" },
-        { "field": "total",         "op": "gte",             "value": 5,                  "fail": "below_minimum" },
-        { "field": "total",         "op": "lt",              "value": 2000,               "fail": "needs_manager" },
-        { "field": "total",         "op": "lte",             "value": 1500,               "fail": "needs_second_check" },
-        { "field": "country",       "op": "in",              "value": ["DE", "FR", "IT"], "fail": "country_not_covered" },
-        { "field": "plan",          "op": "not_in",          "value": ["trial"],          "fail": "trial_account" },
-        { "field": "is_business",   "op": "is_true",                                      "fail": "private_customer" },
-        { "field": "final_sale",    "op": "is_false",                                     "fail": "final_sale_item" },
-        { "field": "tracking_code", "op": "exists",                                       "fail": "no_tracking" },
-        { "field": "delivered_at",  "op": "within_days",     "value": 30,                 "fail": "outside_30_day_window" },
-        { "field": "created_at",    "op": "older_than_days", "value": 1,                  "fail": "too_recent" }
+        { "field": "status",       "op": "eq",          "value": "delivered",        "fail": "not_delivered_yet" },
+        { "field": "total",        "op": "lte",         "value": 1500,               "fail": "needs_second_check" },
+        { "field": "country",      "op": "in",          "value": ["DE", "FR", "IT"], "fail": "country_not_covered" },
+        { "field": "final_sale",   "op": "is_false",                                 "fail": "final_sale_item" },
+        { "field": "delivered_at", "op": "within_days", "value": 30,                 "fail": "outside_30_day_window" }
       ]
     }
   }
@@ -332,76 +322,101 @@ npm run typecheck`,
 };
 
 const OP_HELP: Record<string, string> = {
-  eq: "The field equals value. Values of different types are compared as text.",
-  ne: "The field does not equal value.",
-  gt: "The field, read as a number, is greater than value.",
-  gte: "The field, read as a number, is greater than or equal to value.",
-  lt: "The field, read as a number, is less than value.",
-  lte: "The field, read as a number, is less than or equal to value.",
-  in: "The field is one of the entries of value, which must be a list. Compared as text.",
-  not_in: "The field is none of the entries of value, which must be a list.",
-  is_true: "The field is true, \"true\" or 1. No value needed.",
-  is_false: "The field is false, \"false\", 0, null or missing. No value needed.",
-  exists: "The field is present and is not null or empty text. No value needed.",
-  within_days: "The field is a time (milliseconds, an ISO date or a database timestamp) no more than value days in the past.",
-  older_than_days: "The field is a time more than value days in the past.",
+  eq: "Equals value. Different types compare as text.",
+  ne: "Does not equal value.",
+  gt: "As a number, greater than value.",
+  gte: "As a number, greater than or equal to value.",
+  lt: "As a number, less than value.",
+  lte: "As a number, less than or equal to value.",
+  in: "One of the entries of value, a list. Compared as text.",
+  not_in: "None of the entries of value, a list.",
+  is_true: "true, \"true\" or 1. No value.",
+  is_false: "false, \"false\", 0, null or missing. No value.",
+  exists: "Present, and not null or empty text. No value.",
+  within_days: "A time (milliseconds, ISO date or database timestamp) at most value days ago.",
+  older_than_days: "A time more than value days ago.",
 };
 
-const ERRORS: [string, string, string][] = [
-  ["unauthorized", "401", "The API key or agent token is missing, unknown or revoked."],
-  ["invalid_json", "400", "The request body is not a JSON object."],
-  ["too_large", "400", "The request body, an uploaded file or a fetched response is larger than allowed."],
-  ["internal_error", "500", "An unexpected failure inside Relay. No detail is returned."],
-  ["unknown_operation", "404", "There is no operation with that name."],
-  ["grant_not_found", "404", "The grant does not exist or belongs to another app. Both cases give the same answer."],
-  ["grant_revoked", "403", "The grant was revoked by the person, the app or the console."],
-  ["grant_expired", "403", "The grant has passed its end date."],
-  ["grant_inactive", "403", "An agent token was requested for a revoked or expired grant."],
-  ["operation_not_granted", "403", "The grant does not cover that operation."],
-  ["wrong_mode", "400", "The operation, link or definition does not fit the app's mode."],
-  ["invalid_input", "400", "The input does not match the contract's input schema. The message names the field."],
-  ["invalid_timezone", "400", "find_slots: the time zone is not known."],
-  ["invalid_date", "400", "find_slots: date_from is not a real date."],
-  ["window_out_of_range", "400", "find_slots: date_from is before today or more than 60 days ahead."],
-  ["invalid_params", "400", "check: the parameters are not exactly the registered ones, or a value does not match its pattern."],
-  ["unknown_candidate_set", "404", "rank_options: the candidate set is not registered."],
-  ["unknown_aggregate", "404", "aggregate: the total is not registered."],
-  ["unknown_profile", "404", "profile: the form is not registered."],
-  ["unknown_check", "404", "check: the check is not registered."],
-  ["not_in_grant", "403", "The definition exists. This grant does not cover it."],
-  ["definition_changed", "403", "The definition was changed after the grant was created. A new approval or policy grant is needed."],
-  ["over_contract_limit", "403", "One answer to this request could reveal more than the contract allows."],
-  ["budget_exhausted", "429", "The grant's 30-day budget or call count for this operation is used up. The error also carries bits_left, calls_left and resets_at."],
-  ["no_source", "409", "The person has not connected the kind of source this operation needs."],
-  ["source_unavailable", "400 or 502", "A live source could not be read: Google access expired, or the company database or API failed."],
-  ["feed_unreachable", "400", "A live calendar address could not be read or did not return a calendar."],
-  ["connector_missing", "409", "The company connector named in the definition no longer exists."],
-  ["connector_mismatch", "400", "A query was used with a REST connector, or a path with a database connector."],
-  ["compute_failed", "502", "The operation failed in an unexpected way. Nothing was released."],
-  ["release_blocked", "502", "The result did not pass the release check. Nothing was released."],
-  ["invalid_operations", "400", "Link tokens and policy grants: the operation list is empty or names an operation the mode does not allow."],
-  ["invalid_origin", "400", "Link tokens: origin is not a web address."],
-  ["origin_not_registered", "403", "Link tokens: origin is not in the app's list of registered origins."],
-  ["invalid_return_url", "400", "Link tokens: return_url is not a web address, is on another origin, or is longer than 500 characters."],
-  ["invalid_subject", "400", "Link tokens: subject is empty or longer than 120 characters."],
-  ["missing_scope", "400", "A list of IDs is missing: 1 to 5 per link token, or no checks or totals are registered for a policy grant."],
-  ["unknown_id", "400", "An ID in the scope list is not registered for this app."],
-  ["invalid_config", "400", "A definition is not valid. The message says which one and why."],
-  ["receipt_not_found", "404", "No released operation with that receipt ID for this app."],
-  ["link_not_found", "404", "Consent window: the link token is not valid."],
-  ["link_used", "403", "Consent window: the link was already approved or declined."],
-  ["link_expired", "403", "Consent window: the link is older than 30 minutes."],
-  ["missing_source", "400", "Consent window: approval was sent before a needed source was connected."],
-  ["too_many_sources", "400", "Consent window: the person already has 12 sources."],
-  ["unknown_source", "400", "Consent window: the source kind is not supported."],
-  ["source_not_found", "404", "The source to remove is not connected."],
-  ["not_a_calendar", "400", "The uploaded file is not an .ics calendar."],
-  ["empty_file / not_text", "400", "The uploaded document is empty or is not a text file."],
-  ["not_a_bank_export", "400", "No date and amount columns, or no transactions, were found in the CSV."],
-  ["invalid_url / blocked_host", "400", "An address is not https, carries credentials, points to a private network, or is not an allowed calendar provider."],
-  ["google_not_configured", "400", "This deployment has no Google credentials."],
-  ["google_failed / invalid_state", "400", "Google sign-in did not complete, or the attempt is older than 15 minutes."],
-  ["not_found", "404", "Receipts page: the receipts link is not valid."],
+const ERRORS: { group: string; rows: [string, string, string][] }[] = [
+  {
+    group: "Requests and auth",
+    rows: [
+      ["unauthorized", "401", "API key or agent token missing, unknown or revoked."],
+      ["invalid_json", "400", "Body is not a JSON object."],
+      ["too_large", "400", "Body, uploaded file or fetched response is too large."],
+      ["internal_error", "500", "Unexpected failure inside Relay. No detail returned."],
+      ["unknown_operation", "404", "No operation with that name."],
+      ["wrong_mode", "400", "Operation, link or definition does not fit the app's mode."],
+      ["receipt_not_found", "404", "No released operation with that receipt ID for this app."],
+    ],
+  },
+  {
+    group: "Grants and budgets",
+    rows: [
+      ["grant_not_found", "404", "Does not exist, or belongs to another app. Same answer for both."],
+      ["grant_revoked", "403", "Ended by the person, the app or the console."],
+      ["grant_expired", "403", "Past its end date."],
+      ["grant_inactive", "403", "Agent token requested for a revoked or expired grant."],
+      ["operation_not_granted", "403", "The grant does not cover that operation."],
+      ["not_in_grant", "403", "The definition exists; this grant does not cover it."],
+      ["definition_changed", "403", "The definition changed after the grant was created."],
+      ["over_contract_limit", "403", "One answer could reveal more than the contract allows."],
+      ["budget_exhausted", "429", "30-day budget or call count used up. Carries bits_left, calls_left and resets_at."],
+    ],
+  },
+  {
+    group: "Running an operation",
+    rows: [
+      ["invalid_input", "400", "Input does not match the contract's input schema. The message names the field."],
+      ["invalid_timezone", "400", "find_slots: unknown time zone."],
+      ["invalid_date", "400", "find_slots: date_from is not a real date."],
+      ["window_out_of_range", "400", "find_slots: date_from is before today or more than 60 days ahead."],
+      ["invalid_params", "400", "check: parameters are not exactly the registered ones, or a value does not match its pattern."],
+      ["unknown_candidate_set", "404", "rank_options: candidate set not registered."],
+      ["unknown_aggregate", "404", "aggregate: total not registered."],
+      ["unknown_profile", "404", "profile: form not registered."],
+      ["unknown_check", "404", "check: check not registered."],
+      ["no_source", "409", "The person has not connected the kind of source needed."],
+      ["source_unavailable", "400 or 502", "A live source could not be read: Google access expired, or the company database or API failed."],
+      ["feed_unreachable", "400", "A live calendar address could not be read or returned no calendar."],
+      ["connector_missing", "409", "The connector named in the definition no longer exists."],
+      ["connector_mismatch", "400", "A query with a REST connector, or a path with a database connector."],
+      ["compute_failed", "502", "Unexpected failure. Nothing was released."],
+      ["release_blocked", "502", "The result failed the release check. Nothing was released."],
+    ],
+  },
+  {
+    group: "Link tokens and configuration",
+    rows: [
+      ["invalid_operations", "400", "The operation list is empty or names an operation the mode does not allow. Also for permissions."],
+      ["invalid_origin", "400", "origin is not a web address."],
+      ["origin_not_registered", "403", "origin is not a registered origin of the app."],
+      ["invalid_return_url", "400", "return_url is not a web address, is on another origin, or exceeds 500 characters."],
+      ["invalid_subject", "400", "subject is empty or longer than 120 characters."],
+      ["missing_scope", "400", "A list of IDs is missing: 1 to 5 per link token. For a permission: no checks or totals are registered."],
+      ["unknown_id", "400", "An ID in the scope list is not registered for this app."],
+      ["invalid_config", "400", "A definition is not valid. The message says which and why."],
+    ],
+  },
+  {
+    group: "Approval window and receipts",
+    rows: [
+      ["link_not_found", "404", "The link token is not valid."],
+      ["link_used", "403", "Already approved or declined."],
+      ["link_expired", "403", "Older than 30 minutes."],
+      ["missing_source", "400", "Approval sent before a needed source was connected."],
+      ["too_many_sources", "400", "The person already has 12 sources."],
+      ["unknown_source", "400", "Source kind not supported."],
+      ["source_not_found", "404", "The source to remove is not connected."],
+      ["not_a_calendar", "400", "The upload is not an .ics calendar."],
+      ["empty_file / not_text", "400", "The uploaded document is empty or not a text file."],
+      ["not_a_bank_export", "400", "No date and amount columns, or no transactions, in the CSV."],
+      ["invalid_url / blocked_host", "400", "Address is not https, carries credentials, points to a private network, or is not an allowed calendar provider."],
+      ["google_not_configured", "400", "The deployment has no Google credentials."],
+      ["google_failed / invalid_state", "400", "Google sign-in did not complete, or the attempt is older than 15 minutes."],
+      ["not_found", "404", "Receipts page: the receipts link is not valid."],
+    ],
+  },
 ];
 
 
@@ -409,15 +424,22 @@ function Code({ children }: { children: string }) {
   return <pre><code>{children}</code></pre>;
 }
 
-function Ep({ method, path, auth, summary, request, response, errors, children }: { method: string; path: string; auth: string; summary: string; request?: string; response?: string; errors?: string; children?: React.ReactNode }) {
+/** A fold: a short summary, and the rarely needed detail behind it. */
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="fold">
+      <summary>{title}</summary>
+      <div className="flow">{children}</div>
+    </details>
+  );
+}
+
+function Ep({ method, path, summary, request, response, errors, children }: { method: string; path: string; summary: string; request?: string; response?: string; errors?: string; children?: React.ReactNode }) {
   return (
     <div className="ep flow">
       <h4><span className="chip">{method}</span><code>{path}</code></h4>
       <p>{summary}</p>
-      <dl className="kv">
-        <dt>Auth</dt><dd>{auth}</dd>
-        {errors ? (<><dt>Errors</dt><dd>{errors}</dd></>) : null}
-      </dl>
+      {errors ? <p className="small muted">Errors: {errors}</p> : null}
       {children}
       {request ? (<><p className="label">Request body</p><Code>{request}</Code></>) : null}
       {response ? (<><p className="label">Response</p><Code>{response}</Code></>) : null}
@@ -430,10 +452,10 @@ export default function DocsPage() {
   return (
     <Site active="/docs">
       <header className="page-head">
-        <h1>Developer documentation</h1>
-        <p className="lede">
-          Everything on one page: two quickstarts, the API as implemented, the configuration shapes, connectors, error codes, limits and self-hosting. In every snippet{" "}
-          <code>https://YOUR-RELAY</code> is the address of your Relay deployment and <code>rk_...</code> is your app's API key.
+        <h1>Developer docs</h1>
+        <p className="lede">Relay answers fixed questions about private data, so your app never holds the data.</p>
+        <p className="small muted">
+          In snippets, <code>https://YOUR-RELAY</code> is your Relay deployment and <code>rk_...</code> is your app's API key.
         </p>
       </header>
 
@@ -446,262 +468,265 @@ export default function DocsPage() {
         </nav>
 
         <div className="read">
+          {/* ---------- start here (the personal-mode quickstart) ---------- */}
+          <section className="flow" id="start">
+            <h2>Start here</h2>
+            <p className="lede">Four steps to a first answer. No account? Try the <Link href="/playground">playground</Link>.</p>
+
+            <ol className="numbered procedure" id="quickstart-personal">
+              <li className="flow">
+                <h3>Create an app, copy its key</h3>
+                <p>
+                  In <Link href="/console">the console</Link>, choose "People approve", then add your site's address under Settings. Sign-up needs an email, a password of 10 or
+                  more characters and a sign-up code (<code>relay-dev</code> locally).
+                </p>
+              </li>
+              <li className="flow">
+                <h3>Create a link token</h3>
+                <p>On your server. <code>subject</code> is your own opaque ID for the person.</p>
+                <Code>{S.linkToken}</Code>
+              </li>
+              <li className="flow">
+                <h3>Open the approval window</h3>
+                <p>On your page. The person connects a source, picks 1, 7, 30 or 90 days, and approves.</p>
+                <Code>{S.sdk}</Code>
+              </li>
+              <li className="flow">
+                <h3>Ask the question</h3>
+                <p>On your server, with the grant ID.</p>
+                <Code>{S.run}</Code>
+                <Code>{S.runRes}</Code>
+              </li>
+            </ol>
+
+            <Fold title="Receipts and ending access">
+              <p>After approving, the person gets a private receipts link. It lists every answer and lets them end access and remove sources. Your app never receives that link.</p>
+              <p className="label">Fetch the receipt of an answer</p>
+              <Code>{S.receipt}</Code>
+              <p className="label">End a grant</p>
+              <Code>{S.revoke}</Code>
+              <p className="small muted">Afterwards every operation under the grant returns <code>grant_revoked</code>.</p>
+            </Fold>
+            <p className="small muted">
+              <code>find_slots</code> needs nothing registered. <code>rank_options</code>, <code>aggregate</code> and <code>profile</code> need{" "}
+              <a href="#config">definitions</a> first, named in the link token.
+            </p>
+          </section>
+
           {/* ---------- concepts ---------- */}
           <section className="flow" id="concepts">
-            <h2>Concepts</h2>
+            <h2>Terms and secrets</h2>
             <dl className="terms">
-              <div><dt>App</dt><dd>Your product, registered in the console. It has one API key and a mode: personal or company.</dd></div>
-              <div><dt>Definition</dt><dd>Something you register in advance: a candidate set, a check, a total or a profile form.</dd></div>
-              <div><dt>Grant</dt><dd>Permission to run named operations. A person approves it, or a company sets it as policy.</dd></div>
-              <div><dt>Operation</dt><dd>One of five fixed computations. Your server calls it with a grant ID and gets a result.</dd></div>
-              <div><dt>Contract</dt><dd>The public rules of an operation: input, output and limits. See <Link href="/contracts">Contracts</Link>.</dd></div>
-              <div><dt>Budget</dt><dd>How much a grant may learn per operation in 30 days, counted in bits.</dd></div>
-              <div><dt>Receipt</dt><dd>The log entry for one released result. Each result carries its receipt ID.</dd></div>
-              <div><dt>Agent token</dt><dd>A bearer token for one grant. An AI agent uses it over MCP.</dd></div>
+              <div><dt>App</dt><dd>Your product in the console. One API key, one mode: personal or company.</dd></div>
+              <div><dt>Operation</dt><dd>One of five fixed kinds of question. The console calls it a question.</dd></div>
+              <div><dt>Contract</dt><dd>An operation's public rules: input, output, limits. See <Link href="/contracts">Contracts</Link>.</dd></div>
+              <div><dt>Definition</dt><dd>What you register in advance: a candidate set, check, total or profile form.</dd></div>
+              <div><dt>Grant</dt><dd>Permission to run named operations: a person's approval, or a company's permission.</dd></div>
+              <div><dt>Budget</dt><dd>How much a grant may learn per operation in 30 days, in bits.</dd></div>
+              <div><dt>Receipt</dt><dd>The log entry of one released answer. Every result carries its ID.</dd></div>
             </dl>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Secret</th><th>Prefix</th><th>Who holds it</th><th>What it can do</th></tr></thead>
+                <thead><tr><th>Secret</th><th>Prefix</th><th>Held by</th><th>What it can do</th></tr></thead>
                 <tbody>
-                  <tr><td>API key</td><td><code>rk_</code></td><td>Your server only</td><td>Create link tokens, run operations, read and revoke grants, issue agent tokens, read and write configuration.</td></tr>
-                  <tr><td>Link token</td><td><code>rl_</code></td><td>Your page, then the consent window</td><td>Open one consent session. Valid for 30 minutes, usable once.</td></tr>
-                  <tr><td>Grant ID</td><td><code>gr_</code></td><td>Your server</td><td>Nothing on its own. It only works together with your API key.</td></tr>
-                  <tr><td>Agent token</td><td><code>rg_</code></td><td>One AI agent</td><td>Call the operations of one grant over MCP.</td></tr>
-                  <tr><td>Receipts link</td><td><code>rr_</code></td><td>The person</td><td>Open their receipts page, revoke grants, remove sources. Your app never receives it.</td></tr>
+                  <tr><td>API key</td><td><code>rk_</code></td><td>Your server only</td><td>Everything in the app API.</td></tr>
+                  <tr><td>Link token</td><td><code>rl_</code></td><td>Your page, then the approval window</td><td>Open one approval. 30 minutes, one use.</td></tr>
+                  <tr><td>Grant ID</td><td><code>gr_</code></td><td>Your server</td><td>Nothing without your API key.</td></tr>
+                  <tr><td>Agent token</td><td><code>rg_</code></td><td>One AI agent</td><td>Call one grant's operations over MCP.</td></tr>
+                  <tr><td>Receipts link</td><td><code>rr_</code></td><td>The person</td><td>See receipts, end access, remove sources.</td></tr>
                 </tbody>
               </table>
             </div>
           </section>
 
-          {/* ---------- quickstart personal ---------- */}
-          <section className="flow" id="quickstart-personal">
-            <h2>Quickstart: personal mode</h2>
-            <p className="lede">A person approves your app in a consent window. Your server then runs operations under the grant. This example uses <code>find_slots</code>, which needs no registered definition.</p>
-
-            <ol className="numbered procedure">
-              <li className="flow">
-                <h3>Create an account in the console</h3>
-                <p>Open <Link href="/console">the console</Link> and create an account with your email, a password of at least 10 characters and a sign-up code. On a local development server the code is <code>relay-dev</code>.</p>
-              </li>
-              <li className="flow">
-                <h3>Create an app and register your site's origin</h3>
-                <p>
-                  Choose personal mode and enter the web address of the page that will open the consent window, for example <code>https://app.example.com</code>. Origins must use https;
-                  http is accepted for <code>localhost</code> and <code>127.0.0.1</code>. An app can have up to 10 origins. The API key is shown once. Keep it on your server.
-                </p>
-              </li>
-              <li className="flow">
-                <h3>Create a link token on your server</h3>
-                <p><code>subject</code> is your own ID for the person. Use an opaque ID, since Relay stores it as sent. <code>origin</code> must be one of the app's registered origins.</p>
-                <Code>{S.linkToken}</Code>
-                <Code>{S.linkTokenRes}</Code>
-                <p>The link token is valid for 30 minutes and can be used once. Never create link tokens in the browser, because that needs your API key.</p>
-              </li>
-              <li className="flow">
-                <h3>Open the consent window with the SDK</h3>
-                <Code>{S.sdk}</Code>
-                <p>
-                  The person sees what your app gets and what it never sees, connects a source, chooses how long access lasts (1, 7, 30 or 90 days) and approves or declines. Your
-                  page receives only an opaque grant ID.
-                </p>
-              </li>
-              <li className="flow">
-                <h3>Run an operation from your server</h3>
-                <Code>{S.run}</Code>
-                <Code>{S.runRes}</Code>
-                <p>
-                  <code>date_from</code> must lie between today and 60 days ahead. Asking the same question again within the contract's time window returns the stored answer with{" "}
-                  <code>"cached": true</code> and does not use budget.
-                </p>
-              </li>
-              <li className="flow">
-                <h3>The person's receipts link</h3>
-                <p>
-                  After approving, the person sees a private link to their receipts page in the consent window. The page lists every operation with what was released and lets them revoke
-                  access and remove sources. There is no account behind it, so the window asks them to keep the link. Your app does not receive this link and cannot show it again
-                  later.
-                </p>
-                <p>Your server can fetch the receipt for any result it received:</p>
-                <Code>{S.receipt}</Code>
-                <Code>{S.receiptRes}</Code>
-              </li>
-              <li className="flow">
-                <h3>Revoke</h3>
-                <p>Your app can end a grant at any time. The person can do the same from their receipts page. After that, every operation under the grant returns <code>grant_revoked</code>.</p>
-                <Code>{S.revoke}</Code>
-              </li>
-            </ol>
-
-            <div className="notice">
-              <Icon name="info" />
-              <p>
-                <b>Other operations.</b> <code>rank_options</code>, <code>aggregate</code> and <code>profile</code> need definitions first. Register them in the console or with{" "}
-                <code>PUT /api/v1/config</code>, then name the IDs when you create the link token. See <a href="#config">Configuration shapes</a>.
-              </p>
-            </div>
-          </section>
-
           {/* ---------- quickstart company ---------- */}
           <section className="flow" id="quickstart-company">
-            <h2>Quickstart: company mode</h2>
-            <p className="lede">Your company puts data it already holds behind Relay and decides which questions may be asked. Agents and vendors get the answers.</p>
+            <h2>Company quickstart</h2>
+            <p className="lede">Your company keeps its data and decides which questions agents may ask.</p>
 
             <ol className="numbered procedure">
               <li className="flow">
-                <h3>Create a company-mode app</h3>
-                <p>In <Link href="/console">the console</Link>, create an app and choose company mode. Copy the API key when it is shown.</p>
+                <h3>Create a company app</h3>
+                <p>In <Link href="/console">the console</Link>, choose "Your company decides". Copy the API key.</p>
               </li>
               <li className="flow">
-                <h3>Add a data connector, or use the sample one</h3>
-                <p>
-                  On the app's page, add a Postgres database (a connection string) or a REST API (a base address and an optional auth header). The console shows the connector's ID,
-                  which starts with <code>con_</code>. Use a read-only database user. To try things first, use the built-in connector <code>sample</code>, which reads two demo tables:{" "}
-                  <code>demo_orders</code> and <code>demo_customers</code>.
-                </p>
+                <h3>Connect your data</h3>
+                <p>Data tab: add a Postgres database or a REST API. Or skip this and use the built-in <code>sample</code> connector.</p>
               </li>
               <li className="flow">
                 <h3>Register checks and totals</h3>
-                <p>Paste the definitions into the configuration editor on the app's page, or send them from your server. The request replaces the whole configuration of the app.</p>
+                <p>Questions tab: paste the <a href="#config">definitions</a> or load the example, then "Save questions". Or send them from your server.</p>
                 <Code>{S.putConfig}</Code>
-                <p>The shapes are in <a href="#config">Configuration shapes</a>. The console can load a working example that uses the sample connector.</p>
               </li>
               <li className="flow">
-                <h3>Create a policy grant in the console</h3>
-                <p>
-                  Give it a label, tick the operations (<code>check</code>, <code>aggregate</code>) and set how many days it is valid (1 to 365, default 90). The grant covers every
-                  check and total registered at that moment and pins each one by hash. If you change a definition later, create a new policy grant.
-                </p>
+                <h3>Create a permission</h3>
+                <p>Access tab: a name, the kinds of question, and 1 to 365 days (default 90), then "Create permission".</p>
+                <p className="small muted">It covers every check and total registered at that moment, pinned by hash. Changed a definition? Create a new permission.</p>
               </li>
               <li className="flow">
-                <h3>Call <code>check</code></h3>
+                <h3>Ask a check</h3>
                 <Code>{S.check}</Code>
                 <Code>{S.checkRes}</Code>
               </li>
               <li className="flow">
-                <h3>Give an agent an MCP token</h3>
-                <p>Press "Agent token" next to the grant in the console, or call the API. The token works for this one grant only. Issuing a new one retires the old one.</p>
+                <h3>Give an agent a token</h3>
+                <p>Press "Get agent token" next to the permission, or call the API. A new token retires the old one.</p>
                 <Code>{S.agentToken}</Code>
-                <Code>{S.agentTokenRes}</Code>
-                <p>Add the server to Claude Code:</p>
+                <p className="label">Add it to Claude Code</p>
                 <Code>{S.claude}</Code>
-                <p>The agent now sees one tool per operation in the grant. It can ask the registered questions. It has no way to read the records.</p>
               </li>
             </ol>
+            <p className="small muted">The agent gets one tool per operation in the grant. It cannot read the records. "End access" in the console stops the permission and its token.</p>
           </section>
 
           {/* ---------- API ---------- */}
           <section className="flow" id="api">
             <h2>API reference</h2>
-            <p>
-              All bodies are JSON objects. Responses are JSON with <code>cache-control: no-store</code>. An empty request body is read as <code>{"{}"}</code>. Unless noted, a request
-              body may be at most 200,000 characters. Every failure has the same shape and an HTTP status that matches the <a href="#errors">error code</a>:
-            </p>
+            <p>JSON in, JSON out. Every failure has this shape, with a matching HTTP status and <a href="#errors">error code</a>.</p>
             <Code>{S.error}</Code>
 
-            <h3 id="operations">App API</h3>
-            <p>Called from your server with <code>Authorization: Bearer rk_...</code>. A missing or unknown key gives <code>401 unauthorized</code>.</p>
-
-            <Ep method="POST" path="/api/v1/link-tokens" auth="API key" summary="Start one consent session for one person. Personal-mode apps only."
-              errors="wrong_mode, invalid_operations, invalid_origin, origin_not_registered, missing_scope, unknown_id, invalid_return_url, invalid_subject"
-              request={S.linkScoped} response={S.linkTokenRes}>
-              <ul>
-                <li><code>subject</code> (required): your ID for the person, 1 to 120 characters. The same subject always maps to the same person in Relay.</li>
-                <li><code>operations</code> (required): one or more of <code>find_slots</code>, <code>rank_options</code>, <code>aggregate</code>, <code>profile</code>.</li>
-                <li><code>origin</code> (required): a registered origin of the app.</li>
-                <li><code>candidate_sets</code>, <code>aggregates</code>, <code>profiles</code>: 1 to 5 registered IDs each. Required when the matching operation is in the list.</li>
-                <li><code>return_url</code> (optional): a page on the same origin, up to 500 characters. Relay sends the person back there when the consent screen was opened as a full page. See <a href="#sdk">Browser SDK</a>.</li>
-              </ul>
-              <p className="small muted">Status 201.</p>
-            </Ep>
-
-            <Ep method="POST" path="/api/v1/operations/{name}" auth="API key" summary="Run one operation under a grant. name is find_slots, rank_options, check, aggregate or profile."
-              errors="unknown_operation, grant_not_found, grant_revoked, grant_expired, operation_not_granted, wrong_mode, invalid_input, the operation's own input errors, over_contract_limit, budget_exhausted, no_source, source_unavailable, feed_unreachable, connector_missing, connector_mismatch, compute_failed, release_blocked"
-              request={`{ "grant_id": "gr_...", "input": { ... } }`} response={S.runRes}>
-              <ul>
-                <li><code>input</code> must match the operation's input schema in the <Link href="/contracts">contract</Link>.</li>
-                <li><code>cached</code> is true when a stored answer was returned. It then carries the receipt ID of the original release.</li>
-                <li><code>budget</code> is what is left for this grant and operation in the current 30-day period.</li>
-                <li>A refused request on one of your grants is written to the log. In personal mode the person sees it on their receipts page.</li>
-              </ul>
-            </Ep>
-
-            <Ep method="GET" path="/api/v1/grants/{id}" auth="API key" summary="Read a grant's status, scope and remaining budget per operation." errors="grant_not_found" response={S.grantRes}>
-              <p className="small muted"><code>kind</code> is <code>person</code> or <code>policy</code>. <code>status</code> is <code>active</code>, <code>revoked</code> or <code>expired</code>.</p>
-            </Ep>
-
-            <Ep method="DELETE" path="/api/v1/grants/{id}" auth="API key" summary="Revoke a grant. Its agent token stops working too." errors="grant_not_found" response={`{ "id": "gr_...", "status": "revoked" }`} />
-
-            <Ep method="POST" path="/api/v1/grants/{id}/agent-token" auth="API key" summary="Issue the bearer token an AI agent uses over MCP. One token per grant: a new one retires the old one."
-              errors="grant_not_found, grant_inactive" response={S.agentTokenRes}>
-              <p className="small muted">Status 201. No request body. Works for person grants and policy grants.</p>
-            </Ep>
-
-            <Ep method="GET" path="/api/v1/receipts/{id}" auth="API key" summary="Read the receipt of a released result. Only receipts of your own app are returned." errors="receipt_not_found" response={S.receiptRes} />
-
-            <Ep method="GET" path="/api/v1/config" auth="API key" summary="Read the app's registered definitions, each with the hash that grants pin." response={S.configRes} />
-
-            <Ep method="PUT" path="/api/v1/config" auth="API key" summary="Replace the app's whole configuration. Sections you leave out are removed. The body may be up to 400,000 characters."
-              errors="invalid_config" request={`{ "candidate_sets": { ... }, "checks": { ... }, "aggregates": { ... }, "profiles": { ... } }`} response={S.configRes}>
-              <p className="small muted">Changing a definition changes its hash. Grants that pinned the old hash get <code>definition_changed</code> for that definition.</p>
-            </Ep>
-
-            <h3>Public</h3>
-            <Ep method="GET" path="/api/v1/contracts" auth="None" summary="The contract catalogue in machine-readable form, each contract with its hash." response={S.contractsRes} />
-            <Ep method="GET" path="/api/health" auth="None" summary="Liveness check. ai is model when a model key is configured and rules otherwise." response={S.healthRes} />
-
-            <h3>Agents</h3>
-            <Ep method="POST" path="/api/mcp" auth="Agent token: Authorization: Bearer rg_..." summary="The MCP server. JSON-RPC 2.0 over HTTP, one message per request. See the MCP section below.">
-              <p className="small muted"><code>GET /api/mcp</code> answers 405.</p>
-            </Ep>
-
-            <h3>Consent window</h3>
-            <p>
-              These endpoints are used by Relay's own consent page at <code>/connect/{"{link_token}"}</code>. The link token in the path is the credential. You do not call them from
-              your product; they are listed so that you can see what the window does. All of them fail with <code>link_not_found</code>, <code>link_used</code> or{" "}
-              <code>link_expired</code> when the link is no longer usable.
+            <h3 id="operations">Endpoints</h3>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Endpoint</th><th>Auth</th><th>What it does</th></tr></thead>
+                <tbody>
+                  <tr><td><code>POST /api/v1/link-tokens</code></td><td>API key</td><td>Start one approval for one person.</td></tr>
+                  <tr><td><code>POST /api/v1/operations/{"{name}"}</code></td><td>API key</td><td>Run one operation under a grant.</td></tr>
+                  <tr><td><code>GET /api/v1/grants/{"{id}"}</code></td><td>API key</td><td>Status, scope and budget left.</td></tr>
+                  <tr><td><code>DELETE /api/v1/grants/{"{id}"}</code></td><td>API key</td><td>End a grant and its agent token.</td></tr>
+                  <tr><td><code>POST /api/v1/grants/{"{id}"}/agent-token</code></td><td>API key</td><td>Issue the token an agent uses.</td></tr>
+                  <tr><td><code>GET /api/v1/receipts/{"{id}"}</code></td><td>API key</td><td>Receipt of one released result.</td></tr>
+                  <tr><td><code>GET /api/v1/config</code></td><td>API key</td><td>Read the definitions and their hashes.</td></tr>
+                  <tr><td><code>PUT /api/v1/config</code></td><td>API key</td><td>Replace the whole configuration.</td></tr>
+                  <tr><td><code>GET /api/v1/contracts</code></td><td>None</td><td>The contract catalogue, with hashes.</td></tr>
+                  <tr><td><code>GET /api/health</code></td><td>None</td><td>Liveness check.</td></tr>
+                  <tr><td><code>POST /api/mcp</code></td><td>Agent token</td><td>The <a href="#mcp">MCP server</a>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="small muted">
+              API key: <code>Authorization: Bearer rk_...</code>, from your server. Accounts, apps, connectors, permissions and branding are managed in the console only.
             </p>
-            <Ep method="GET" path="/api/connect/{token}" auth="Link token in the path" summary="Everything the consent screen shows: app name, operations with the contract wording, the scoped definitions, and which sources are needed and connected." response={S.connectState} />
-            <Ep method="POST" path="/api/connect/{token}/sources" auth="Link token in the path" summary="Connect a source for the person. The body may be up to 4,200,000 characters."
-              errors="too_many_sources, unknown_source, too_large, not_a_calendar, feed_unreachable, invalid_url, blocked_host, empty_file, not_text, not_a_bank_export"
-              request={S.addSource} response={`{ "id": "con_...", "kind": "calendar_ics", "label": "work.ics", "added_at": "..." }`}>
-              <p className="small muted">Status 201. One object per request; the block below shows one example per kind. <code>timezone</code> falls back to Europe/Berlin.</p>
-            </Ep>
-            <Ep method="DELETE" path="/api/connect/{token}/sources/{id}" auth="Link token in the path" summary="Remove a connected source." errors="source_not_found" response={`{ "ok": true }`} />
-            <Ep method="POST" path="/api/connect/{token}/propose" auth="Link token in the path" summary="Suggest profile facts from the person's documents for the person to review. Nothing here goes to the app. engine is ai or rules."
-              errors="no_source" response={S.proposeRes} />
-            <Ep method="POST" path="/api/connect/{token}/approve" auth="Link token in the path" summary="Create the grant. days is 1, 7, 30 or 90; any other value becomes 30. facts holds the ticked profile facts; values that are not registered options are dropped."
-              errors="missing_source" request={S.approve} response={S.approveRes}>
-              <p className="small muted">Status 201. The window then tells the opening page <code>relay:granted</code> with the grant ID.</p>
-            </Ep>
-            <Ep method="POST" path="/api/connect/{token}/deny" auth="Link token in the path" summary="Decline. The link is used up and the refusal is logged." response={`{ "origin": "https://app.example.com", "return_url": null }`} />
-            <Ep method="GET" path="/api/oauth/google/start?token={link_token}" auth="Link token in the query" summary="Redirects to Google's sign-in page and asks for the free/busy permission only. Available when the deployment has Google credentials." errors="google_not_configured" />
-            <Ep method="GET" path="/api/oauth/google/callback" auth="One-time state value from the start step" summary="Stores the Google refresh token encrypted as a calendar source and redirects back to the consent window. A sign-in attempt is valid for 15 minutes." errors="invalid_state, google_failed" />
 
-            <h3>Receipts page</h3>
-            <p>Used by the person's receipts page at <code>/r/{"{receipt_token}"}</code>. The receipt token in the path is the credential.</p>
-            <Ep method="POST" path="/api/r/{token}/revoke" auth="Receipt token in the path" summary="The person revokes one of their grants." errors="not_found, grant_not_found" request={`{ "grant_id": "gr_..." }`} response={`{ "ok": true }`} />
-            <Ep method="POST" path="/api/r/{token}/disconnect" auth="Receipt token in the path" summary="The person removes one of their sources." errors="not_found, source_not_found" request={`{ "connection_id": "con_..." }`} response={`{ "ok": true }`} />
+            <Fold title="Parameters, bodies and errors">
+              <p className="small muted">
+                An empty body is read as <code>{"{}"}</code>. Responses carry <code>cache-control: no-store</code>. A missing or unknown key gives <code>401 unauthorized</code>.
+              </p>
+              <Ep method="POST" path="/api/v1/link-tokens" summary="Personal-mode apps only. Status 201."
+                errors="wrong_mode, invalid_operations, invalid_origin, origin_not_registered, missing_scope, unknown_id, invalid_return_url, invalid_subject"
+                request={S.linkScoped} response={S.linkTokenRes}>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+                    <tbody>
+                      <tr><td><code>subject</code></td><td>Required. Your ID for the person, 1 to 120 characters, stored as sent: use an opaque ID. Same subject, same person.</td></tr>
+                      <tr><td><code>operations</code></td><td>Required. One or more of <code>find_slots</code>, <code>rank_options</code>, <code>aggregate</code>, <code>profile</code>.</td></tr>
+                      <tr><td><code>origin</code></td><td>Required. A registered origin of the app.</td></tr>
+                      <tr><td><code>candidate_sets</code>, <code>aggregates</code>, <code>profiles</code></td><td>1 to 5 registered IDs each. Required when the matching operation is listed.</td></tr>
+                      <tr><td><code>return_url</code></td><td>Optional. A page on the same origin, up to 500 characters, for the <a href="#sdk">redirect fallback</a>.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="small muted">Server only: creating a link token needs your API key.</p>
+              </Ep>
 
-            <h3>Demo backends</h3>
-            <p>
-              The routes under <code>/api/demo/</code> are the backends of the five built-in demo apps. They are not part of Relay's API. They call the endpoints above with
-              the demo apps' own API keys, the same way your server would. The support demo also reads its own sample table, to show what stayed inside.
-            </p>
-            <p className="small muted">Account, app, connector and policy-grant management happens in the console. There is no REST endpoint for those steps in this version.</p>
+              <Ep method="POST" path="/api/v1/operations/{name}" summary="name is find_slots, rank_options, check, aggregate or profile. input must match the contract's input schema."
+                errors="unknown_operation, grant_not_found, grant_revoked, grant_expired, operation_not_granted, wrong_mode, invalid_input, the operation's own input errors, over_contract_limit, budget_exhausted, no_source, source_unavailable, feed_unreachable, connector_missing, connector_mismatch, compute_failed, release_blocked"
+                request={`{ "grant_id": "gr_...", "input": { ... } }`}>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+                    <tbody>
+                      <tr><td><code>cached</code></td><td>True for a stored answer. It carries the original receipt ID and uses no budget.</td></tr>
+                      <tr><td><code>budget</code></td><td>What is left for this grant and operation in the 30-day period.</td></tr>
+                      <tr><td><code>contract</code></td><td>The rules that produced the result: operation, version, hash.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="small muted">Response: as in <a href="#start">Start here</a>. Refused requests on your grants are logged; in personal mode the person sees them.</p>
+              </Ep>
+
+              <Ep method="GET" path="/api/v1/grants/{id}" summary="kind is person or policy. status is active, revoked or expired." errors="grant_not_found" response={S.grantRes} />
+
+              <Ep method="DELETE" path="/api/v1/grants/{id}" summary="Its agent token stops working too." errors="grant_not_found" response={`{ "id": "gr_...", "status": "revoked" }`} />
+
+              <Ep method="POST" path="/api/v1/grants/{id}/agent-token" summary="Status 201. No body. One token per grant; a new one retires the old. For person and policy grants."
+                errors="grant_not_found, grant_inactive" response={S.agentTokenRes} />
+
+              <Ep method="GET" path="/api/v1/receipts/{id}" summary="Only receipts of your own app are returned." errors="receipt_not_found" response={S.receiptRes} />
+
+              <Ep method="GET" path="/api/v1/config" summary="Each definition comes with the hash that grants pin." response={S.configRes} />
+
+              <Ep method="PUT" path="/api/v1/config" summary="Sections you leave out are removed. Body up to 400,000 characters. Responds like GET. A changed definition gets a new hash; grants pinning the old one get definition_changed."
+                errors="invalid_config" request={`{ "candidate_sets": { ... }, "checks": { ... }, "aggregates": { ... }, "profiles": { ... } }`} />
+
+              <Ep method="GET" path="/api/v1/contracts" summary="Machine-readable contracts, each with its hash." response={S.contractsRes} />
+              <Ep method="GET" path="/api/health" summary="ai is model when a model key is configured and rules otherwise." response={S.healthRes} />
+              <Ep method="POST" path="/api/mcp" summary="JSON-RPC 2.0 over HTTP, one message per request. GET /api/mcp answers 405." />
+            </Fold>
+
+            <Fold title="Approval window endpoints">
+              <p className="small muted">
+                Used by Relay's own pages at <code>/connect/{"{link_token}"}</code> and <code>/r/{"{receipt_token}"}</code>, not by you. The token in the path is the
+                credential. A link that is no longer usable gives <code>link_not_found</code>, <code>link_used</code> or <code>link_expired</code>.
+              </p>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Endpoint</th><th>What it does</th><th>Errors</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>GET /api/connect/{"{token}"}</code></td><td>All the window shows: app name and branding, operations with contract wording, scoped definitions, sources needed and connected.</td><td></td></tr>
+                    <tr><td><code>POST /api/connect/{"{token}"}/sources</code></td><td>Connect a source. Status 201. Body up to 4,200,000 characters, one object per request. <code>timezone</code> falls back to Europe/Berlin.</td><td><code>too_many_sources</code>, <code>unknown_source</code>, <code>too_large</code>, <code>not_a_calendar</code>, <code>feed_unreachable</code>, <code>invalid_url</code>, <code>blocked_host</code>, <code>empty_file</code>, <code>not_text</code>, <code>not_a_bank_export</code></td></tr>
+                    <tr><td><code>DELETE /api/connect/{"{token}"}/sources/{"{id}"}</code></td><td>Remove a source. Returns <code>{'{ "ok": true }'}</code>.</td><td><code>source_not_found</code></td></tr>
+                    <tr><td><code>POST /api/connect/{"{token}"}/propose</code></td><td>Suggest profile facts from the person's documents, for their review. Nothing goes to the app. <code>engine</code> is <code>ai</code> or <code>rules</code>.</td><td><code>no_source</code></td></tr>
+                    <tr><td><code>POST /api/connect/{"{token}"}/approve</code></td><td>Create the grant. Status 201. <code>days</code> is 1, 7, 30 or 90; anything else becomes 30. <code>facts</code> holds the ticked profile facts; unregistered values are dropped. The opening page then gets <code>relay:granted</code> with the grant ID.</td><td><code>missing_source</code></td></tr>
+                    <tr><td><code>POST /api/connect/{"{token}"}/deny</code></td><td>Decline. The link is used up and the refusal is logged. Returns <code>origin</code> and <code>return_url</code>.</td><td></td></tr>
+                    <tr><td><code>GET /api/oauth/google/start?token={"{link_token}"}</code></td><td>Redirects to Google's sign-in for the free/busy permission only. Needs Google credentials on the deployment.</td><td><code>google_not_configured</code></td></tr>
+                    <tr><td><code>GET /api/oauth/google/callback</code></td><td>Auth: the one-time state value from the start step, valid 15 minutes. Stores the encrypted Google refresh token as a calendar source, then returns to the window.</td><td><code>invalid_state</code>, <code>google_failed</code></td></tr>
+                    <tr><td><code>POST /api/r/{"{token}"}/revoke</code></td><td>The person ends a grant. Body <code>{'{ "grant_id": "gr_..." }'}</code>, returns <code>{'{ "ok": true }'}</code>.</td><td><code>not_found</code>, <code>grant_not_found</code></td></tr>
+                    <tr><td><code>POST /api/r/{"{token}"}/disconnect</code></td><td>The person removes a source. Body <code>{'{ "connection_id": "con_..." }'}</code>, returns <code>{'{ "ok": true }'}</code>.</td><td><code>not_found</code>, <code>source_not_found</code></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="label">Window state</p>
+              <Code>{S.connectState}</Code>
+              <p className="label">Source bodies, one example per kind</p>
+              <Code>{S.addSource}</Code>
+              <Code>{`{ "id": "con_...", "kind": "calendar_ics", "label": "work.ics", "added_at": "..." }`}</Code>
+              <p className="label">Propose response</p>
+              <Code>{S.proposeRes}</Code>
+              <p className="label">Approve body and response</p>
+              <Code>{S.approve}</Code>
+              <Code>{S.approveRes}</Code>
+              <p className="small muted">
+                Not part of the API: <code>/api/demo/</code> and <code>/api/playground/</code>. They back the demos and the playground, calling the endpoints above with the demo
+                apps' own API keys.
+              </p>
+            </Fold>
           </section>
 
           {/* ---------- SDK ---------- */}
           <section className="flow" id="sdk">
             <h2>Browser SDK</h2>
-            <p>Load <code>/sdk/relay.js</code> from your Relay deployment. It defines one global, <code>Relay</code>, and is licensed under Apache-2.0.</p>
+            <p>Load <code>/sdk/relay.js</code> from your Relay deployment. One global, <code>Relay</code>. Apache-2.0.</p>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Call</th><th>What it does</th></tr></thead>
+                <thead><tr><th>Call or option</th><th>What it does</th></tr></thead>
                 <tbody>
-                  <tr><td><code>{"Relay.open({ linkToken })"}</code></td><td>Opens the consent window as a popup (460 by 780) and returns a promise.</td></tr>
-                  <tr><td><code>{"Relay.open({ linkToken, baseUrl })"}</code></td><td>Same, for a Relay deployment other than the one the script was loaded from.</td></tr>
-                  <tr><td><code>{'Relay.open({ linkToken, fallback: "redirect" })'}</code></td><td>If the browser blocks the popup, the consent screen opens as a full page in the same tab. Afterwards Relay sends the person to the link token's <code>return_url</code>.</td></tr>
-                  <tr><td><code>Relay.completed()</code></td><td>Call it on the <code>return_url</code> page. It reads <code>relay_status</code> and <code>relay_grant</code> from the address, removes them from the address bar, and returns the same outcome object as <code>Relay.open</code>, or <code>null</code> when there is nothing to read.</td></tr>
+                  <tr><td><code>{"Relay.open({ linkToken })"}</code></td><td>Opens the approval window. Returns a promise of the outcome.</td></tr>
+                  <tr><td><code>linkToken</code></td><td>Required. A string, or a promise of one.</td></tr>
+                  <tr><td><code>{'display: "popup"'}</code></td><td>Always use a pop-up window.</td></tr>
+                  <tr><td><code>{'fallback: "redirect"'}</code></td><td>Pop-up blocked? Open as a full page, then return to <code>return_url</code>.</td></tr>
+                  <tr><td><code>baseUrl</code></td><td>A Relay deployment other than the script's own.</td></tr>
+                  <tr><td><code>Relay.completed()</code></td><td>On the <code>return_url</code> page: returns the outcome, or <code>null</code>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Page is on</th><th>The window opens as</th></tr></thead>
+                <tbody>
+                  <tr><td>Relay's own origin</td><td>A dialog in the page. Escape or a click outside closes it.</td></tr>
+                  <tr><td>Any other origin</td><td>A pop-up window, 480 by 720.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -709,178 +734,303 @@ export default function DocsPage() {
               <table>
                 <thead><tr><th>Outcome</th><th>Meaning</th></tr></thead>
                 <tbody>
-                  <tr><td><code>{'{ status: "granted", grant_id }'}</code></td><td>The person approved. Send the grant ID to your server.</td></tr>
-                  <tr><td><code>{'{ status: "declined" }'}</code></td><td>The person declined. Nothing was shared.</td></tr>
-                  <tr><td><code>{'{ status: "closed" }'}</code></td><td>The window was closed without a decision.</td></tr>
-                  <tr><td>rejects with <code>popup_blocked</code></td><td>The browser blocked the popup and no fallback was set. Call <code>Relay.open</code> directly inside a click handler, or use the redirect fallback.</td></tr>
-                  <tr><td>rejects with <code>linkToken is required</code></td><td>No link token was passed.</td></tr>
+                  <tr><td><code>{'{ status: "granted", grant_id }'}</code></td><td>Approved. Send the grant ID to your server.</td></tr>
+                  <tr><td><code>{'{ status: "declined" }'}</code></td><td>Declined. Nothing was shared.</td></tr>
+                  <tr><td><code>{'{ status: "closed" }'}</code></td><td>Closed without a decision.</td></tr>
+                  <tr><td>rejects with <code>popup_blocked</code></td><td>The pop-up was blocked and no fallback was set.</td></tr>
+                  <tr><td>rejects with <code>linkToken is required</code></td><td>No link token, or the promise gave no string.</td></tr>
+                  <tr><td>rejects with your error or <code>link_failed</code></td><td>The <code>linkToken</code> promise rejected.</td></tr>
                 </tbody>
               </table>
             </div>
-            <p>
-              The SDK trusts a message only when it comes from the Relay origin and from the window it opened. The consent window sends its result only to the origin stored in the
-              link token. The consent and receipts pages refuse to be shown inside a frame.
-            </p>
-            <p>
-              With the redirect fallback the grant ID arrives in the address of your <code>return_url</code> page, where anyone could type one in. Read the grant on your server
-              with <code>GET /api/v1/grants/{"{id}"}</code> before you store it. A grant ID is of no use without your API key.
-            </p>
+            <Fold title="Pop-ups, redirects and safety">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Topic</th><th>What to know</th></tr></thead>
+                  <tbody>
+                    <tr><td>Pop-up blockers</td><td>Call <code>Relay.open</code> directly in a click handler. With a promise, the window opens at once and loads Relay when the token arrives.</td></tr>
+                    <tr><td>Redirect fallback</td><td>The person returns to <code>return_url</code> with <code>relay_status</code> and <code>relay_grant</code> in the address. <code>Relay.completed()</code> reads them once and removes them.</td></tr>
+                    <tr><td>Check the grant</td><td>Anyone could type a grant ID into that address. Read it with <code>GET /api/v1/grants/{"{id}"}</code> before you store it.</td></tr>
+                    <tr><td>Messages</td><td>The SDK trusts only messages from the Relay origin and the window it opened. The window answers only the link token's origin.</td></tr>
+                    <tr><td>Framing</td><td>Only Relay's own pages may frame the approval page. The receipts page and the console refuse every frame.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+          </section>
+
+          {/* ---------- branding ---------- */}
+          <section className="flow" id="branding">
+            <h2>Branding</h2>
+            <p>Apps where people approve can show their own logo in the approval window. Set it in the console's Branding tab.</p>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Setting</th><th>How</th></tr></thead>
+                <tbody>
+                  <tr><td>Upload a logo</td><td>PNG, JPEG, WebP, SVG or ICO, up to 150 KB.</td></tr>
+                  <tr><td>Fetch it from your website</td><td>Enter the address. Relay reads the site once and keeps a copy of its icon.</td></tr>
+                  <tr><td>Hide "Secured by Relay"</td><td>Tick the box. The line leaves the window.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="small muted">With a logo, the window shows your logo and app name in place of Relay's. There is no API for branding.</p>
           </section>
 
           {/* ---------- MCP ---------- */}
           <section className="flow" id="mcp">
-            <h2>MCP server for agents</h2>
-            <p>
-              <code>POST /api/mcp</code> speaks the Model Context Protocol as JSON-RPC 2.0 over HTTP. It is stateless and takes one message per request; batches are refused. The
-              only accepted credential is an agent token (<code>rg_...</code>), which is bound to one grant. API keys are not accepted here. OAuth sign-in for MCP is not built.
-            </p>
+            <h2>MCP for agents</h2>
+            <p><code>POST /api/mcp</code> speaks MCP as JSON-RPC 2.0 over HTTP, with an agent token (<code>rg_...</code>) bound to one grant.</p>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Method</th><th>Result</th></tr></thead>
                 <tbody>
-                  <tr><td><code>initialize</code></td><td>Server info and the <code>tools</code> capability. The protocol version the client asked for is echoed; the default is <code>2025-06-18</code>.</td></tr>
-                  <tr><td><code>tools/list</code></td><td>One tool per operation in the grant. The name is the operation name. The description is the contract's summary plus what is allowed under this grant. Input and output schemas come from the contract.</td></tr>
-                  <tr><td><code>tools/call</code></td><td>Runs the operation through the same pipeline as the REST API. The result is in <code>structuredContent</code> and as JSON text in <code>content</code>. <code>_meta</code> carries <code>receipt_id</code>, <code>cached</code> and <code>budget</code>.</td></tr>
+                  <tr><td><code>initialize</code></td><td>Server info and the <code>tools</code> capability. Echoes the client's protocol version; default <code>2025-06-18</code>.</td></tr>
+                  <tr><td><code>tools/list</code></td><td>One tool per operation in the grant, named after it. Schemas come from the contract.</td></tr>
+                  <tr><td><code>tools/call</code></td><td>Runs the operation like the REST API. Result in <code>structuredContent</code> and as JSON text in <code>content</code>.</td></tr>
                   <tr><td><code>ping</code></td><td>An empty result.</td></tr>
-                  <tr><td><code>notifications/initialized</code>, <code>notifications/cancelled</code></td><td>Status 202 with no body.</td></tr>
+                  <tr><td><code>notifications/initialized</code>, <code>notifications/cancelled</code></td><td>Status 202, no body.</td></tr>
                 </tbody>
               </table>
             </div>
             <Code>{S.mcpCall}</Code>
             <Code>{S.mcpRes}</Code>
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>Failure</th><th>What the agent gets</th></tr></thead>
-                <tbody>
-                  <tr><td>An operation is refused (for example <code>budget_exhausted</code>)</td><td>A normal tool result with <code>isError: true</code> and the text <code>code: message</code>.</td></tr>
-                  <tr><td>Missing, unknown or revoked token</td><td>HTTP 401 and JSON-RPC error <code>-32001</code>.</td></tr>
-                  <tr><td>A tool name that is not in the grant</td><td>JSON-RPC error <code>-32602</code>.</td></tr>
-                  <tr><td>Unknown method</td><td>JSON-RPC error <code>-32601</code>.</td></tr>
-                  <tr><td>Body is not JSON, or is a batch</td><td>HTTP 400 with <code>-32700</code> or <code>-32600</code>.</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <Fold title="Failures and rules">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Case</th><th>What the agent gets</th></tr></thead>
+                  <tbody>
+                    <tr><td>An operation is refused (for example <code>budget_exhausted</code>)</td><td>A normal tool result with <code>isError: true</code> and the text <code>code: message</code>.</td></tr>
+                    <tr><td>Missing, unknown or revoked token</td><td>HTTP 401 and JSON-RPC error <code>-32001</code>.</td></tr>
+                    <tr><td>A tool name that is not in the grant</td><td>JSON-RPC error <code>-32602</code>.</td></tr>
+                    <tr><td>Unknown method</td><td>JSON-RPC error <code>-32601</code>.</td></tr>
+                    <tr><td>Body is not JSON, or is a batch</td><td>HTTP 400 with <code>-32700</code> or <code>-32600</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul>
+                <li>Stateless. One message per request; batches are refused.</li>
+                <li>Only agent tokens are accepted. API keys are not. OAuth sign-in for MCP is not built.</li>
+                <li>A tool's description is the contract's summary plus what this grant allows.</li>
+                <li><code>_meta</code> of a result carries <code>receipt_id</code>, <code>cached</code> and <code>budget</code>.</li>
+              </ul>
+            </Fold>
           </section>
 
           {/* ---------- config ---------- */}
           <section className="flow" id="config">
-            <h2>Configuration shapes</h2>
-            <p>
-              An app's configuration has up to four sections: <code>candidate_sets</code>, <code>checks</code>, <code>aggregates</code> and <code>profiles</code>. Each section maps
-              an ID to a definition and can hold up to 30 entries. IDs use lowercase letters, digits, <code>-</code> and <code>_</code>, up to 40 characters. A <code>title</code> is
-              up to 80 characters and defaults to the ID. Grants pin each definition by hash, so a changed definition needs a new approval.
-            </p>
-
-            <h3 id="config-candidate-set">Candidate set, for <code>rank_options</code></h3>
-            <p>3 to 20 items. Each item has a unique <code>id</code>, a <code>label</code> of up to 80 characters and an optional <code>description</code>, cut at 300 characters. The person sees the labels in the consent window.</p>
-            <Code>{S.candidateSet}</Code>
-            <Code>{S.rankCall}</Code>
-
-            <h3 id="config-check">Check, for <code>check</code> (company mode)</h3>
-            <p>A check reads one record and tests it against conditions in order. The first condition that fails decides the reason code. This example uses a database connector and shows every operator.</p>
-            <Code>{S.checkSql}</Code>
-            <Code>{S.checkCall}</Code>
-            <ul>
-              <li><code>connector</code>: a connector ID from the console (<code>con_...</code>) or <code>sample</code>.</li>
-              <li><code>query</code> (database): one SELECT statement of up to 1,000 characters, without <code>;</code> and without comments. It may not contain words that write or change things, such as <code>insert</code>, <code>update</code>, <code>delete</code>, <code>drop</code>, <code>alter</code>, <code>create</code>, <code>grant</code>, <code>truncate</code>, <code>copy</code>, <code>call</code>, <code>do</code> or <code>set</code>, and may not read <code>information_schema</code>. The first row is used. On a Postgres connector Relay runs it inside a read-only transaction.</li>
-              <li><code>params</code>: up to 4 named parameters. Each has a <code>pattern</code>, a regular expression of up to 120 characters that the whole value must match. Values are passed to the query as <code>$1</code>, <code>$2</code> and so on, in the order they are listed. The caller must send exactly these parameters, as text of up to 64 characters.</li>
-              <li><code>conditions</code>: 1 to 15. <code>field</code> is a column name, or a dotted path such as <code>billing.overdue</code> for nested JSON. <code>fail</code> is the reason code: lowercase letters, digits and <code>_</code>, up to 40 characters. <code>ok</code> and <code>not_found</code> are reserved.</li>
-              <li>One answer may carry at most 4 bits, which allows 16 different reason codes including <code>ok</code> and <code>not_found</code>. Use at most 14 different fail codes. A check with more is refused with <code>over_contract_limit</code>.</li>
-            </ul>
+            <h2>Configuration</h2>
+            <p>Four sections, each mapping an ID to a definition. Register them in the console or with <code>PUT /api/v1/config</code>.</p>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Operator</th><th>The condition passes when</th></tr></thead>
+                <thead><tr><th>Section</th><th>Operation</th><th>Mode</th><th>Size</th></tr></thead>
                 <tbody>
-                  {CONDITION_OPS.map((op) => (<tr key={op}><td><code>{op}</code></td><td>{OP_HELP[op] ?? ""}</td></tr>))}
+                  <tr><td><a href="#config-candidate-set"><code>candidate_sets</code></a></td><td><code>rank_options</code></td><td>Personal</td><td>3 to 20 items</td></tr>
+                  <tr><td><a href="#config-check"><code>checks</code></a></td><td><code>check</code></td><td>Company</td><td>1 to 15 conditions, up to 4 parameters</td></tr>
+                  <tr><td><a href="#config-personal-total"><code>aggregates</code></a></td><td><code>aggregate</code></td><td>Personal or <a href="#config-company-total">company</a></td><td>2 to 7 boundaries</td></tr>
+                  <tr><td><a href="#config-profile"><code>profiles</code></a></td><td><code>profile</code></td><td>Personal</td><td>1 to 8 attributes, 2 to 12 options each</td></tr>
                 </tbody>
               </table>
             </div>
-            <p>With a REST connector, use <code>path</code> in place of <code>query</code>. Placeholders in braces are filled with the parameter values, URL-encoded. The API must answer with a JSON object. A 404 counts as "no record".</p>
-            <Code>{S.checkRest}</Code>
-
-            <h3 id="config-personal-total">Personal total, for <code>aggregate</code> (personal mode)</h3>
-            <p>Computed from the person's bank export.</p>
-            <Code>{S.personalTotal}</Code>
-            <Code>{S.totalCall}</Code>
-            <ul>
-              <li><code>direction</code>: <code>spend</code> or <code>income</code>.</li>
-              <li><code>category</code>: <code>all</code> or one of {CATEGORIES.map((c, i) => (<span key={c}>{i > 0 ? ", " : ""}<code>{c}</code></span>))}. For income, every incoming amount counts.</li>
-              <li><code>months</code>: 1, 3, 6 or 12. A month is counted as 30 days back from now.</li>
-              <li><code>metric</code>: <code>monthly_average</code> (the default) or <code>total</code>.</li>
-              <li><code>buckets</code>: 2 to 7 increasing numbers. They are the boundaries between ranges, so 4 boundaries give 5 ranges. A value equal to a boundary falls into the range above it.</li>
-            </ul>
-
-            <h3 id="config-company-total">Company total with a minimum group size, for <code>aggregate</code> (company mode)</h3>
-            <p>The query takes no parameters and must return one number in the first column of the first row. The same query rules as for checks apply.</p>
-            <Code>{S.companyTotal}</Code>
-            <Code>{S.companyTotalCall}</Code>
-            <ul>
-              <li><code>min_group</code>: if the number is below it, the answer is "too few to show" (<code>bucket</code> is -1). The default is 10. A company total must be a head count: the query has to start with <code>SELECT count(</code>, and the minimum cannot be set below 10.</li>
-              <li>A personal total needs a person's grant and a company total needs a policy grant. Otherwise the call fails with <code>wrong_mode</code>.</li>
-            </ul>
-
-            <h3 id="config-profile">Profile form, for <code>profile</code></h3>
-            <p>
-              1 to 8 attributes, each with 2 to 12 options. Labels are up to 60 characters. On the consent screen Relay suggests a value per attribute from the person's documents;
-              the person ticks what to share. <code>hints</code> (up to 12 words per option) help the rule-based suggestion find a match when no AI model is configured.
+            <p className="small muted">
+              Up to 30 entries per section. IDs: lowercase letters, digits, <code>-</code> and <code>_</code>, up to 40 characters. <code>title</code>: up to 80 characters,
+              defaults to the ID. Grants pin each definition by hash, so a changed definition needs a new approval.
             </p>
-            <Code>{S.profileForm}</Code>
+
+            <h3 id="config-candidate-set">Candidate set</h3>
+            <p>The options <code>rank_options</code> orders. The person sees the labels in the approval window.</p>
+            <Code>{S.rankCall}</Code>
+            <Fold title="Definition and fields">
+              <Code>{S.candidateSet}</Code>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>items</code></td><td>3 to 20.</td></tr>
+                    <tr><td><code>id</code></td><td>Unique within the set.</td></tr>
+                    <tr><td><code>label</code></td><td>Up to 80 characters.</td></tr>
+                    <tr><td><code>description</code></td><td>Optional. Cut at 300 characters.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+
+            <h3 id="config-check">Check</h3>
+            <p>Reads one record and tests conditions in order. The first failure gives the reason code.</p>
+            <Code>{S.checkCall}</Code>
+            <Fold title="Definition and fields">
+              <p className="label">With a database connector</p>
+              <Code>{S.checkSql}</Code>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>connector</code></td><td>A connector ID from the console (<code>con_...</code>) or <code>sample</code>.</td></tr>
+                    <tr><td><code>query</code></td><td>Database connectors. One SELECT of up to 1,000 characters, no <code>;</code>, no comments. No words that write or change things, such as <code>insert</code>, <code>update</code>, <code>delete</code>, <code>drop</code>, <code>alter</code>, <code>create</code>, <code>grant</code>, <code>truncate</code>, <code>copy</code>, <code>call</code>, <code>do</code> or <code>set</code>, and no <code>information_schema</code>. The first row is used. On Postgres it runs in a read-only transaction.</td></tr>
+                    <tr><td><code>path</code></td><td>REST connectors, in place of <code>query</code>. Placeholders in braces are filled with the URL-encoded parameter values. The API must answer with a JSON object. A 404 counts as "no record".</td></tr>
+                    <tr><td><code>params</code></td><td>Up to 4, each with a <code>pattern</code>: a regular expression of up to 120 characters the whole value must match. Passed to the query as <code>$1</code>, <code>$2</code> and so on, in listed order. The caller sends exactly these, as text of up to 64 characters.</td></tr>
+                    <tr><td><code>conditions</code></td><td>1 to 15. <code>field</code> is a column name, or a dotted path such as <code>billing.overdue</code> for nested JSON.</td></tr>
+                    <tr><td><code>fail</code></td><td>The reason code: lowercase letters, digits and <code>_</code>, up to 40 characters. <code>ok</code> and <code>not_found</code> are reserved.</td></tr>
+                    <tr><td>Fail codes</td><td>At most 14 different ones. An answer may carry 4 bits, which is 16 reason codes including <code>ok</code> and <code>not_found</code>. More is refused with <code>over_contract_limit</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="label">With a REST connector</p>
+              <Code>{S.checkRest}</Code>
+            </Fold>
+            <Fold title="Condition operators">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Operator</th><th>The condition passes when</th></tr></thead>
+                  <tbody>
+                    {CONDITION_OPS.map((op) => (<tr key={op}><td><code>{op}</code></td><td>{OP_HELP[op] ?? ""}</td></tr>))}
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+
+            <h3 id="config-personal-total">Personal total</h3>
+            <p>A range, computed from the person's bank export.</p>
+            <Code>{S.totalCall}</Code>
+            <Fold title="Definition and fields">
+              <Code>{S.personalTotal}</Code>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>direction</code></td><td><code>spend</code> or <code>income</code>.</td></tr>
+                    <tr><td><code>category</code></td><td><code>all</code> or one of {CATEGORIES.map((c, i) => (<span key={c}>{i > 0 ? ", " : ""}<code>{c}</code></span>))}. For income, every incoming amount counts.</td></tr>
+                    <tr><td><code>months</code></td><td>1, 3, 6 or 12. A month is 30 days back from now.</td></tr>
+                    <tr><td><code>metric</code></td><td><code>monthly_average</code> (the default) or <code>total</code>.</td></tr>
+                    <tr><td><code>buckets</code></td><td>2 to 7 increasing numbers: the boundaries between ranges, so 4 boundaries give 5 ranges. A value equal to a boundary falls into the range above it.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+
+            <h3 id="config-company-total">Company total</h3>
+            <p>A head count from your database, hidden when the group is too small.</p>
+            <Code>{S.companyTotalCall}</Code>
+            <Fold title="Definition and fields">
+              <Code>{S.companyTotal}</Code>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>query</code></td><td>No parameters. Must start with <code>SELECT count(</code> and return one number in the first column of the first row. The query rules of checks apply.</td></tr>
+                    <tr><td><code>min_group</code></td><td>Default 10, and not below 10. A number below it gives "too few to show" (<code>bucket</code> is -1).</td></tr>
+                    <tr><td><code>kind</code></td><td><code>personal</code> needs a person's grant, <code>company</code> a permission. Otherwise the call fails with <code>wrong_mode</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+
+            <h3 id="config-profile">Profile form</h3>
+            <p>Relay suggests a value per attribute from the person's documents. The person ticks what to share.</p>
             <Code>{S.profileCall}</Code>
+            <Fold title="Definition and fields">
+              <Code>{S.profileForm}</Code>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>attributes</code></td><td>1 to 8.</td></tr>
+                    <tr><td><code>options</code></td><td>2 to 12 per attribute.</td></tr>
+                    <tr><td><code>label</code></td><td>Up to 60 characters.</td></tr>
+                    <tr><td><code>hints</code></td><td>Up to 12 words per option. They help the rule-based suggestion when no AI model is configured.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
           </section>
 
           {/* ---------- connectors ---------- */}
           <section className="flow" id="connectors">
             <h2>Connectors</h2>
             <h3>Personal sources</h3>
-            <p>The person adds these in the consent window. One person can have up to 12 sources per app. Every stored secret is encrypted.</p>
+            <p>The person adds these in the approval window. Up to 12 per person and app, every stored secret encrypted.</p>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Source</th><th>Used by</th><th>What Relay stores</th><th>Notes</th></tr></thead>
+                <thead><tr><th>Source</th><th>Used by</th><th>What Relay stores</th></tr></thead>
                 <tbody>
-                  <tr><td><b>Calendar file</b> (.ics upload)</td><td><code>find_slots</code></td><td>Start, duration, time zone, repeat rule and skipped dates of each event. Titles, attendees, locations and descriptions are dropped while parsing.</td><td>Up to 5,000 events. Cancelled and "free" events are ignored. All-day events count only when marked busy.</td></tr>
-                  <tr><td><b>Live calendar address</b></td><td><code>find_slots</code></td><td>The address only.</td><td>Private https feeds from Google Calendar, Outlook, iCloud, Proton Calendar, Fastmail, Cal.com and Zoho. Fetched on each operation, up to 5 MB, 8 seconds.</td></tr>
-                  <tr><td><b>Google Calendar sign-in</b></td><td><code>find_slots</code></td><td>A refresh token limited to the free/busy permission.</td><td>Offered when the deployment has Google credentials. Reads busy times of the primary calendar.</td></tr>
-                  <tr><td><b>Document upload</b></td><td><code>rank_options</code>, <code>profile</code></td><td>The text, up to 400,000 characters per file.</td><td>Text files (.txt, .md, .csv, .json). At most 24,000 characters across all documents are used in one computation.</td></tr>
-                  <tr><td><b>Bank export</b> (CSV upload)</td><td><code>aggregate</code></td><td>Date, signed amount and category per row. Description and merchant text are dropped after categorising.</td><td>Needs a date column and an amount column (or debit and credit columns). Common German, Italian, Spanish and English column names are recognised. Up to 20,000 rows.</td></tr>
-                  <tr><td><b>Sample data</b></td><td>all personal operations</td><td>No personal data.</td><td>A built-in sample calendar, sample notes and a sample bank history for trying things.</td></tr>
+                  <tr><td>Calendar file (.ics)</td><td><code>find_slots</code></td><td>Event timing only. No titles, attendees, locations or descriptions.</td></tr>
+                  <tr><td>Live calendar address</td><td><code>find_slots</code></td><td>The address only.</td></tr>
+                  <tr><td>Google Calendar sign-in</td><td><code>find_slots</code></td><td>A refresh token limited to free/busy.</td></tr>
+                  <tr><td>Document upload</td><td><code>rank_options</code>, <code>profile</code></td><td>The text.</td></tr>
+                  <tr><td>Bank export (CSV)</td><td><code>aggregate</code></td><td>Date, signed amount and category per row.</td></tr>
+                  <tr><td>Sample data</td><td>All personal operations</td><td>No personal data.</td></tr>
                 </tbody>
               </table>
             </div>
-            <p className="small muted">The consent window accepts files of up to 4 MB.</p>
+            <Fold title="Formats and limits">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Source</th><th>Details</th></tr></thead>
+                  <tbody>
+                    <tr><td>Calendar file</td><td>Stored per event: start, duration, time zone, repeat rule, skipped dates. The rest is dropped while parsing. Up to 5,000 events. Cancelled and "free" events are ignored. All-day events count only when marked busy.</td></tr>
+                    <tr><td>Live calendar address</td><td>Private https feeds from Google Calendar, Outlook, iCloud, Proton Calendar, Fastmail, Cal.com and Zoho. Fetched on each operation, up to 5 MB, 8 seconds.</td></tr>
+                    <tr><td>Google Calendar sign-in</td><td>Offered when the deployment has Google credentials. Reads busy times of the primary calendar.</td></tr>
+                    <tr><td>Document upload</td><td>Text files (.txt, .md, .csv, .json), up to 400,000 characters per file. One computation uses at most 24,000 characters across all documents.</td></tr>
+                    <tr><td>Bank export</td><td>Needs a date and an amount column (or debit and credit). Common German, Italian, Spanish and English column names are recognised. Up to 20,000 rows. Description and merchant text are dropped after categorising.</td></tr>
+                    <tr><td>Sample data</td><td>A built-in sample calendar, sample notes and a sample bank history.</td></tr>
+                    <tr><td>Uploads</td><td>The approval window accepts files of up to 4 MB.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
 
             <h3>Company connectors</h3>
-            <p>Added on the app's page in the console.</p>
+            <p>Added on the app's Data tab in the console.</p>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Connector</th><th>Used by</th><th>What Relay stores</th><th>Notes</th></tr></thead>
+                <thead><tr><th>Connector</th><th>Used by</th><th>What Relay stores</th></tr></thead>
                 <tbody>
-                  <tr><td><b>Postgres</b></td><td><code>check</code>, <code>aggregate</code></td><td>The connection string.</td><td>Registered SELECT queries only, values passed as parameters, each run in a read-only transaction. Use a read-only database user as well. The host must be a public host name; IP addresses and private network names are refused.</td></tr>
-                  <tr><td><b>REST / JSON API</b></td><td><code>check</code></td><td>The base address and one optional auth header.</td><td>https only. GET requests to the registered path. Response up to 1 MB, 8 seconds, redirects are not followed.</td></tr>
-                  <tr><td><b>Sample tables</b> (<code>sample</code>)</td><td><code>check</code>, <code>aggregate</code></td><td>Nothing.</td><td>Two built-in demo tables, <code>demo_orders</code> and <code>demo_customers</code>.</td></tr>
+                  <tr><td>Postgres</td><td><code>check</code>, <code>aggregate</code></td><td>The connection string.</td></tr>
+                  <tr><td>REST / JSON API</td><td><code>check</code></td><td>The base address and one optional auth header.</td></tr>
+                  <tr><td>Sample tables (<code>sample</code>)</td><td><code>check</code>, <code>aggregate</code></td><td>Nothing.</td></tr>
                 </tbody>
               </table>
             </div>
+            <Fold title="Rules and limits">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Connector</th><th>Details</th></tr></thead>
+                  <tbody>
+                    <tr><td>Postgres</td><td>Registered SELECT queries only, values as parameters, each in a read-only transaction. Use a read-only database user too. The host must be a public host name; IP addresses and private network names are refused.</td></tr>
+                    <tr><td>REST / JSON API</td><td>https only. GET requests to the registered path. Response up to 1 MB, 8 seconds, redirects are not followed.</td></tr>
+                    <tr><td>Sample tables</td><td>Two built-in demo tables, <code>demo_orders</code> and <code>demo_customers</code>.</td></tr>
+                    <tr><td>Connector ID</td><td>Shown in the console, starting with <code>con_</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
           </section>
 
           {/* ---------- errors ---------- */}
           <section className="flow" id="errors">
             <h2>Error codes</h2>
-            <p>Branch on <code>error.code</code>. Messages are written for people and may change. Console forms show the message only.</p>
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>Code</th><th>HTTP</th><th>When</th></tr></thead>
-                <tbody>
-                  {ERRORS.map(([code, status, text]) => (<tr key={code}><td><code>{code}</code></td><td className="nowrap">{status}</td><td>{text}</td></tr>))}
-                </tbody>
-              </table>
-            </div>
-            <p className="small muted">A grant that was revoked, expired or changed needs a new approval: <code>grant_revoked</code>, <code>grant_expired</code>, <code>not_in_grant</code>, <code>definition_changed</code>, <code>operation_not_granted</code>.</p>
+            <p>Branch on <code>error.code</code>. Messages are for people and may change.</p>
+            {ERRORS.map((g) => (
+              <Fold key={g.group} title={g.group}>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>Code</th><th>HTTP</th><th>When</th></tr></thead>
+                    <tbody>
+                      {g.rows.map(([code, status, text]) => (<tr key={code}><td><code>{code}</code></td><td className="nowrap">{status}</td><td>{text}</td></tr>))}
+                    </tbody>
+                  </table>
+                </div>
+              </Fold>
+            ))}
+            <p className="small muted">
+              These need a new approval or permission: <code>grant_revoked</code>, <code>grant_expired</code>, <code>not_in_grant</code>, <code>definition_changed</code>,{" "}
+              <code>operation_not_granted</code>. Console forms show the message only.
+            </p>
           </section>
 
           {/* ---------- limits ---------- */}
           <section className="flow" id="limits">
             <h2>Limits</h2>
-            <h3>Disclosure budgets, from the contracts</h3>
+            <p>Disclosure budgets come from the <Link href="/contracts">contracts</Link>.</p>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Operation</th><th>Max per answer</th><th>New answers / 30 days</th><th>Total / 30 days</th><th>Same answer for</th></tr></thead>
@@ -897,72 +1047,84 @@ export default function DocsPage() {
                 </tbody>
               </table>
             </div>
-            <ul>
-              <li>Budgets are counted per person, per app and per operation, so a new approval by the same person does not reset them. The 30-day period starts when the person first appears for the app. In company mode the budget is per policy grant.</li>
-              <li>The budget is charged before data is read. A request that then fails in fetch or compute still counts.</li>
-              <li>Time windows for stored answers follow the UTC clock: a 24-hour window is one UTC day, a 1-hour window is one clock hour.</li>
-            </ul>
-
-            <h3>Sizes and counts</h3>
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>Thing</th><th>Limit</th></tr></thead>
-                <tbody>
-                  <tr><td>Request body</td><td>200,000 characters. Configuration: 400,000. Source upload: 4,200,000.</td></tr>
-                  <tr><td>Link token</td><td>30 minutes, one use, 1 to 5 IDs per section.</td></tr>
-                  <tr><td>Grant lifetime</td><td>Person: 1, 7, 30 or 90 days. Policy grant: 1 to 365 days, default 90.</td></tr>
-                  <tr><td>Origins per app</td><td>10</td></tr>
-                  <tr><td>Subject ID</td><td>120 characters</td></tr>
-                  <tr><td>Definitions</td><td>30 per section. Candidate set: 3 to 20 items. Check: 1 to 15 conditions with at most 14 different fail codes, up to 4 parameters. Total: 2 to 7 boundaries. Profile form: 1 to 8 attributes with 2 to 12 options.</td></tr>
-                  <tr><td>Sources per person and app</td><td>12</td></tr>
-                  <tr><td><code>find_slots</code></td><td>Start date from today to 60 days ahead. Window 3, 7 or 14 days. Slots of 30, 45 or 60 minutes on a 30-minute grid between 08:00 and 20:00 in the person's time zone. No slot starts within two hours from now. Up to 3 slots. Weekdays only unless <code>days</code> is <code>all</code>.</td></tr>
-                  <tr><td><code>rank_options</code></td><td><code>top_k</code> from 1 to 3.</td></tr>
-                  <tr><td>Agent tokens</td><td>One per grant.</td></tr>
-                  <tr><td>Console session</td><td>14 days.</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <Fold title="How budgets are counted">
+              <ul>
+                <li>Per person, per app and per operation. A new approval by the same person does not reset them.</li>
+                <li>The 30-day period starts when the person first appears for the app.</li>
+                <li>In company mode the budget is per permission.</li>
+                <li>Charged before data is read. A request that then fails in fetch or compute still counts.</li>
+                <li>The same question inside the contract's time window returns the stored answer and uses no budget.</li>
+                <li>Time windows follow the UTC clock: a 24-hour window is one UTC day, a 1-hour window is one clock hour.</li>
+              </ul>
+            </Fold>
+            <Fold title="Sizes and counts">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Thing</th><th>Limit</th></tr></thead>
+                  <tbody>
+                    <tr><td>Request body</td><td>200,000 characters. Configuration: 400,000. Source upload: 4,200,000.</td></tr>
+                    <tr><td>Link token</td><td>30 minutes, one use, 1 to 5 IDs per section.</td></tr>
+                    <tr><td><code>return_url</code></td><td>500 characters, same origin.</td></tr>
+                    <tr><td>Grant lifetime</td><td>Person: 1, 7, 30 or 90 days. Permission: 1 to 365 days, default 90.</td></tr>
+                    <tr><td>Origins per app</td><td>10. https only; http is accepted for <code>localhost</code> and <code>127.0.0.1</code>.</td></tr>
+                    <tr><td>Subject ID</td><td>120 characters</td></tr>
+                    <tr><td>Definitions</td><td>30 per section. Sizes per kind are under <a href="#config">Configuration</a>.</td></tr>
+                    <tr><td>Sources per person and app</td><td>12</td></tr>
+                    <tr><td><code>find_slots</code></td><td>Start date today to 60 days ahead. Window 3, 7 or 14 days. Slots of 30, 45 or 60 minutes on a 30-minute grid, 08:00 to 20:00 in the person's time zone. None within two hours from now. Up to 3 slots. Weekdays only unless <code>days</code> is <code>all</code>.</td></tr>
+                    <tr><td><code>rank_options</code></td><td><code>top_k</code> from 1 to 3.</td></tr>
+                    <tr><td>Agent tokens</td><td>One per grant.</td></tr>
+                    <tr><td>Branding logo</td><td>150 KB.</td></tr>
+                    <tr><td>Console session</td><td>14 days.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
           </section>
 
           {/* ---------- self-hosting ---------- */}
           <section className="flow" id="self-hosting">
             <h2>Self-hosting</h2>
-            <p>Relay is one Next.js application. You need Node.js 22.12 or newer; the test runner sets that minimum.</p>
-            <h3>Run it locally</h3>
+            <p>One Next.js application. Needs Node.js 22.12 or newer.</p>
             <Code>{S.local}</Code>
-            <ul>
-              <li>With no <code>DATABASE_URL</code>, Relay uses an embedded Postgres-compatible database stored in <code>./.relay-data</code>.</li>
-              <li>With no <code>RELAY_MASTER_KEY</code>, a fixed development key is used. It is not secret. Do not put real data into a development server.</li>
-              <li>With no <code>SIGNUP_CODE</code>, the sign-up code is <code>relay-dev</code>.</li>
-              <li>The five demo apps and their sample tables are created on first use.</li>
-            </ul>
-
-            <h3>Environment variables</h3>
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>Variable</th><th>Purpose</th><th>In production</th></tr></thead>
-                <tbody>
-                  <tr><td><code>RELAY_MASTER_KEY</code></td><td>64 hex characters. Wraps the keys that encrypt stored sources. Generate with <code>openssl rand -hex 32</code>.</td><td>Required. Relay does not run without it. Keep it stable and backed up: sources encrypted under it cannot be read without it.</td></tr>
-                  <tr><td><code>DATABASE_URL</code></td><td>Postgres connection string.</td><td>Use Postgres. Tables are created on first connection.</td></tr>
-                  <tr><td><code>APP_URL</code></td><td>Public address of the deployment. Used in consent links, receipts links, the MCP address and the Google redirect.</td><td>Set it to your https address.</td></tr>
-                  <tr><td><code>SIGNUP_CODE</code></td><td>The code a new client needs to create a console account.</td><td>Without it nobody can create an account.</td></tr>
-                  <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Key for the AI model used by <code>rank_options</code> and profile suggestions.</td><td>Optional. Without a key these run on rules.</td></tr>
-                  <tr><td><code>RELAY_MODEL</code></td><td>Model name. Default <code>claude-haiku-5-5</code>.</td><td>Optional.</td></tr>
-                  <tr><td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code></td><td>Turn on Google Calendar sign-in, limited to free/busy.</td><td>Optional. Register <code>APP_URL/api/oauth/google/callback</code> as the redirect address at Google.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p className="small muted">
-              Also read by the code: <code>RELAY_LLM=off</code> turns the model off even when a key is set, <code>RELAY_LLM_BASE_URL</code> points model calls at another address,
-              and <code>RELAY_DATA_DIR</code> moves the embedded database.
-            </p>
-
-            <h3>Production notes</h3>
-            <ul>
-              <li>Serve Relay over https on its own origin. The consent, receipts and console pages send headers that forbid framing and caching.</li>
-              <li>Relay only calls public https hosts on behalf of people and companies. Addresses that point into a private network are refused.</li>
-              <li>Billing, email receipts and OAuth for MCP are not built. See <Link href="/trust">Trust</Link> for the full list of limits.</li>
-            </ul>
+            <Fold title="Development defaults">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Not set</th><th>What happens</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>DATABASE_URL</code></td><td>An embedded Postgres-compatible database in <code>./.relay-data</code>.</td></tr>
+                    <tr><td><code>RELAY_MASTER_KEY</code></td><td>A fixed development key. It is not secret. Do not put real data into a development server.</td></tr>
+                    <tr><td><code>SIGNUP_CODE</code></td><td>The sign-up code is <code>relay-dev</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="small muted">The five demo apps and their sample tables are created on first use. The test runner sets the Node.js minimum.</p>
+            </Fold>
+            <Fold title="Environment variables">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Variable</th><th>Purpose</th><th>In production</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>RELAY_MASTER_KEY</code></td><td>64 hex characters. Wraps the keys that encrypt stored sources. Generate with <code>openssl rand -hex 32</code>.</td><td>Required; Relay does not run without it. Keep it stable and backed up: sources cannot be read without it.</td></tr>
+                    <tr><td><code>DATABASE_URL</code></td><td>Postgres connection string.</td><td>Use Postgres. Tables are created on first connection.</td></tr>
+                    <tr><td><code>APP_URL</code></td><td>Public address. Used in approval links, receipts links, the MCP address and the Google redirect.</td><td>Set it to your https address.</td></tr>
+                    <tr><td><code>SIGNUP_CODE</code></td><td>The code a new client needs to create a console account.</td><td>Without it nobody can create an account.</td></tr>
+                    <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Key for the AI model used by <code>rank_options</code> and profile suggestions.</td><td>Optional. Without a key these run on rules.</td></tr>
+                    <tr><td><code>RELAY_MODEL</code></td><td>Model name. Default <code>claude-haiku-5-5</code>.</td><td>Optional.</td></tr>
+                    <tr><td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code></td><td>Turn on Google Calendar sign-in, limited to free/busy.</td><td>Optional. Redirect address at Google: <code>APP_URL/api/oauth/google/callback</code>.</td></tr>
+                    <tr><td><code>RELAY_LLM</code></td><td><code>off</code> turns the model off even when a key is set.</td><td>Optional.</td></tr>
+                    <tr><td><code>RELAY_LLM_BASE_URL</code></td><td>Points model calls at another address.</td><td>Optional.</td></tr>
+                    <tr><td><code>RELAY_DATA_DIR</code></td><td>Moves the embedded database.</td><td>Optional.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+            <Fold title="Production notes">
+              <ul>
+                <li>Serve Relay over https on its own origin. The approval, receipts and console pages limit framing and forbid caching.</li>
+                <li>Relay calls only public https hosts. Addresses pointing into a private network are refused.</li>
+                <li>Not built: billing, email receipts and OAuth for MCP. See <Link href="/trust">Trust</Link> for the full list.</li>
+              </ul>
+            </Fold>
           </section>
         </div>
       </div>

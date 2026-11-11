@@ -17,15 +17,15 @@ type Data = {
   attributes: Attribute[];
 };
 
-type Question = { id: QId; tone: "amber" | "violet" | "blue" | "green" | "rose"; icon: IconName; title: string; line: string; ask: string; app: string; what: string; slug?: PersonalSlug };
+type Question = { id: QId; tone: "amber" | "violet" | "blue" | "green" | "rose"; icon: IconName; title: string; line: string; ask: string; app: string; slug?: PersonalSlug };
 
 /** The five kinds of question Relay answers. Each one runs against the made-up demo app that registered it. */
 const QUESTIONS: Question[] = [
-  { id: "slots", tone: "amber", icon: "calendar", title: "Free times", line: "Up to three times when the person is free.", ask: "When are you free for a lesson?", app: "Luma Tutoring", what: "a tutoring site", slug: "booking" },
-  { id: "rank", tone: "violet", icon: "file", title: "Ranking", line: "The app's own options, top three in order.", ask: "Which of our trips would suit you best?", app: "Weekender", what: "a travel site", slug: "trips" },
-  { id: "check", tone: "blue", icon: "database", title: "Yes or no check", line: "Yes or no about one record, with a reason code.", ask: "Can this order be refunded?", app: "Northwind Support", what: "a shop's AI support agent" },
-  { id: "totals", tone: "green", icon: "bank", title: "Totals as ranges", line: "A rough range, never the exact figure.", ask: "Roughly how much do you spend each month?", app: "Pennywise", what: "a budgeting coach", slug: "coach" },
-  { id: "profile", tone: "rose", icon: "person", title: "Profile facts", line: "Only the facts the person ticks.", ask: "What should I know before planning your trip?", app: "Fernweh Assistant", what: "an AI travel assistant", slug: "assistant" },
+  { id: "slots", tone: "amber", icon: "calendar", title: "Free times", line: "Up to three free times.", ask: "When are you free for a lesson?", app: "Luma Tutoring", slug: "booking" },
+  { id: "rank", tone: "violet", icon: "file", title: "Ranking", line: "Top three of the app's options.", ask: "Which trips would suit you best?", app: "Weekender", slug: "trips" },
+  { id: "check", tone: "blue", icon: "database", title: "Yes or no check", line: "Yes or no, with a reason code.", ask: "Can this order be refunded?", app: "Northwind Support" },
+  { id: "totals", tone: "green", icon: "bank", title: "Totals as ranges", line: "A rough range, never the exact figure.", ask: "Roughly how much do you spend each month?", app: "Pennywise", slug: "coach" },
+  { id: "profile", tone: "rose", icon: "person", title: "Profile facts", line: "Only the facts the person ticks.", ask: "What should I know for your trip?", app: "Fernweh Assistant", slug: "assistant" },
 ];
 
 /** A question Northwind never registered. Sent to Relay like any other, so the refusal that comes back is Relay's own. */
@@ -66,22 +66,22 @@ type Call = { n: number; at: number; label: string; inputKey: string; status: nu
 
 /** Codes that mean Relay itself said no. Anything else is a call that did not go through. */
 const REFUSED: Record<string, string> = {
-  unknown_check: "Northwind never registered this question, so Relay will not answer it. Nothing was read and nothing was given out.",
-  invalid_params: "The order id is not in the format Northwind registered: NW, a dash and four digits. Relay stopped before reading anything.",
-  budget_exhausted: "The limit for this month is used up. Relay refused before reading anything. Questions it already answered still come back as saved answers.",
-  over_contract_limit: "This question could give out more than the rules allow in one answer, so Relay refused it.",
-  not_in_grant: "The approval does not cover this question, so Relay refused it.",
-  operation_not_granted: "The approval does not cover this kind of question, so Relay refused it.",
-  definition_changed: "The question changed after it was approved, so Relay refused it. Run again to approve the new version.",
-  grant_revoked: "This approval was stopped, so Relay no longer answers. Run again to approve again.",
-  grant_expired: "This approval has run out, so Relay no longer answers. Run again to approve again.",
-  grant_not_found: "Relay does not know this approval any more. Run again to approve again.",
+  unknown_check: "Northwind never registered this question. Nothing was read or given out.",
+  invalid_params: "Order ids look like NW-1001. Relay read nothing.",
+  budget_exhausted: "This month's limit is used up. Saved answers still come back.",
+  over_contract_limit: "This could give out more than the rules allow in one answer.",
+  not_in_grant: "The approval does not cover this question.",
+  operation_not_granted: "The approval does not cover this kind of question.",
+  definition_changed: "The question changed after approval. Run again to approve it.",
+  grant_revoked: "This approval was stopped. Run again to approve again.",
+  grant_expired: "This approval has run out. Run again to approve again.",
+  grant_not_found: "Relay no longer knows this approval. Run again to approve again.",
 };
 
 /** Reason codes Northwind registered, as sentences. The code is all that comes back, so the sentence adds nothing new. */
 const REASONS: Record<string, Record<string, string>> = {
-  "order-refundable": { ok: "It was delivered in the last 30 days and is not a final sale item.", not_delivered_yet: "It has not been delivered yet.", final_sale_item: "It is a final sale item.", outside_30_day_window: "It was delivered more than 30 days ago." },
-  "order-cancellable": { ok: "It is still being processed.", already_shipped: "It is no longer being processed, so it is too late to cancel." },
+  "order-refundable": { ok: "Delivered in the last 30 days, not a final sale item.", not_delivered_yet: "It has not been delivered yet.", final_sale_item: "It is a final sale item.", outside_30_day_window: "It was delivered more than 30 days ago." },
+  "order-cancellable": { ok: "It is still being processed.", already_shipped: "It is no longer being processed." },
   "needs-manager": { ok: "The order total is 200 euros or more.", below_200_eur: "The order total is below 200 euros." },
 };
 
@@ -128,7 +128,7 @@ export function Playground(data: Data) {
               <span className="pg-ico"><Icon name={x.icon} /></span>
               <span className="pg-q-t">{x.title}</span>
               <span className="pg-q-d">{x.line}</span>
-              <span className="pg-q-who">{x.slug ? <><Icon name="person" className="s" />A person approves</> : <><Icon name="lock" className="s" />Company policy applies</>}</span>
+              <span className="pg-q-who">{x.slug ? <><Icon name="person" className="s" />A person approves</> : <><Icon name="lock" className="s" />Company policy</>}</span>
             </button>
           ))}
         </div>
@@ -192,7 +192,7 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
       return;
     }
     const code = typeof reply?.error?.code === "string" ? reply.error.code : r.status === 0 ? "network" : "error";
-    const message = typeof reply?.error?.message === "string" ? reply.error.message : r.status === 0 ? "Could not reach the server. Check your connection and try again." : "The request failed. Try again.";
+    const message = typeof reply?.error?.message === "string" ? reply.error.message : r.status === 0 ? "Could not reach the server. Try again." : "The request failed. Try again.";
     record({ at: Date.now(), label, inputKey, status: r.status, body: r.body, run: null, error: { code, message } });
     // When Relay says the approval is gone, forget it here so the next run opens the window again.
     if (gate) gate.explain(new DemoApiError(code, message));
@@ -204,7 +204,7 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
 
   const waiting = gate ? (gate.phase === "waiting" || gate.phase === "linking") : false;
   const blocked = busy || (gate ? !gate.loaded || gate.phase !== "idle" : false);
-  const runLabel = waiting ? "Waiting for your answer in the Relay window" : busy ? "Asking Relay" : gate && !gate.grantId ? "Approve and run" : calls.length ? "Ask again" : "Run";
+  const runLabel = waiting ? "Waiting for your approval" : busy ? "Asking Relay" : gate && !gate.grantId ? "Approve and run" : calls.length ? "Ask again" : "Run";
   const answers = calls.filter((c) => c.run);
   const lastRun = [...calls].reverse().find((c) => c.run)?.run ?? null;
 
@@ -212,7 +212,7 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
     <>
       <section className="pg-pane" aria-labelledby="pg-in-h">
         <h2 className="pg-h" id="pg-in-h">Set the inputs</h2>
-        <p className="small muted">{question.app} is a made-up company: {question.what}. It asks: <b>{question.ask}</b></p>
+        <p className="small muted">{question.app} (made up) asks: <b>{question.ask}</b></p>
 
         {id === "slots" ? (
           <div className="pg-fields">
@@ -237,9 +237,9 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
 
         {id === "rank" ? (
           <div className="stack s">
-            <span className="label">The {data.trips.length} options Weekender registered</span>
+            <span className="label">Weekender&apos;s {data.trips.length} options</span>
             <ul className="pg-options">{data.trips.map((t) => <li key={t.id}>{t.label}</li>)}</ul>
-            <p className="small muted">Nothing to set: the app can only ask about its own list.</p>
+            <p className="small muted">Nothing to set.</p>
           </div>
         ) : null}
 
@@ -269,10 +269,10 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
             <div className="notice">
               <Icon name="info" />
               <div className="stack s">
-                <span>See Relay say no. Either of these is refused, and nothing is given out:</span>
+                <span>See Relay say no:</span>
                 <div className="row">
-                  <button type="button" className="btn small" onClick={() => change({ check: UNREGISTERED.id })}>Ask for the home address</button>
-                  <button type="button" className="btn small" onClick={() => change({ orderId: "NW-12" })}>Use a malformed order id</button>
+                  <button type="button" className="btn small" onClick={() => change({ check: UNREGISTERED.id })}>Ask for an address</button>
+                  <button type="button" className="btn small" onClick={() => change({ orderId: "NW-12" })}>Use a bad order id</button>
                 </div>
               </div>
             </div>
@@ -292,9 +292,9 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
 
         {id === "profile" ? (
           <div className="stack s">
-            <span className="label">The form Fernweh registered</span>
+            <span className="label">Fernweh&apos;s form</span>
             <ul className="pg-options">{data.attributes.map((a) => <li key={a.key}>{a.label}</li>)}</ul>
-            <p className="small muted">Nothing to set here. The person ticks which answers to pass on in the Relay window.</p>
+            <p className="small muted">Nothing to set. The person ticks answers in the Relay window.</p>
           </div>
         ) : null}
 
@@ -304,13 +304,13 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
         </ul>
 
         <div className="stack s">
-          <span className="label">The request the app&apos;s server sends to Relay</span>
+          <span className="label">The request to Relay</span>
           <p className="small"><span className="chip cool">POST</span> <span className="measured">/api/v1/operations/{operation}</span></p>
           <pre className="pg-json" suppressHydrationWarning>{pretty({ grant_id: gate?.grantId ?? "gr_...", input })}</pre>
           <p className="small muted">
             {gate
-              ? gate.grantId ? "The grant id stands for your approval. It is useless without the app's secret key." : "The grant id stands for the approval. It is filled in once you approve."
-              : "The grant id stands for Northwind's policy. Here it stays on the server."}
+              ? gate.grantId ? "The grant id is useless without the app's secret key." : "The grant id is filled in once you approve."
+              : "The grant id stays on the server."}
           </p>
         </div>
       </section>
@@ -325,25 +325,25 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
             gate.grantId ? (
               <p className="small pg-status">
                 <span className="chip person">Approved</span>
-                <span className="muted grow">{question.app} can keep asking without a new window.</span>
+                <span className="muted grow">No new window needed.</span>
                 <button type="button" className="btn small quiet" onClick={stop} disabled={gate.phase !== "idle" || busy} aria-busy={gate.phase === "forgetting"}>
                   {gate.phase === "forgetting" ? <><span className="spin" aria-hidden="true" />Stopping</> : "Stop access"}
                 </button>
               </p>
             ) : (
-              <p className="small muted">A Relay window opens once, with sample data ready. After that {question.app} can keep asking.</p>
+              <p className="small muted">A Relay window opens once, with sample data ready.</p>
             )
           ) : (
-            <p className="small pg-status"><span className="chip cool">Company policy</span><span className="muted grow">No window. Northwind decided in advance what its agent may ask about its own data.</span></p>
+            <p className="small pg-status"><span className="chip cool">Company policy</span><span className="muted grow">No window. Northwind set the rules in advance.</span></p>
           )}
-          {last?.run && same ? <p className="small muted">Same inputs as the last call, so expect the saved answer and no change to the limit. Change an input for a fresh answer.</p> : null}
+          {last?.run && same ? <p className="small muted">Same inputs: expect the saved answer, limit unchanged.</p> : null}
           <div aria-live="polite">{gate?.notice ? <p className="small muted">{gate.notice}</p> : null}</div>
           {gate?.error ? <p className="notice bad" role="alert"><Icon name="alert" /><span>{gate.error}</span></p> : null}
         </div>
 
         <div className="pg-result" aria-live="polite">
           {!last ? (
-            <p className="pg-empty">Nothing asked yet. The answer, the exact response and the limit show here.</p>
+            <p className="pg-empty">Nothing asked yet.</p>
           ) : last.run ? (
             <>
               <div className="pg-answer">
@@ -357,7 +357,7 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
                 </div>
                 <div>
                   <dt>Answer</dt>
-                  <dd>{last.run.cached ? <span className="chip">Saved answer</span> : <span className="chip cool">Fresh answer</span>} <span className="small muted">{last.run.cached ? "Asked before, so nothing new was given out and the limit did not move." : "Worked out now and counted against the limit."}</span></dd>
+                  <dd>{last.run.cached ? <span className="chip">Saved</span> : <span className="chip cool">Fresh</span>} <span className="small muted">{last.run.cached ? "Limit unchanged." : "Counted against the limit."}</span></dd>
                 </div>
                 <div>
                   <dt>Limit left this month</dt>
@@ -373,7 +373,7 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
             <div className="notice bad pg-refusal" role="alert">
               <Icon name={REFUSED[last.error!.code] ? "lock" : "alert"} />
               <div className="stack s">
-                <strong className="pg-big">{REFUSED[last.error!.code] ? "Relay refused" : "The call did not go through"}</strong>
+                <strong className="pg-big">{REFUSED[last.error!.code] ? "Relay refused" : "Call failed"}</strong>
                 <p>{REFUSED[last.error!.code] ?? last.error!.message}</p>
                 <p className="small muted">Asked: {last.label}</p>
               </div>
@@ -381,7 +381,7 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
           )}
           {last ? (
             <div className="stack s">
-              <span className="label">The exact response{last.status ? <> <span className="chip">{`HTTP ${last.status}`}</span></> : null}</span>
+              <span className="label">Exact response{last.status ? <> <span className="chip">{`HTTP ${last.status}`}</span></> : null}</span>
               <pre className="pg-json">{last.body === null ? "No response" : pretty(last.body)}</pre>
             </div>
           ) : null}
@@ -391,20 +391,20 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
       <section className="pg-pane pg-time" aria-labelledby="pg-time-h">
         <h2 className="d-two" id="pg-time-h">
           {gate ? "One approval, many answers." : "One policy, many answers."}{" "}
-          <span>{gate ? "Ask again now, tomorrow or next month. The window never opens again, and Relay counts every answer." : "The agent keeps asking for as long as the policy stands, and Relay counts every answer."}</span>
+          <span>{gate ? "No new window. Relay counts every answer." : "Relay counts every answer."}</span>
         </h2>
         {calls.length ? (
           <>
             <p className="small muted">
-              {calls.length === 1 ? "1 call" : `${calls.length} calls`} so far under {gate ? "one approval" : "one company policy"}: {answers.filter((c) => !c.run!.cached).length} fresh, {answers.filter((c) => c.run!.cached).length} saved, {calls.filter((c) => c.error && REFUSED[c.error.code]).length} refused{calls.some((c) => c.error && !REFUSED[c.error.code]) ? `, ${calls.filter((c) => c.error && !REFUSED[c.error.code]).length} failed` : ""}.
-              {lastRun ? <> {percent(shareLeft(lastRun, contract))} of this month&apos;s limit is left.</> : null}
+              {calls.length === 1 ? "1 call" : `${calls.length} calls`}: {answers.filter((c) => !c.run!.cached).length} fresh, {answers.filter((c) => c.run!.cached).length} saved, {calls.filter((c) => c.error && REFUSED[c.error.code]).length} refused{calls.some((c) => c.error && !REFUSED[c.error.code]) ? `, ${calls.filter((c) => c.error && !REFUSED[c.error.code]).length} failed` : ""}.
+              {lastRun ? <> {percent(shareLeft(lastRun, contract))} of the limit left.</> : null}
             </p>
             <ol className="pg-calls">
               {calls.map((c) => (
                 <li key={c.n}>
                   <span className="measured pg-calls-n">{c.n}</span>
                   <span className="pg-calls-q">{c.label}</span>
-                  {c.run ? (c.run.cached ? <span className="chip">Saved answer</span> : <span className="chip cool">Fresh answer</span>) : <span className="chip bad">{REFUSED[c.error!.code] ? "Refused" : "Failed"}</span>}
+                  {c.run ? (c.run.cached ? <span className="chip">Saved</span> : <span className="chip cool">Fresh</span>) : <span className="chip bad">{REFUSED[c.error!.code] ? "Refused" : "Failed"}</span>}
                   <span className="pg-calls-l">
                     <span className="measured muted">{clock(c.at)}</span>
                     {c.run ? <><Meter share={shareLeft(c.run, contract)} /><span className="measured">{c.run.budget.calls_left} of {contract.calls_per_30_days} left</span></> : <span className="small muted">Nothing given out</span>}
@@ -419,7 +419,7 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
             </div>
           </>
         ) : (
-          <p className="pg-empty">No calls yet. Run the question, then ask again a few times: the same question returns the saved answer, a changed one uses a little of the limit.</p>
+          <p className="pg-empty">No calls yet.</p>
         )}
       </section>
 
@@ -459,7 +459,7 @@ function Answer({ id, call, data }: { id: QId; call: Call; data: Data }) {
         <>
           <strong className="pg-big">{ranking.length ? name(ranking[0]) : "No ranking"}</strong>
           {ranking.length > 1 ? <ol className="pg-lines" start={2}>{ranking.slice(1).map((tid) => <li key={tid}>{name(tid)}</li>)}</ol> : null}
-          <p className="small muted">The order only. No scores and no reasons.</p>
+          <p className="small muted">Order only. No scores, no reasons.</p>
         </>
       );
     }
@@ -480,7 +480,7 @@ function Answer({ id, call, data }: { id: QId; call: Call; data: Data }) {
       return (
         <>
           <strong className="pg-big">{capital(rangeWords(r))}</strong>
-          <p className="small muted">Euros a month, averaged over the last three months. The exact figure stays inside.</p>
+          <p className="small muted">Euros a month, three-month average.</p>
         </>
       );
     }
@@ -535,9 +535,9 @@ console.log(answer.result, answer.receipt_id, answer.cached, answer.budget);`,
   -d '${indent(pretty({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: operation, arguments: input } }), "  ")}'`,
   };
   const notes: Record<Lang, string> = {
-    curl: "From your server, with your app's secret key (rk_...) and the grant id you stored after the approval.",
-    js: "The same call with fetch. The reply carries the answer, the receipt id, whether it was a saved answer, and the limit that is left.",
-    mcp: "An AI agent holds a token (rg_...) tied to one approval and calls the question as a tool. The answer comes back in structuredContent, with the receipt and the limit in _meta.",
+    curl: "Needs your app's secret key (rk_...) and the stored grant id.",
+    js: "The reply carries the answer, receipt id, saved flag and limit left.",
+    mcp: "The agent token (rg_...) covers one approval. Answer in structuredContent, receipt and limit in _meta.",
   };
   async function copy() {
     try {
@@ -549,7 +549,7 @@ console.log(answer.result, answer.receipt_id, answer.cached, answer.budget);`,
   }
   return (
     <section className="pg-pane pg-code" aria-labelledby="pg-code-h">
-      <h2 className="d-two" id="pg-code-h">The same call in your code. <span>It follows the inputs above.</span></h2>
+      <h2 className="d-two" id="pg-code-h">The same call in code. <span>It follows your inputs.</span></h2>
       <div className="pg-code-bar">
         <div className="pg-seg" role="group" aria-label="Code format">
           {LANGS.map(([key, text]) => <button type="button" key={key} aria-pressed={lang === key} onClick={() => { setLang(key); setCopied(null); }}>{text}</button>)}
@@ -559,8 +559,8 @@ console.log(answer.result, answer.receipt_id, answer.cached, answer.budget);`,
         </button>
       </div>
       <pre className="pg-json" suppressHydrationWarning>{code[lang]}</pre>
-      <p className="small muted" aria-live="polite">{copied === "failed" ? "Copying is blocked in this browser. Select the text and copy it by hand." : notes[lang]}</p>
-      <p className="small"><a href="/docs">Read the developer docs</a></p>
+      <p className="small muted" aria-live="polite">{copied === "failed" ? "Copy is blocked here. Select and copy by hand." : notes[lang]}</p>
+      <p className="small"><a href="/docs">Developer docs</a></p>
     </section>
   );
 }

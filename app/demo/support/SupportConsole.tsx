@@ -17,14 +17,14 @@ type TotalRun = Run<Range>;
 /** Reason codes Northwind registered, as sentences. The code is all the agent gets, so the sentence adds nothing new. */
 const REASONS: Record<string, Record<string, string>> = {
   "order-refundable": {
-    ok: "It was delivered in the last 30 days and is not a final sale item.",
+    ok: "Delivered in the last 30 days, not a final sale item.",
     not_delivered_yet: "It has not been delivered yet.",
     final_sale_item: "It is a final sale item.",
     outside_30_day_window: "It was delivered more than 30 days ago.",
   },
   "order-cancellable": {
     ok: "It is still being processed.",
-    already_shipped: "It is no longer being processed, so it is too late to cancel.",
+    already_shipped: "It is no longer being processed.",
   },
   "needs-manager": {
     ok: "The order total is 200 euros or more.",
@@ -39,7 +39,7 @@ function sentence(check: string, reason: string): string {
 /** Northwind's policy grant has its own disclosure budget. When it is used up, say so plainly: there is no consent to start over here. */
 const problem = (e: unknown) =>
   e instanceof DemoApiError && e.code === "budget_exhausted"
-    ? "Relay refused this question and released nothing: the disclosure budget of Northwind's policy grant is used up for this 30-day period. Answers already given still come back from cache, so a question asked earlier still works."
+    ? "Relay gave out nothing: Northwind's 30-day limit is used up. Earlier questions still return saved answers."
     : messageOf(e);
 
 const ORDER_ID = /^NW-[0-9]{4}$/;
@@ -57,7 +57,7 @@ export function SupportConsole({ orders, checks, totals, checkContract, totalsCo
     if (asking) return;
     const id = orderId.trim().toUpperCase();
     if (!ORDER_ID.test(id)) {
-      setAskError("Order ids look like NW-1001: the letters NW, a dash and four digits.");
+      setAskError("Order ids look like NW-1001.");
       return;
     }
     setAskError(null);
@@ -144,7 +144,7 @@ export function SupportConsole({ orders, checks, totals, checkContract, totalsCo
             </div>
             <div className="app-fields wide">
               <label className="field">
-                <span>Order id (pick one above or type your own)</span>
+                <span>Order id</span>
                 <input type="text" value={orderId} onChange={(e) => setOrderId(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") ask(); }} maxLength={12} autoComplete="off" spellCheck={false} inputMode="text" aria-invalid={askError && !ORDER_ID.test(orderId.trim().toUpperCase()) ? true : undefined} />
               </label>
               <label className="field">
@@ -175,7 +175,7 @@ export function SupportConsole({ orders, checks, totals, checkContract, totalsCo
                 <p>{sentence(reply.check, reply.run.result.reason)}</p>
               </section>
             ) : (
-              <p className="app-empty">No question asked yet. The agent&apos;s answer shows here: yes or no, plus a reason code.</p>
+              <p className="app-empty">No question asked yet.</p>
             )}
           </div>
         </div>
@@ -183,7 +183,7 @@ export function SupportConsole({ orders, checks, totals, checkContract, totalsCo
         <div className="app-split app-part">
           <section>
             <h2>Totals for the team</h2>
-            <p className="muted">The team lead wants two numbers about customers. Relay answers with a range, and holds back any group smaller than ten.</p>
+            <p className="muted">Relay answers with a range, and hides groups under ten.</p>
             <div>
               <button type="button" className="btn" onClick={runTotals} disabled={totalsBusy} aria-busy={totalsBusy}>
                 {totalsBusy ? <><span className="spin" aria-hidden="true" />Asking Relay</> : "Run the two totals"}
@@ -198,12 +198,12 @@ export function SupportConsole({ orders, checks, totals, checkContract, totalsCo
                   <li className="total" key={id}>
                     <span className="label">{titleOf(totals, id)}</span>
                     <span className="reading s">{capital(rangeWords(run.result))}</span>
-                    <p className="small muted">{run.result.bucket < 0 ? "Fewer than ten customers match, so Relay gives no number at all. A small count could point to single people." : "A range of customers, not an exact count and not a list of who they are."}</p>
+                    <p className="small muted">{run.result.bucket < 0 ? "Fewer than ten match, so Relay gives no number." : "A range, not a count or a list."}</p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="app-empty">Not run yet. The two ranges show here.</p>
+              <p className="app-empty">Not run yet.</p>
             )}
           </div>
         </div>
@@ -213,7 +213,7 @@ export function SupportConsole({ orders, checks, totals, checkContract, totalsCo
         <Boundary receiver="the agent" inside="Northwind" runs={[{ run: reply.run }]} contract={checkContract} ask={`${reply.order_id}: ${titleOf(checks, reply.check)}`}>
           {record ? (
             <>
-              <p className="small muted">Northwind&apos;s full record for {record.order_id}. This page reads it straight from Northwind&apos;s own table so you can compare. It did not pass through Relay.</p>
+              <p className="small muted">Northwind&apos;s own record for {record.order_id}. It never passed through Relay.</p>
               <dl className="kv">
                 <dt>Name</dt><dd>{record.customer_name}</dd>
                 <dt>Email</dt><dd>{record.email}</dd>
@@ -228,46 +228,46 @@ export function SupportConsole({ orders, checks, totals, checkContract, totalsCo
               {planted ? (
                 <p className="notice bad">
                   <Icon name="alert" />
-                  <span>The note on this order contains an instruction aimed at AI agents. The agent never saw it, because the note never left Northwind.</span>
+                  <span>This note holds an instruction aimed at AI agents. The agent never saw it.</span>
                 </p>
               ) : null}
             </>
           ) : (
-            <p className="small muted">Northwind has no order with the id {reply.order_id}. The agent only learns that it was not found.</p>
+            <p className="small muted">No order {reply.order_id}. The agent only learns it was not found.</p>
           )}
         </Boundary>
       ) : null}
 
       {totalRuns?.length ? (
-        <Boundary receiver="the agent" inside="Northwind" runs={totalRuns.map(({ id, run }) => ({ label: titleOf(totals, id), run }))} contract={totalsContract} ask="Two totals about Northwind's customers, each as a range.">
-          <p className="small muted">The customer table: names, emails, plans, countries and risk scores of every customer.</p>
+        <Boundary receiver="the agent" inside="Northwind" runs={totalRuns.map(({ id, run }) => ({ label: titleOf(totals, id), run }))} contract={totalsContract} ask="Two customer totals, each as a range.">
+          <p className="small muted">The customer table: names, emails, plans, countries, risk scores.</p>
         </Boundary>
       ) : null}
 
       <section className="section tight">
         <div className="section-head split">
           <h2>Connect a real AI agent</h2>
-          <p className="muted">The console above plays the agent. You can also give the same policy to a real one. This creates a token and shows the command that adds Relay to Claude Code as a tool server.</p>
+          <p className="muted">Get a token and the command that adds Relay to Claude Code.</p>
         </div>
         <div className="stack">
           <div>
             <button type="button" className="btn" onClick={mint} disabled={minting} aria-busy={minting}>
-              {minting ? <><span className="spin" aria-hidden="true" />Creating the token</> : command ? "Create a new agent token" : "Create an agent token"}
+              {minting ? <><span className="spin" aria-hidden="true" />Creating</> : command ? "Create a new token" : "Create an agent token"}
             </button>
           </div>
           {mintError ? <ErrorNote>{mintError}</ErrorNote> : null}
           <div aria-live="polite">
             {command ? (
               <div className="stack">
-                <span className="label">Run this in your terminal</span>
+                <span className="label">Run in your terminal</span>
                 <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{command}</pre>
                 <div className="row">
                   <button type="button" className="btn small" onClick={copy}>
-                    <Icon name={copied === "yes" ? "check" : "copy"} className="s" />{copied === "yes" ? "Copied" : "Copy command"}
+                    <Icon name={copied === "yes" ? "check" : "copy"} className="s" />{copied === "yes" ? "Copied" : "Copy"}
                   </button>
-                  {copied === "failed" ? <span className="err">Copying did not work. Select the command and copy it by hand.</span> : null}
+                  {copied === "failed" ? <span className="err">Copy failed. Select and copy by hand.</span> : null}
                 </div>
-                <p className="small muted">The token works only for this grant. Creating a new one retires the old one.</p>
+                <p className="small muted">Works for this grant only. A new token retires the old one.</p>
               </div>
             ) : null}
           </div>

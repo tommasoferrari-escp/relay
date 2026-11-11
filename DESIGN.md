@@ -62,7 +62,19 @@ Relay is not only for developers. Public pages speak to three readers in this or
 - Developer terms (contract, bits, MCP, API, grant) appear only in developer areas: the developer section of the home page, docs, contracts, console.
 - Show the product doing its job (the hero scene, real screenshots) before explaining it.
 
-## Modes
+## Brevity
+
+Nobody reads long text. Every public surface (site, approval window, receipts, console, docs) follows these limits:
+
+- A heading is at most 6 words. A sub-line under it is one sentence of at most 14 words, or nothing.
+- A list item or a tile is at most 8 words. At most 3 items in a list.
+- A paragraph is at most 2 short sentences. If it needs more, cut it or move the rest behind a fold (`details`) or a link.
+- Say each thing once on a page. No intro that repeats the heading, no closing that repeats the intro.
+- Prefer a number, an example or a small widget over a sentence.
+- Honest limits stay, in one short line each ("Not built yet: live bank connections.").
+- Reference pages (docs, contracts) keep every fact a developer needs, as tables, code and one-line notes instead of prose.
+
+
 
 - Landing: persuade. One idea per screen, set big.
 - Docs, contracts, trust: read. Measure 65 to 75 characters, clear heading steps, sticky contents list on wide screens.

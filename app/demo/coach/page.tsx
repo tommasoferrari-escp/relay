@@ -18,11 +18,11 @@ export default async function Page() {
     <DemoFrame
       kind="Totals as ranges"
       name="Pennywise"
-      lede="A budgeting coach can give useful advice from rough monthly totals. It does not need your bank statement."
+      lede="A budgeting coach needs rough monthly totals, not your bank statement."
       steps={[
-        { title: "The app asks", text: "Pennywise asks Relay for five monthly totals, such as groceries and income, each as a rough range." },
-        { title: "You approve", text: "A Relay window opens. You share a bank export there, or use the sample history, and approve the five totals." },
-        { title: "What comes back", text: "Five ranges, one per total. No transactions, no shop names, no exact amounts." },
+        { title: "The app asks", text: "Five monthly totals, each as a rough range." },
+        { title: "You approve", text: "Share a bank export or use the sample." },
+        { title: "What comes back", text: "Five ranges. No transactions, shop names or exact amounts." },
       ]}
     >
       <CoachDemo totals={totals} contract={contractInfo("aggregate")} />

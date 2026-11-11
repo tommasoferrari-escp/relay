@@ -9,7 +9,7 @@ export default async function LoginPage() {
     <div className="console-narrow stack l">
       <header className="stack s">
         <h1>Sign in</h1>
-        <p className="muted">The console is where you set up Relay for your business: say which questions your app may ask, connect company data and watch every call.</p>
+        <p className="muted">Set up questions, connect data and watch every call.</p>
       </header>
       <div className="panel">
         <ActionForm action={loginAction} submit="Sign in">
@@ -23,7 +23,7 @@ export default async function LoginPage() {
           <label className="field"><span>Name or company</span><input type="text" name="name" maxLength={80} required /></label>
           <label className="field"><span>Email</span><input type="email" name="email" autoComplete="username" required /></label>
           <label className="field"><span>Password (10 characters or more)</span><input type="password" name="password" autoComplete="new-password" minLength={10} required /></label>
-          <label className="field"><span>Sign-up code</span><input type="text" name="code" required /><small>Accounts are by invitation for now. Ask the Relay team for a sign-up code.</small></label>
+          <label className="field"><span>Sign-up code</span><input type="text" name="code" required /><small>By invitation for now. Ask the Relay team.</small></label>
         </ActionForm>
       </details>
     </div>

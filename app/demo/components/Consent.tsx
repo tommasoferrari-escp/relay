@@ -20,7 +20,7 @@ export function ErrorNote({ children }: { children: React.ReactNode }) {
 
 /** The main button of a personal demo. Shows what is happening while the Relay window or the call is in progress. */
 export function ActionButton({ consent, busy, working = "Asking Relay", onClick, children }: { consent: Consent; busy: boolean; working?: string; onClick: () => void; children: React.ReactNode }) {
-  const label = consent.phase === "linking" ? "Opening the Relay window" : consent.phase === "waiting" ? "Waiting for your answer in the Relay window" : busy ? working : null;
+  const label = consent.phase === "linking" ? "Opening Relay" : consent.phase === "waiting" ? "Waiting for your approval" : busy ? working : null;
   return (
     <button type="button" className="btn primary" onClick={onClick} disabled={!!label || !consent.loaded || consent.phase !== "idle"} aria-busy={!!label}>
       {label ? <><span className="spin" aria-hidden="true" />{label}</> : children}
@@ -32,8 +32,8 @@ export function ActionButton({ consent, busy, working = "Asking Relay", onClick,
 export function Gets({ app, contract }: { app: string; contract: ContractInfo }) {
   return (
     <ul className="marks small">
-      <li><Icon name="check" className="s ok" /><span><b>{app} gets</b> <span className="muted">{contract.gets}</span></span></li>
-      <li><Icon name="x" className="s bad" /><span><b>{app} never sees</b> <span className="muted">{contract.never_sees}</span></span></li>
+      <li><Icon name="check" className="s ok" /><span><b>Gets</b> <span className="muted">{contract.gets}</span></span></li>
+      <li><Icon name="x" className="s bad" /><span><b>Never sees</b> <span className="muted">{contract.never_sees}</span></span></li>
     </ul>
   );
 }
@@ -55,8 +55,8 @@ export function ConsentStatus({ app, consent, failure, onForget }: { app: string
         <div className="notice bad" role="alert">
           <Icon name="alert" />
           <div className="stack s">
-            <p><b>{app} has used up its disclosure budget for this approval.</b> Relay refused this question and released nothing. The budget is counted per approval and per 30 days.</p>
-            <p>Start over revokes this approval. You can then approve again, and the new approval comes with its own budget.</p>
+            <p><b>{app} reached its 30-day limit for this approval.</b> Relay gave out nothing.</p>
+            <p>Start over revokes it. A new approval gets a fresh limit.</p>
             <div>{startOverButton}</div>
           </div>
         </div>
@@ -64,7 +64,7 @@ export function ConsentStatus({ app, consent, failure, onForget }: { app: string
         <div className="row between">
           <p className="small grow">
             <span className="chip person">Approved</span>{" "}
-            <span className="muted">You approved {app} in this browser. It can ask again without a new window.</span>
+            <span className="muted">{app} can ask again without a new window.</span>
           </p>
           {startOverButton}
         </div>

@@ -19,15 +19,15 @@ const COMPUTE: Record<string, { label: string; text: string }> = {
   },
   ai_then_person_review: {
     label: "Suggestion, then the person decides",
-    text: "On the consent screen an AI model (or rules, when no model is configured) suggests a value for each question. The person sees every suggestion and ticks what to share. Later calls release exactly the ticked facts. Nothing is computed again.",
+    text: "In the approval window an AI model (or rules, when no model is configured) suggests a value for each question. The person sees every suggestion and ticks what to share. Later calls release exactly the ticked facts. Nothing is computed again.",
   },
 };
 
 const SOURCE: Record<string, string> = {
-  calendar: "The person's calendar, read as busy and free times only.",
+  calendar: "The person's calendar, as busy and free times only.",
   documents: "Documents and notes the person shared.",
-  transactions: "In personal mode, the person's bank export, reduced to date, amount and category. In company mode, one number from a query the company registered.",
-  company: "A record the company holds, read through its database or API connector.",
+  transactions: "Personal mode: the person's bank export, reduced to date, amount and category. Company mode: one number from a registered query.",
+  company: "One record the company holds, through its database or API connector.",
 };
 
 /** How the cost of one answer is counted, per operation. Mirrors the bits() function of each operation in lib/ops. */
@@ -51,6 +51,7 @@ function possibilities(bits: number): string {
 
 const hours = (h: number) => (h === 1 ? "1 hour" : `${h} hours`);
 const pretty = (k: string) => k.replace(/_/g, " ");
+const fields = (schema: object) => Object.keys((schema as { properties?: Record<string, unknown> }).properties ?? {});
 
 function ContractBlock({ c }: { c: Contract }) {
   const compute = COMPUTE[c.compute] ?? { label: c.compute, text: "" };
@@ -65,88 +66,45 @@ function ContractBlock({ c }: { c: Contract }) {
       </div>
       <p className="lede">{c.summary}</p>
 
-      <div className="panels c2">
-        <div className="stack s">
-          <h3>The app gets</h3>
-          <ul className="marks">
-            <li><Icon name="check" className="s ok" /><span>{c.consent.gets}</span></li>
-          </ul>
-        </div>
-        <div className="stack s deep">
-          <h3>The app never sees</h3>
-          <ul className="marks">
-            <li><Icon name="x" className="s bad" /><span>{c.consent.never_sees}</span></li>
-          </ul>
-        </div>
-      </div>
-      <p className="small muted">These two lines are the exact wording a person reads in the consent window.</p>
-
-      <div className="panels c2">
-        <div className="stack s">
-          <h3>How it is computed</h3>
-          <p>{compute.text}</p>
-          <p><b>Reads:</b> {SOURCE[c.source] ?? c.source}</p>
-        </div>
-        <div className="stack s deep">
-          <h3>Never released</h3>
-          <ul className="marks">
-            {c.never_released.map((n) => <li key={n}><Icon name="x" className="s bad" /><span>{n}</span></li>)}
-          </ul>
-        </div>
-      </div>
-
-      <h3>How much it can reveal</h3>
-      <div className="panels c2 figures">
-        <div className="stack s">
-          <p className="label">One answer</p>
-          <p className="reading">{d.max_bits_per_call}<small>bits</small></p>
-          <p className="small muted">At most. That is {possibilities(d.max_bits_per_call)}.</p>
-        </div>
-        <div className="stack s">
-          <p className="label">New answers per 30 days</p>
-          <p className="reading">{d.calls_per_30_days.toLocaleString("en-GB")}</p>
-          <p className="small muted">Per person and app (per policy grant in company mode). Repeats of a stored answer are not counted.</p>
-        </div>
-        <div className="stack s">
-          <p className="label">Total per 30 days</p>
-          <p className="reading">{d.bits_per_30_days.toLocaleString("en-GB")}<small>bits</small></p>
-          <p className="small muted">Per person and app, across all new answers. When it is used up, new questions are refused until the period ends.</p>
-        </div>
-        <div className="stack s">
-          <p className="label">Same question, same answer</p>
-          <p className="reading">{hours(d.cache_hours)}</p>
-          <p className="small muted">Asking the same question again inside the same {d.cache_hours}-hour window returns the stored answer at no cost. Windows follow the UTC clock.</p>
-        </div>
-      </div>
-      {COST[c.operation] && <p className="small muted">{COST[c.operation]}</p>}
-
-      {Object.keys(c.fixed ?? {}).length > 0 && (
-        <>
-          <h3>Fixed by the contract</h3>
-          <dl className="kv">
-            {Object.entries(c.fixed).map(([k, v]) => (
-              <Fragment key={k}>
-                <dt>{pretty(k)}</dt>
-                <dd><code>{String(v)}</code></dd>
-              </Fragment>
+      <div className="table-wrap">
+        <table className="facts">
+          <tbody>
+            <tr><th scope="row">The app gets</th><td><span className="row"><Icon name="check" className="s ok" /><span>{c.consent.gets}</span></span></td></tr>
+            <tr><th scope="row">The app never sees</th><td><span className="row"><Icon name="x" className="s bad" /><span>{c.consent.never_sees}</span></span></td></tr>
+            <tr><th scope="row">Input</th><td>{fields(c.input).map((f, i) => <Fragment key={f}>{i > 0 ? ", " : ""}<code>{f}</code></Fragment>)}</td></tr>
+            <tr><th scope="row">Output</th><td>{fields(c.output).map((f, i) => <Fragment key={f}>{i > 0 ? ", " : ""}<code>{f}</code></Fragment>)}</td></tr>
+            <tr><th scope="row">Reads</th><td>{SOURCE[c.source] ?? c.source}</td></tr>
+            <tr><th scope="row">One answer</th><td>At most <span className="measured instrument">{d.max_bits_per_call} bits</span>, {possibilities(d.max_bits_per_call)}</td></tr>
+            <tr><th scope="row">New answers per 30 days</th><td><span className="measured instrument">{d.calls_per_30_days.toLocaleString("en-GB")}</span></td></tr>
+            <tr><th scope="row">Total per 30 days</th><td><span className="measured instrument">{d.bits_per_30_days.toLocaleString("en-GB")} bits</span></td></tr>
+            <tr><th scope="row">Same question, same answer</th><td><span className="measured instrument">{hours(d.cache_hours)}</span></td></tr>
+            {Object.entries(c.fixed ?? {}).map(([k, v]) => (
+              <tr key={k}><th scope="row">Fixed: {pretty(k)}</th><td><code>{String(v)}</code></td></tr>
             ))}
-          </dl>
-        </>
-      )}
+            <tr><th scope="row">Version</th><td><code>{c.version}</code></td></tr>
+            <tr><th scope="row">Contract hash</th><td><span className="measured instrument">{contractHash(c.operation)}</span></td></tr>
+          </tbody>
+        </table>
+      </div>
 
-      <h3>Schemas and version</h3>
+      <p className="label">Never released</p>
+      <ul className="chips never">
+        {c.never_released.map((n) => <li key={n} className="chip bad">{n}</li>)}
+      </ul>
+
       <details className="fold">
-        <summary>Input schema: what a request may contain</summary>
+        <summary>How it is computed</summary>
+        <p>{compute.text}</p>
+        {COST[c.operation] && <p>{COST[c.operation]}</p>}
+      </details>
+      <details className="fold">
+        <summary>Input schema</summary>
         <pre><code>{JSON.stringify(c.input, null, 2)}</code></pre>
       </details>
       <details className="fold">
-        <summary>Output schema: the only shape a result may have</summary>
+        <summary>Output schema</summary>
         <pre><code>{JSON.stringify(c.output, null, 2)}</code></pre>
       </details>
-      <dl className="kv">
-        <dt>Version</dt><dd><code>{c.version}</code></dd>
-        <dt>Contract hash</dt><dd><span className="measured instrument">{contractHash(c.operation)}</span></dd>
-      </dl>
     </article>
   );
 }
@@ -157,10 +115,7 @@ export default function ContractsPage() {
     <Site active="/contracts">
       <header className="page-head">
         <h1>Contracts</h1>
-        <p className="lede">
-          A contract is the fixed, public description of one operation: what a request may contain, the only shape a result may have, and how much a result can reveal.
-          Relay refuses any request that does not fit the contract and blocks any result that does not match it.
-        </p>
+        <p className="lede">The public rules of each question: what goes in, what comes out, how much it reveals.</p>
       </header>
 
       <div className="read-layout">
@@ -175,25 +130,7 @@ export default function ContractsPage() {
         <div className="read">
           <section className="flow" id="overview" aria-labelledby="overview-title">
             <h2 id="overview-title">How to read a contract</h2>
-            <div className="panels c2">
-              <div className="stack s">
-                <h3>What a contract fixes</h3>
-                <ul>
-                  <li>The input: a few fields with a short list of allowed values.</li>
-                  <li>The output: one exact shape, checked before anything is released.</li>
-                  <li>The limits: how much one answer can carry, and how much a grant can collect in 30 days.</li>
-                  <li>The wording a person reads in the consent window.</li>
-                </ul>
-              </div>
-              <div className="stack s">
-                <h3>What "bits" means</h3>
-                <p>
-                  Bits measure how much an answer can tell the app. One bit is one yes/no question's worth of information. A result that can carry 10 bits is one choice among about
-                  a thousand possible results. Fewer bits means the app can learn less from one answer.
-                </p>
-                <p>Relay counts the upper bound for each request and charges it to the grant's budget before any data is read.</p>
-              </div>
-            </div>
+            <p>Relay refuses any request that does not fit the contract and blocks any result that does not match it.</p>
 
             <div className="table-wrap">
               <table>
@@ -215,18 +152,28 @@ export default function ContractsPage() {
               </table>
             </div>
 
-            <div className="notice">
-              <Icon name="info" />
-              <p>
-                <b>How to read the limits.</b> The budget is counted per person, per app and per operation, so approving the same app again does not reset it. In company mode it is counted per policy grant. The 30-day
-                period starts when the grant is created. If a person approves the same app again, the new grant has its own budget. Two apps that pool their results can learn more than
-                either alone.
-              </p>
-            </div>
+            <dl className="terms">
+              <div><dt>Bits</dt><dd>How much an answer can tell the app. 10 bits is one choice among about a thousand.</dd></div>
+              <div><dt>Budget</dt><dd>What a grant can collect in 30 days. Charged before any data is read.</dd></div>
+              <div><dt>Gets, never sees</dt><dd>The exact wording a person reads in the approval window.</dd></div>
+              <div><dt>Hash</dt><dd>Returned with every result and stored in every receipt.</dd></div>
+            </dl>
+
+            <details className="fold">
+              <summary>How limits are counted</summary>
+              <ul>
+                <li>One bit is one yes/no question's worth of information. Fewer bits means the app learns less from one answer.</li>
+                <li>Relay charges the upper bound for each request, whatever the answer turns out to be.</li>
+                <li>Personal mode: counted per person, per app and per operation. Approving the same app again does not reset it. The 30-day period starts when the person first appears for the app.</li>
+                <li>Company mode: counted per policy grant, from the day it is created.</li>
+                <li>When the budget or the call count is used up, new questions are refused until the period ends.</li>
+                <li>The same question inside the same time window returns the stored answer at no cost. Windows follow the UTC clock.</li>
+                <li>Two apps that pool their results can learn more than either alone.</li>
+              </ul>
+            </details>
 
             <p className="small muted">
-              Machine-readable version: <a href="/api/v1/contracts"><code>GET /api/v1/contracts</code></a>. It needs no key and includes each contract's hash. The same hash is returned
-              with every result and stored in every receipt, so anyone can tell which rules produced a result. <Link href="/docs#operations">How to call an operation.</Link>
+              Machine-readable, no key needed: <a href="/api/v1/contracts"><code>GET /api/v1/contracts</code></a>. <Link href="/docs#operations">How to call an operation.</Link>
             </p>
           </section>
 

@@ -31,7 +31,7 @@ export default async function Page() {
       <Script src="/sdk/relay.js" strategy="afterInteractive" />
       <header className="pg-hero">
         <h1>Ask Relay a question</h1>
-        <p className="lede">Pick a question, set the inputs and run it. Every call on this page is real and runs on sample data. No sign-in needed.</p>
+        <p className="lede">Real calls on sample data. No sign-in.</p>
       </header>
       <Playground
         contracts={{

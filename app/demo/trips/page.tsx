@@ -16,11 +16,11 @@ export default async function Page() {
     <DemoFrame
       kind="Rank options"
       name="Weekender"
-      lede="A travel site wants to show you the trips you are most likely to enjoy. It does not need to know why you would enjoy them."
+      lede="A travel site wants your best trips. It does not need the reasons."
       steps={[
-        { title: "The app asks", text: "Weekender registered eight trip ideas with Relay. It asks which three suit you best." },
-        { title: "You approve", text: "A Relay window opens. You share a few notes about yourself there, or use the sample notes, and approve." },
-        { title: "What comes back", text: "Three trip ids in order. No scores, no reasons, nothing from your notes." },
+        { title: "The app asks", text: "Which three of eight trips suit you best?" },
+        { title: "You approve", text: "Share a few notes, or use the sample." },
+        { title: "What comes back", text: "Three trip ids in order. No scores, no reasons." },
       ]}
     >
       <TripsDemo title={set?.title ?? "Weekend trips"} trips={trips} contract={contractInfo("rank_options")} />

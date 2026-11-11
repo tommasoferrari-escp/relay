@@ -68,3 +68,18 @@
 
 /* Contract figures: a reading set smaller than on the landing page, in the instrument colour. */
 .figures .reading { font-size: var(--text-xl); letter-spacing: -0.02em; line-height: 1.2; color: var(--color-cool); }
+
+/* Folds in read mode: the detail behind a short summary keeps the section's rhythm and its tables stay inside the fold. */
+.read details.fold > .flow { min-width: 0; }
+.flow > * + details.fold { margin-top: var(--space-md); }
+.flow > details.fold + h3 { margin-top: var(--space-2xl); }
+details.fold .ep:first-child { border-top: 0; padding-top: 0; }
+
+/* Contract facts: one row per fact, the name in a narrow first column. */
+.facts th[scope="row"] { width: 14rem; font-weight: 500; color: var(--color-ink); text-align: left; vertical-align: top; }
+.facts td .row { flex-wrap: nowrap; align-items: flex-start; gap: var(--space-xs); }
+@media (max-width: 46rem) { .facts th[scope="row"] { width: 9rem; } }
+.chips.never { list-style: none; margin: var(--space-xs) 0 0; padding: 0; }
+.chips.never li { margin: 0; }
+.facts th[scope="row"] { white-space: normal; border-bottom: 0; border-top: 1px solid var(--color-rule); padding-top: var(--space-sm); }
+.facts tr:first-child > * { border-top: 0; }

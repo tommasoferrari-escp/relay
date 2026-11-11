@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { listApps } from "@/lib/apps";
 import { requireAccount } from "@/lib/session";
-import { Icon } from "../components/Icon";
 import { createAppAction } from "./actions";
 import { ActionForm } from "./Forms";
 
@@ -16,26 +15,13 @@ export default async function ConsoleHome() {
     <>
       <header className="page-head">
         <h1>{first ? "Welcome to Relay" : "Your apps"}</h1>
-        <p className="lede">An app is one product or one AI agent of yours that gets answers through Relay. Each app has its own list of questions it may ask, its own key and its own log of every call.</p>
+        <p className="lede">An app is one product or AI agent that gets answers through Relay.</p>
       </header>
 
-      {first ? (
-        <div className="c-kinds" aria-label="The two kinds of app">
-          <div>
-            <Icon name="person" className="person" />
-            <h2>People approve</h2>
-            <p className="muted">Your users approve each question in a small window. Use it when the answer comes from a person&apos;s own data, such as their calendar or bank account.</p>
-          </div>
-          <div>
-            <Icon name="database" className="cool" />
-            <h2>Your company decides</h2>
-            <p className="muted">You set the rules for data you already hold, for example for an AI support agent. It gets a yes, a no or a rough range, and never the record itself.</p>
-          </div>
-        </div>
-      ) : (
+      {first ? null : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>App</th><th>Kind</th><th>Questions registered</th><th>API key</th><th>Created</th></tr></thead>
+            <thead><tr><th>App</th><th>Kind</th><th>Questions</th><th>API key</th><th>Created</th></tr></thead>
             <tbody>
               {apps.map((a) => (
                 <tr key={a.id}>
@@ -54,26 +40,26 @@ export default async function ConsoleHome() {
       <section className="section tight" aria-labelledby="create">
         <div className="section-head">
           <h2 id="create">{first ? "Create your first app" : "Create another app"}</h2>
-          <p className="muted">It takes a name and a kind. You get a set-up list on the next page that walks you through the rest.</p>
+          <p className="muted">Name it, pick a kind, then follow the set-up list.</p>
         </div>
         <div className="c-create">
           <ActionForm action={createAppAction} submit="Create app" result="app" wide>
-            <label className="field c-narrow"><span>Name</span><input type="text" name="name" maxLength={60} required /><small>People see this name in the approval window.</small></label>
+            <label className="field c-narrow"><span>Name</span><input type="text" name="name" maxLength={60} required /><small>Shown in the approval window.</small></label>
             <fieldset className="c-fieldset">
-              <legend>Who decides what may be answered?</legend>
+              <legend>Who decides?</legend>
               <div className="c-options">
                 <label className="c-option">
                   <input type="radio" name="mode" value="personal" defaultChecked />
-                  <span><b>People approve</b><span className="small muted">Your users approve each question in a small window. For answers from their own calendar, bank account or files.</span><span className="measured small muted">personal mode</span></span>
+                  <span><b>People approve</b><span className="small muted">Users approve each question about their own data.</span><span className="measured small muted">personal mode</span></span>
                 </label>
                 <label className="c-option">
                   <input type="radio" name="mode" value="company" />
-                  <span><b>Your company decides</b><span className="small muted">You set the rules for data you already hold, for example for an AI support agent.</span><span className="measured small muted">company mode</span></span>
+                  <span><b>Your company decides</b><span className="small muted">You set the rules for data you already hold.</span><span className="measured small muted">company mode</span></span>
                 </label>
               </div>
-              <p className="small muted">The kind is fixed once the app exists. To change it later, create another app.</p>
+              <p className="small muted">The kind cannot be changed later.</p>
             </fieldset>
-            <label className="field c-narrow c-origins"><span>Your website&apos;s address (optional)</span><input type="text" name="origins" placeholder="https://app.example.com http://localhost:3000" /><small>Only these addresses may open the approval window. Separate several with spaces. You can add them later under Settings.</small></label>
+            <label className="field c-narrow c-origins"><span>Your website&apos;s address (optional)</span><input type="text" name="origins" placeholder="https://app.example.com http://localhost:3000" /><small>Space-separated. Only these may open the approval window.</small></label>
           </ActionForm>
         </div>
       </section>

@@ -12,7 +12,7 @@
 .flip { transform: scaleX(-1); }
 .demo-steps { list-style: none; margin: 0 0 var(--space-lg); padding: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 52rem) { .demo-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.demo-steps > li { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 16px 18px; background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: 16px; }
+.demo-steps > li { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-content: start; padding: 16px 18px; background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: 16px; }
 .demo-steps > li > p { grid-column: 2; }
 .demo-n { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-sm); font-weight: 500; background: var(--color-accent); color: var(--color-accent-ink); }
 .demo-steps h3 { font-size: 1.0625rem; letter-spacing: -0.02em; align-self: center; }

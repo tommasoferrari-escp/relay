@@ -15,7 +15,7 @@ export function Branding({ appId, appName, initial }: { appId: string; appName: 
   const choose = (file: File | undefined) => {
     setFileError(null);
     if (!file) return;
-    if (file.size > 150_000) { setFileError("That file is larger than 150 KB."); return; }
+    if (file.size > 150_000) { setFileError("That file is over 150 KB."); return; }
     const reader = new FileReader();
     reader.onload = () => setPicked(String(reader.result));
     reader.onerror = () => setFileError("That file could not be read.");
@@ -30,7 +30,7 @@ export function Branding({ appId, appName, initial }: { appId: string; appName: 
         <label className="field">
           <span>Upload your logo</span>
           <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon" onChange={(e) => choose(e.target.files?.[0])} />
-          <small>PNG, JPEG, WebP, SVG or ICO, up to 150 KB. A square mark works best.</small>
+          <small>PNG, JPEG, WebP, SVG or ICO. Max 150 KB.</small>
         </label>
         <label className="field">
           <span>Or take it from your website</span>
@@ -38,11 +38,11 @@ export function Branding({ appId, appName, initial }: { appId: string; appName: 
             <input type="text" name="website" placeholder="yourcompany.com" inputMode="url" autoComplete="url" />
             <button className="btn" name="intent" value="fetch" disabled={pending}>Fetch logo</button>
           </span>
-          <small>Relay reads the site once and keeps a copy of its icon.</small>
+          <small>Read once. Relay keeps a copy of the icon.</small>
         </label>
         <label className="choice">
           <input type="checkbox" name="hide_relay" checked={hide} onChange={(e) => setHide(e.target.checked)} />
-          <span>Hide &ldquo;Secured by Relay&rdquo; in the window</span>
+          <span>Hide &ldquo;Secured by Relay&rdquo;</span>
         </label>
         <div className="row">
           <button className="btn primary" name="intent" value="save" disabled={pending} aria-busy={pending || undefined}>{pending ? <span className="spin" aria-hidden="true" /> : null}Save branding</button>

@@ -20,11 +20,11 @@ type Facts = Record<string, Record<string, string>>;
 /** What Relay wrote about one operation: contract version, fingerprint and limits. Read on the server from the contracts. */
 export type ContractFacts = { version: string; hash: string; perCall: number; per30: number };
 
-const SOURCE_TITLE = { calendar: "Pick your calendar", documents: "Pick your notes or documents", transactions: "Pick your bank history" } as const;
+const SOURCE_TITLE = { calendar: "Your calendar", documents: "Your notes", transactions: "Your bank history" } as const;
 const SOURCE_HINT = {
-  calendar: "Relay reads busy and free times only. Titles, people and places are dropped the moment the file is read.",
-  documents: "Used inside Relay to work out the answer. The app never receives them.",
-  transactions: "Merchant names are dropped after each row is sorted into a category. The app never receives rows.",
+  calendar: "Only busy and free times are read.",
+  documents: "Read inside Relay. The app never gets them.",
+  transactions: "Merchant names are dropped. The app never gets rows.",
 } as const;
 const SOURCE_ICON: Record<keyof typeof SOURCE_TITLE, IconName> = { calendar: "calendar", documents: "file", transactions: "bank" };
 
@@ -65,7 +65,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
   const api = useCallback(async (path: string, init?: { method?: string; body?: unknown }) => {
     const res = await fetch(`/api/connect/${encodeURIComponent(token)}${path}`, { method: init?.method ?? (init?.body ? "POST" : "GET"), headers: init?.body ? { "content-type": "application/json" } : undefined, body: init?.body ? JSON.stringify(init.body) : undefined });
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(j?.error?.message ?? "Something went wrong. Please try again.");
+    if (!res.ok) throw new Error(j?.error?.message ?? "Something went wrong. Try again.");
     return j;
   }, [token]);
   const refresh = useCallback(async () => setState(await api("")), [api]);
@@ -76,7 +76,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
   const add = (label: string, body: Record<string, unknown>) => run(label, async () => { await api("/sources", { body: { ...body, timezone: tz.current } }); await refresh(); });
   const upload = (label: string, kind: string, file: File | undefined) => {
     if (!file) return;
-    if (file.size > 4_000_000) { setError("That file is larger than 4 MB."); return; }
+    if (file.size > 4_000_000) { setError("That file is over 4 MB."); return; }
     void run(label, async () => { await api("/sources", { body: { kind, name: file.name, text: await file.text(), timezone: tz.current } }); await refresh(); });
   };
 
@@ -132,11 +132,9 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
           <div className="apv-top">
             <span className="apv-done"><Icon name="check" /></span>
             <h1>Approved</h1>
-            <p className="muted">{app} now gets only the answers listed. You can stop this at any time.</p>
+            <p className="muted">Keep this receipts link: it shows every answer and stops sharing.</p>
           </div>
           <section className="apv-sec">
-            <h2>Your receipts page</h2>
-            <p className="small">It lists every answer {app} gets and lets you stop sharing. There is no account, so keep this link.</p>
             <a className="well measured instrument apv-link" href={done.receipt_url} target="_blank" rel="noreferrer">{done.receipt_url}</a>
             <div><button className="btn" onClick={() => navigator.clipboard?.writeText(done.receipt_url)}><Icon name="copy" className="s" />Copy link</button></div>
           </section>
@@ -175,13 +173,13 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
                   <ul className="apv-deal">
                     <li className="gets"><Icon name="check" className="ok" /><span><span className="apv-k">{app} gets</span>{op.gets}</span></li>
                     <li className="never"><Icon name="x" className="bad" /><span><span className="apv-k">It never sees</span>{op.never_sees}</span></li>
-                    {op.operation === "rank_options" && state.scope.candidate_sets.map((s) => <li className="small muted" key={s.id}><Icon name="info" className="s" /><span>List to rank: {s.title} ({s.options.length} options)</span></li>)}
+                    {op.operation === "rank_options" && state.scope.candidate_sets.map((s) => <li className="small muted" key={s.id}><Icon name="info" className="s" /><span>Ranks: {s.title} ({s.options.length} options)</span></li>)}
                     {op.operation === "aggregate" && <li className="small muted"><Icon name="info" className="s" /><span>Totals: {state.scope.aggregates.map((a) => a.title).join(", ")}</span></li>}
                   </ul>
                   {k && (
                     <details className="apv-fine">
-                      <summary>The fine print</summary>
-                      <p className="small muted">This is the &ldquo;{op.title}&rdquo; question. Its rules are public and fixed, and there is a cap on how much {app} can learn from it.</p>
+                      <summary>Fine print</summary>
+                      <p className="small muted">&ldquo;{op.title}&rdquo;: public, fixed rules and a cap on what {app} learns.</p>
                       <p className="apv-facts measured instrument">
                         <span>Contract v{k.version} {k.hash}</span>
                         <span>{k.perCall} bits an answer, {k.per30.toLocaleString("en")} per 30 days</span>
@@ -195,8 +193,8 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
 
           {name === "source" && <>
             <div className="apv-top">
-              <h1>Where should the answer come from?</h1>
-              <p className="muted">{app} never receives what you pick here.</p>
+              <h1>Pick a source</h1>
+              <p className="muted">{app} never receives what you pick.</p>
             </div>
             {state.needed.map((n) => (
               <section className="apv-sec" key={n.kind}>
@@ -207,21 +205,21 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
                     <li className="apv-src" key={c.id}><Icon name="check" className="person" /><span>{c.label}</span><button className="btn quiet" onClick={() => run("remove", async () => { await api(`/sources/${c.id}`, { method: "DELETE" }); await refresh(); })}>Remove</button></li>
                   ))}
                   {(n.connected.length === 0 || more) && n.kind === "calendar" && <>
-                    {state.google_calendar && <li><a className="apv-opt" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}><Icon name="calendar" /><span>Connect Google Calendar (busy times only)</span><Icon name="arrow" className="s" /></a></li>}
-                    <li><label className="apv-opt"><Icon name="file" /><span>Upload a calendar file (.ics)</span><Icon name="arrow" className="s" /><input type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label></li>
-                    <li><div className="apv-feed"><Icon name="lock" /><input type="url" aria-label="Private calendar address" placeholder="Paste a private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div></li>
+                    {state.google_calendar && <li><a className="apv-opt" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}><Icon name="calendar" /><span>Connect Google Calendar</span><Icon name="arrow" className="s" /></a></li>}
+                    <li><label className="apv-opt"><Icon name="file" /><span>Upload a .ics file</span><Icon name="arrow" className="s" /><input type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label></li>
+                    <li><div className="apv-feed"><Icon name="lock" /><input type="url" aria-label="Private calendar address" placeholder="Private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div></li>
                     {!n.connected.some((x) => x.kind === "calendar_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}><Icon name="database" /><span>Use a sample calendar</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                   {(n.connected.length === 0 || more) && n.kind === "documents" && <>
-                    <li><label className="apv-opt"><Icon name="file" /><span>Upload notes or an export (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
+                    <li><label className="apv-opt"><Icon name="file" /><span>Upload notes (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
                     {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample notes</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                   {(n.connected.length === 0 || more) && n.kind === "transactions" && <>
-                    <li><label className="apv-opt"><Icon name="file" /><span>Upload a bank export (.csv)</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
+                    <li><label className="apv-opt"><Icon name="file" /><span>Upload a bank .csv</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
                     {!n.connected.some((x) => x.kind === "transactions_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "transactions_sample" })}><Icon name="database" /><span>Use a sample bank history</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                 </ul>
-                {n.connected.length > 0 && !more && <div><button type="button" className="btn quiet small" onClick={() => setMore(true)}>Use a different or extra source</button></div>}
+                {n.connected.length > 0 && !more && <div><button type="button" className="btn quiet small" onClick={() => setMore(true)}>Add another source</button></div>}
               </section>
             ))}
           </>}
@@ -231,7 +229,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
               <section className="apv-sec" key={p.id}>
                 <h2>{p.title}: review before sharing</h2>
                 {!facts ? <p className="small muted apv-status"><span className="spin" aria-hidden="true" /> Reading your notes…</p> : <>
-                  <p className="small muted">These are suggestions. {app} gets exactly what you leave selected, nothing else.</p>
+                  <p className="small muted">Suggestions. {app} gets only what you leave selected.</p>
                   {p.attributes.map((a) => (
                     <label className="field" key={a.key}>
                       <span>{a.label}</span>
@@ -249,7 +247,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
           {name === "allow" && <>
             <div className="apv-top">
               <h1>Allow {app}?</h1>
-              <p className="muted">You can stop it sooner, at any time.</p>
+              <p className="muted">You can stop it anytime.</p>
             </div>
             <section className="apv-card" aria-label="Summary">
               <ul className="apv-deal">
@@ -270,7 +268,6 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
 
         <div className="apv-bar">
           <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && <p className="small muted apv-status"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
-          {name === "source" && !allConnected && <p className="small muted">Pick a source to continue.</p>}
           <div className={at === 0 ? "apv-actions one" : "apv-actions"}>
             {at > 0 && <button type="button" className="btn block" disabled={busy === "allow"} onClick={() => { setError(null); setStep(at - 1); }}>Back</button>}
             {name === "allow"

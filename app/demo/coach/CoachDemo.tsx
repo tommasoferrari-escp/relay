@@ -16,27 +16,27 @@ function advice(id: string, r: Range, all: Record<string, RangeRun>): string {
   const b = r.bucket;
   switch (id) {
     case "groceries":
-      if (b <= 1) return "Groceries are in the lower ranges. Nothing to change here.";
-      if (b === 2) return "Groceries are in the middle range. A weekly meal plan helps keep it there.";
-      return "Groceries are in the upper ranges. Try a shopping list and one main shop a week.";
+      if (b <= 1) return "Lower ranges. Nothing to change.";
+      if (b === 2) return "Middle range. A weekly meal plan keeps it there.";
+      return "Upper ranges. Try one main shop a week.";
     case "eating-out":
-      if (b <= 1) return "Eating out is a small part of your budget. Enjoy it.";
-      if (b === 2) return "Eating out is in the middle range. A monthly limit stops it from creeping up.";
-      return "Eating out adds up for you. Cooking at home two more evenings a week would free up money.";
+      if (b <= 1) return "A small part of your budget. Enjoy it.";
+      if (b === 2) return "Middle range. Set a monthly limit.";
+      return "This adds up. Cook at home two more evenings a week.";
     case "subscriptions":
-      if (b <= 1) return "Your subscriptions are lean. Check them again in six months.";
-      if (b === 2) return "Worth a quick look. Cancel anything you have not used in the last month.";
-      return "That is a lot in subscriptions. List them all and keep only the ones you use every week.";
+      if (b <= 1) return "Lean. Check again in six months.";
+      if (b === 2) return "Cancel anything unused in the last month.";
+      return "A lot. Keep only what you use every week.";
     case "total-spend":
-      if (b <= 1) return "Your overall spending is in the lower ranges.";
-      if (b <= 3) return "Your overall spending is in the middle ranges. The other cards show where to look first.";
-      return "Your overall spending is in the upper ranges. Pick the highest card and set one limit for next month.";
+      if (b <= 1) return "Lower ranges overall.";
+      if (b <= 3) return "Middle ranges. The other cards show where to look.";
+      return "Upper ranges. Set one limit for next month.";
     case "income": {
       const spend = all["total-spend"]?.result;
-      if (!spend) return "Use this range to set a monthly savings target.";
-      if (spend.to !== null && r.from !== null && spend.to <= r.from) return "Your spending range sits below your income range, so there is room to save each month.";
-      if (spend.from !== null && r.to !== null && spend.from >= r.to) return "Your spending range sits above your income range. Start with the largest spending card.";
-      return "Your spending and income ranges overlap. Ranges alone cannot show whether you are saving, so track one month closely.";
+      if (!spend) return "Use this range to set a savings target.";
+      if (spend.to !== null && r.from !== null && spend.to <= r.from) return "Spending sits below income, so there is room to save.";
+      if (spend.from !== null && r.to !== null && spend.from >= r.to) return "Spending sits above income. Start with the largest card.";
+      return "Spending and income overlap. Track one month closely.";
     }
     default:
       return "";
@@ -81,15 +81,15 @@ export function CoachDemo({ totals, contract }: { totals: Total[]; contract: Con
   }
 
   const done = totals.filter((t) => runs[t.id]);
-  if (!totals.length) return <ErrorNote>The totals are not registered yet. Reload the page in a moment.</ErrorNote>;
+  if (!totals.length) return <ErrorNote>Totals not registered yet. Reload in a moment.</ErrorNote>;
   return (
     <>
       <AppSurface name={APP} descriptor="Budgeting coach">
         <div className="app-split">
           <section>
             <h2>Your monthly check-up</h2>
-            <p>Pennywise looks at five totals: {totals.map((t) => t.title.toLowerCase()).join(", ")}. Each is an average over the last three months.</p>
-            <div><ActionButton consent={consent} busy={busy} working="Checking your totals" onClick={check}>Check my spending</ActionButton></div>
+            <p>Five totals, averaged over the last three months.</p>
+            <div><ActionButton consent={consent} busy={busy} working="Checking" onClick={check}>Check my spending</ActionButton></div>
             <Gets app={APP} contract={contract} />
             <ConsentStatus app={APP} consent={consent} failure={error} onForget={reset} />
           </section>
@@ -97,9 +97,9 @@ export function CoachDemo({ totals, contract }: { totals: Total[]; contract: Con
           <div className="app-out">
             {started ? (
               <section className="stack">
-                <h2>What Pennywise can tell you</h2>
+                <h2>Your ranges</h2>
                 <p className="small muted" aria-live="polite">
-                  {busy ? `Checked ${done.length} of ${totals.length} totals.` : done.length === totals.length ? "All five totals checked." : `Stopped after ${done.length} of ${totals.length} totals.`}
+                  {busy ? `${done.length} of ${totals.length} checked.` : done.length === totals.length ? "All five checked." : `Stopped after ${done.length} of ${totals.length}.`}
                 </p>
                 <ul className="ruled">
                   {totals.map((t) => {
@@ -123,13 +123,13 @@ export function CoachDemo({ totals, contract }: { totals: Total[]; contract: Con
                 </ul>
               </section>
             ) : (
-              <p className="app-empty">Nothing checked yet. The five ranges and one line of advice for each show here.</p>
+              <p className="app-empty">Nothing checked yet.</p>
             )}
           </div>
         </div>
       </AppSurface>
 
-      {done.length ? <Boundary receiver={APP} runs={done.map((t) => ({ label: t.title, run: runs[t.id] }))} contract={contract} ask="Five monthly totals, each as a rough range, one call per total." /> : null}
+      {done.length ? <Boundary receiver={APP} runs={done.map((t) => ({ label: t.title, run: runs[t.id] }))} contract={contract} ask="Five monthly totals, each as a rough range." /> : null}
     </>
   );
 }

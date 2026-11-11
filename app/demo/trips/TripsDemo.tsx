@@ -38,14 +38,14 @@ export function TripsDemo({ title, trips, contract }: { title: string; trips: Tr
   const ordered = run ? [...trips].sort((a, b) => (rankOf(a.id) || 99) - (rankOf(b.id) || 99)) : trips;
   const top = ranking.map((id) => trips.find((t) => t.id === id)!.label);
 
-  if (!trips.length) return <ErrorNote>The trip list is not registered yet. Reload the page in a moment.</ErrorNote>;
+  if (!trips.length) return <ErrorNote>Trip list not registered yet. Reload in a moment.</ErrorNote>;
   return (
     <>
       <AppSurface name={APP} descriptor="Weekend trip ideas">
         <div className="app-split">
           <section>
             <h2>{title}</h2>
-            <div><ActionButton consent={consent} busy={busy} working="Ranking the trips" onClick={rank}>Rank these for me</ActionButton></div>
+            <div><ActionButton consent={consent} busy={busy} working="Ranking" onClick={rank}>Rank these for me</ActionButton></div>
             <Gets app={APP} contract={contract} />
             <ConsentStatus app={APP} consent={consent} failure={error} onForget={() => { setRun(null); setError(null); }} />
           </section>
@@ -53,8 +53,8 @@ export function TripsDemo({ title, trips, contract }: { title: string; trips: Tr
           <div className="app-out">
             <p className="small muted" aria-live="polite">
               {run
-                ? `Your top three, best first: ${top.join(", ")}. The other trips are dimmed. Weekender got the order only, not the reasons.`
-                : "All eight trips, in the order Weekender lists them for everyone."}
+                ? `Your top three: ${top.join(", ")}. Weekender got the order only.`
+                : "Weekender's usual order."}
             </p>
             <ul className="ruled">
               {ordered.map((t) => {
@@ -72,7 +72,7 @@ export function TripsDemo({ title, trips, contract }: { title: string; trips: Tr
         </div>
       </AppSurface>
 
-      {run ? <Boundary receiver={APP} runs={[{ run }]} contract={contract} ask="Which three of Weekender's eight registered trip ideas suit this person best?" /> : null}
+      {run ? <Boundary receiver={APP} runs={[{ run }]} contract={contract} ask="Which three of Weekender's eight trips suit this person best?" /> : null}
     </>
   );
 }

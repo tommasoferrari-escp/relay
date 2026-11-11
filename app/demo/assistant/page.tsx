@@ -16,11 +16,11 @@ export default async function Page() {
     <DemoFrame
       kind="Profile facts"
       name="Fernweh Assistant"
-      lede="An AI travel assistant works better when it knows a few basics about you. You decide which ones, one by one."
+      lede="A travel assistant needs a few basics about you. You pick which."
       steps={[
-        { title: "The app asks", text: "Fernweh registered a short form with Relay: diet, home airport, trip style, budget and who you travel with." },
-        { title: "You approve", text: "A Relay window opens. Relay suggests an answer for each question from notes you share. You tick the ones to pass on." },
-        { title: "What comes back", text: "Only the answers you ticked, each one a choice from Fernweh's own list. Never the notes behind them." },
+        { title: "The app asks", text: "Five basics: diet, airport, trip style, budget, company." },
+        { title: "You approve", text: "Relay suggests answers. You tick which to pass on." },
+        { title: "What comes back", text: "Only the answers you ticked. Never your notes." },
       ]}
     >
       <AssistantDemo title={form?.title ?? "Your travel basics"} attributes={attributes} contract={contractInfo("profile")} />

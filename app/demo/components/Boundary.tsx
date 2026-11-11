@@ -5,7 +5,7 @@ import type { ContractInfo, Run } from "../lib/types";
 export type BoundaryRun = { label?: string; run: Run };
 
 const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const cacheNote = "Same answer as earlier, served from cache. No budget used.";
+const cacheNote = "No limit used.";
 
 /**
  * Relay's own record of a result, shown on graphite under the made-up app: the exact JSON that left Relay, and what did not.
@@ -19,7 +19,7 @@ export function Boundary({ receiver, inside = "Relay", runs, contract, ask, chil
   return (
     <section className="section tight demo-record" aria-label="What crossed the boundary">
       <div className="section-head">
-        <h2 className="d-two">What crossed. <span>And everything that stayed behind.</span></h2>
+        <h2 className="d-two">What crossed</h2>
       </div>
       <div className="record">
         <div className="record-ask">
@@ -28,7 +28,7 @@ export function Boundary({ receiver, inside = "Relay", runs, contract, ask, chil
         </div>
         <div className="record-sides">
           <div>
-            <h3 className="label">Exactly what {receiver} received</h3>
+            <h3 className="label">{upper(receiver)} received</h3>
             {many ? (
               <div className="record-runs">
                 {runs.map(({ label, run }, i) => (
@@ -36,7 +36,7 @@ export function Boundary({ receiver, inside = "Relay", runs, contract, ask, chil
                     {label ? <span className="small"><b>{label}</b></span> : null}
                     <pre>{JSON.stringify(run.result)}</pre>
                     <span className="small muted">
-                      Receipt <span className="measured instrument">{run.receipt_id}</span>. {run.cached ? cacheNote : "Fresh answer."}
+                      Receipt <span className="measured instrument">{run.receipt_id}</span>. {run.cached ? `Saved. ${cacheNote}` : "Fresh."}
                     </span>
                   </div>
                 ))}
@@ -46,9 +46,9 @@ export function Boundary({ receiver, inside = "Relay", runs, contract, ask, chil
             )}
           </div>
           <div className="stayed">
-            <h3 className="label">What stayed inside {inside}</h3>
+            <h3 className="label">Stayed inside {inside}</h3>
             {children}
-            <p className="small muted">This question can never give out:</p>
+            <p className="small muted">Never given out:</p>
             <ul className="marks small">
               {contract.never_released.map((item) => (
                 <li key={item}><Icon name="x" className="s bad" />{item}</li>
@@ -65,22 +65,20 @@ export function Boundary({ receiver, inside = "Relay", runs, contract, ask, chil
               </div>
               <div>
                 <span className="label">Answer</span>
-                <span className="measured instrument">{last.cached ? "From cache" : "Fresh"}</span>
-                <span className="small muted">{last.cached ? cacheNote : "Fresh answer."}</span>
+                <span className="measured instrument">{last.cached ? "Saved" : "Fresh"}</span>
+                {last.cached ? <span className="small muted">{cacheNote}</span> : null}
               </div>
             </>
           )}
           <div>
             <span className="label">Limit left this month</span>
             <span className="measured instrument">{last.budget.bits_left} of {contract.bits_per_30_days} bits, {last.budget.calls_left} of {contract.calls_per_30_days} answers</span>
-            <span className="small muted">
-              How much more this app may learn{Number.isNaN(resets.getTime()) ? "." : `. It resets on ${resets.toLocaleDateString(undefined, { day: "numeric", month: "long" })}.`}
-            </span>
+            {Number.isNaN(resets.getTime()) ? null : <span className="small muted">Resets on {resets.toLocaleDateString(undefined, { day: "numeric", month: "long" })}.</span>}
           </div>
           <div>
             <span className="label">Rules</span>
             <span className="measured instrument">version {last.contract.version}, fingerprint {last.contract.hash}</span>
-            <span className="small muted"><Link href="/contracts">See the public rules this answer was checked against</Link> (<code>{contract.operation}</code>, {contract.title}).</span>
+            <span className="small muted"><Link href="/contracts">Public rules</Link> (<code>{contract.operation}</code>)</span>
           </div>
         </div>
       </div>

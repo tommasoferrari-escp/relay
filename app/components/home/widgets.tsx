@@ -49,9 +49,9 @@ export function Steps() {
   }, [at]);
   const pick = (i: number) => { manual.current = true; setAt(i); };
   const items = [
-    ["An app asks one question", "A tutoring site wants to know when you're free. It asks Relay, not your calendar."],
-    ["You approve it in plain words", "One small window: what the app gets, what it never sees, one button."],
-    ["It gets the answer. You keep the receipt.", "Every answer is listed on a private page, with a button to stop."],
+    ["An app asks one question", "It asks Relay, not your calendar."],
+    ["You approve", "See what it gets. One button."],
+    ["It gets the answer", "You keep a receipt and a stop button."],
   ];
   return (
     <div className="d-steps">
@@ -80,15 +80,15 @@ export function Steps() {
             {allowed ? (
               <>
                 <h3>Approved</h3>
-                <p className="muted">Luma Tutoring gets up to 3 free times for 30 days. Nothing else.</p>
+                <p className="muted">3 free times, for 30 days. Nothing else.</p>
                 <button type="button" className="btn block" onClick={() => setAllowed(false)}>Undo</button>
               </>
             ) : (
               <>
-                <h3>Luma Tutoring wants to know when you&apos;re free</h3>
+                <h3>Luma Tutoring asks when you&apos;re free</h3>
                 <ul className="marks">
-                  <li><Icon name="check" className="s ok" />It gets up to 3 free times</li>
-                  <li><Icon name="x" className="s bad" />It never sees what&apos;s in your calendar</li>
+                  <li><Icon name="check" className="s ok" />Gets up to 3 free times</li>
+                  <li><Icon name="x" className="s bad" />Never sees your calendar</li>
                 </ul>
                 <button type="button" className="btn dark block" onClick={() => setAllowed(true)}>Allow for 30 days</button>
                 <button type="button" className="btn block">Not now</button>
@@ -121,7 +121,7 @@ export function LimitTile() {
       <div className="d-meter" role="img" aria-label={`${used} of ${total} answers used this month`}>
         {Array.from({ length: total }, (_, i) => <span key={i} className={i < used ? "on" : undefined} />)}
       </div>
-      <p className={full ? "d-mini-msg bad" : "d-mini-msg"}>{full ? "Limit reached. Relay refuses until next month." : `${total - used} answers left this month`}</p>
+      <p className={full ? "d-mini-msg bad" : "d-mini-msg"}>{full ? "Limit reached. Refused until next month." : `${total - used} answers left this month`}</p>
       <div className="row">
         <button type="button" className="btn small dark" onClick={() => setUsed((u) => Math.min(total, u + 1))} disabled={full}>Ask again</button>
         <button type="button" className="btn small" onClick={() => setUsed(0)}>New month</button>
@@ -153,9 +153,9 @@ export function AgentTile() {
   return (
     <div className="d-agent" key={n}>
       <p className="d-msg a"><span>AI support agent</span>Can order NW-1001 be refunded?</p>
-      <p className="d-msg r"><span>Relay</span>Yes. Reason: delivered in the last 30 days.</p>
+      <p className="d-msg r"><span>Relay</span>Yes. Delivered within 30 days.</p>
       <p className="d-msg a"><span>AI support agent</span>What is the customer&apos;s address?</p>
-      <p className="d-msg r no"><span>Relay</span>Refused. That question is not on the list.</p>
+      <p className="d-msg r no"><span>Relay</span>Refused. Not on the list.</p>
     </div>
   );
 }

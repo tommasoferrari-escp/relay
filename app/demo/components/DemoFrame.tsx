@@ -26,7 +26,7 @@ export function DemoFrame({ kind, name, lede, steps, sdk = true, children }: { k
           </li>
         ))}
       </ol>
-      <p className="small muted demo-caption">{name} is a made-up company. The calls to Relay on this page are real.</p>
+      <p className="small muted demo-caption">{name} is made up. The Relay calls are real.</p>
       {children}
     </Site>
   );
