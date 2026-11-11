@@ -8,7 +8,7 @@ const WEEKS = ["Tue 15:00, Thu 09:00", "Mon 16:00, Wed 10:00", "Tue 15:00, Fri 1
 const PER_MONTH = 4;
 
 /**
- * One approval, many answers: a connection that keeps working week after week until the person stops it.
+ * One approval can cover later questions too, for as long as the person chose (up to 90 days), until they stop it.
  * Plays on its own; the visitor can scrub the weeks or press Stop sharing to end the connection.
  */
 export function Lasting() {

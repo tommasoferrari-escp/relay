@@ -214,3 +214,14 @@
 
 .uc-cad { background: var(--color-paper); border-color: var(--color-rule); color: var(--color-ink-2); }
 .uc-cad .icon { color: var(--tone-fg); }
+
+/* A worked example at the top of the use-cases page. */
+.uc-spot { display: grid; gap: var(--space-xl) var(--gap-columns); align-items: center; padding: clamp(20px, 3vw, 40px); background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: 22px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 60rem) { .uc-spot { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
+.uc-spot-text { display: grid; gap: var(--space-md); justify-items: start; }
+.uc-spot-text h2 { font-size: clamp(1.625rem, 1.8vw + 1rem, 2.375rem); max-width: 20ch; line-height: 1.1; }
+.uc-spot-show { display: grid; gap: 12px; }
+.uc-spot-card { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 16px; padding: 16px 20px; display: grid; gap: 4px; }
+.uc-spot-card p { font-size: 1.25rem; line-height: 1.3; letter-spacing: -0.015em; color: var(--color-ink); }
+.uc-spot-card.answer { background: var(--color-ok-soft); border-color: transparent; }
+.uc-spot-card.answer .label { color: var(--color-ok); }

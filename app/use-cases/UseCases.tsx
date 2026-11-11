@@ -11,8 +11,8 @@ type Case = {
 
 /** Proposed uses. The named companies are illustrations of where the pattern fits: none is a customer or partner. */
 const CASES: Case[] = [
+  { title: "Renting a flat", examples: "ImmoScout24, Airbnb, HousingAnywhere", icon: "bank", tone: "green", who: "people", question: "Is income at least three times the rent?", answer: "An income range, never a payslip", cadence: "At application, then at each renewal", ongoing: true, today: true, demo: "/demo/coach" },
   { title: "Scheduling and booking", examples: "Calendly, Doctolib, Treatwell", icon: "calendar", tone: "amber", who: "people", question: "When is this person free this week?", answer: "Up to three free times", cadence: "Every week, and at every reschedule", ongoing: true, today: true, demo: "/demo/booking" },
-  { title: "Renting a flat", examples: "ImmoScout24, Airbnb, HousingAnywhere", icon: "bank", tone: "green", who: "people", question: "Is income at least three times the rent?", answer: "A range, never a payslip", cadence: "At application, then at each renewal", ongoing: true, today: true, demo: "/demo/coach" },
   { title: "Buy now, pay later and credit limits", examples: "Klarna, N26, Revolut", icon: "bank", tone: "green", who: "people", question: "Roughly how much is left after fixed costs each month?", answer: "A range per month", cadence: "Every month, while the credit line is open", ongoing: true, today: true, demo: "/demo/coach" },
   { title: "Budgeting and money coaching", examples: "Finanzguru, YNAB, Monzo", icon: "bank", tone: "green", who: "people", question: "How did spending on groceries change this month?", answer: "Five ranges, no purchases", cadence: "Every month", ongoing: true, today: true, demo: "/demo/coach" },
   { title: "Personalised offers", examples: "Zalando, Booking.com, GetYourGuide", icon: "file", tone: "violet", who: "people", question: "Which of our ten offers suit this person best?", answer: "The top three, no reasons", cadence: "Every week, as offers change", ongoing: true, today: true, demo: "/demo/trips" },
@@ -30,7 +30,7 @@ const CASES: Case[] = [
 
 const FILTERS: [string, string, (c: Case) => boolean][] = [
   ["all", "All", () => true],
-  ["ongoing", "Ongoing connections", (c) => c.ongoing],
+  ["ongoing", "Asked more than once", (c) => c.ongoing],
   ["people", "A person approves", (c) => c.who === "people"],
   ["company", "A company decides", (c) => c.who === "company"],
   ["today", "Works today", (c) => c.today],
