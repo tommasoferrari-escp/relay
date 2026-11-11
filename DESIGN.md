@@ -15,7 +15,7 @@ Colour carries meaning and nothing else:
 | Cool blue | What Relay measured or wrote: results, receipts, ids, hashes, limits | `.instrument`, `.chip.cool`, `.icon.cool` |
 | Green / red | Released / refused, yes / no. Status only | `.chip.ok`, `.chip.bad`, `.icon.ok`, `.icon.bad`, `.notice.ok`, `.notice.bad` |
 
-Never swap these. Never add another accent colour. One exception: the changing word in the home headline cycles through amber, blue, green and violet (`--color-violet`), purely as decoration.
+Never swap these. Never add another accent colour. One exception: the changing word in the home headline cycles through amber, blue, green and violet (`--color-violet`), purely as decoration. Where several equal items sit side by side (the demo tiles), each may take one of amber, blue, green, violet or rose (`--color-rose`) so no single colour dominates.
 
 The default is light everywhere. `.paper` is kept for older markup and equals the default. `.graphite` is an optional dark variant for a container that should stand apart.
 

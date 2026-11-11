@@ -18,17 +18,30 @@
 .demo-steps h3 { font-size: 1.0625rem; letter-spacing: -0.02em; align-self: center; }
 .demo-caption { margin-bottom: var(--space-sm); text-align: center; }
 
-/* The demo index: one tile per app. */
-.demo-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 46rem) { .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 66rem) { .demo-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } .demo-grid > li { grid-column: span 2; } .demo-grid > li:nth-child(n+4) { grid-column: span 3; } }
-.demo-grid > li { margin: 0; display: grid; }
-.demo-tile { display: grid; gap: 12px; align-content: start; padding: 22px; background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: 20px; text-decoration: none; color: inherit; transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
-.demo-tile:hover { border-color: var(--color-ink); transform: translateY(-3px); color: inherit; }
-.demo-tile h2 { font-size: 1.625rem; max-width: none; }
-.demo-back-chip { display: grid; gap: 2px; justify-self: start; padding: 10px 14px; border-radius: 12px; background: var(--color-accent-soft); color: var(--color-ink); font-weight: 500; }
-.demo-back-chip .label { font-size: var(--text-xs); color: var(--color-accent-text); }
-.demo-go { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 0.9375rem; color: var(--color-ink); margin-top: 4px; }
+/* The demo index: grouped rows. Each row reads left to right: the app, the question it asks, what it gets back. */
+.demo-group { margin-top: var(--space-2xl); display: grid; gap: var(--space-lg); }
+.demo-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.demo-rows > li { margin: 0; }
+.demo-row { --tone-bg: var(--color-accent-soft); --tone-fg: var(--color-accent-text); display: grid; gap: 14px var(--space-lg); align-items: center; padding: 18px 22px; background: var(--color-paper-3); border: 1px solid var(--color-rule); border-radius: 18px; text-decoration: none; color: inherit; transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+@media (min-width: 60rem) { .demo-row { grid-template-columns: minmax(0, 3fr) minmax(0, 4.4fr) minmax(0, 3.2fr) auto; } }
+.demo-row.tone-blue { --tone-bg: var(--color-cool-soft); --tone-fg: var(--color-cool); }
+.demo-row.tone-green { --tone-bg: var(--color-ok-soft); --tone-fg: var(--color-ok); }
+.demo-row.tone-violet { --tone-bg: var(--color-violet-soft); --tone-fg: var(--color-violet); }
+.demo-row.tone-rose { --tone-bg: var(--color-rose-soft); --tone-fg: var(--color-rose); }
+.demo-row:hover { border-color: var(--tone-fg); background: var(--color-paper); transform: translateX(4px); color: inherit; }
+.demo-who { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.demo-who > span:last-child { display: grid; }
+.demo-who b { font-size: 1.1875rem; letter-spacing: -0.025em; }
+.demo-ico { width: 2.75rem; height: 2.75rem; border-radius: 12px; display: grid; place-items: center; background: var(--tone-bg); color: var(--tone-fg); }
+.demo-ico .icon { width: 1.375rem; height: 1.375rem; }
+.demo-ask, .demo-gets { display: grid; gap: 2px; }
+.demo-ask { font-size: 1.1875rem; line-height: 1.3; letter-spacing: -0.015em; color: var(--color-ink); }
+.demo-ask .label, .demo-gets .label { font-size: var(--text-xs); letter-spacing: 0; }
+.demo-gets { justify-self: start; padding: 10px 14px; border-radius: 12px; background: var(--tone-bg); color: var(--color-ink); font-weight: 500; }
+.demo-gets .label { color: var(--tone-fg); }
+.demo-go { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 0.9375rem; color: var(--color-ink); white-space: nowrap; }
+.demo-go .icon { color: var(--tone-fg); transition: transform var(--dur-short) var(--ease-out); }
+.demo-row:hover .demo-go .icon { transform: translateX(3px); }
 
 /* Two-tone section title, as on the home page. */
 .d-two { font-size: clamp(1.5rem, 1.6vw + 1rem, 2.25rem); line-height: 1.12; max-width: 26ch; color: var(--color-ink); }
