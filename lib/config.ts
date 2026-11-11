@@ -4,7 +4,7 @@ import { bad } from "./errors";
 export type Candidate = { id: string; label: string; description: string };
 export type CandidateSet = { title: string; items: Candidate[] };
 export type Condition = { field: string; op: string; value?: unknown; fail: string };
-export type CheckDef = { title: string; connector: string; query?: string; path?: string; params: Record<string, { pattern: string }>; conditions: Condition[] };
+export type CheckDef = { title: string; connector: string; query?: string; path?: string; tool?: string; params: Record<string, { pattern: string }>; conditions: Condition[] };
 export type AggregateDef =
   | { title: string; kind: "personal"; direction: "spend" | "income"; category: string; months: number; metric: "monthly_average" | "total"; buckets: number[] }
   | { title: string; kind: "company"; connector: string; query: string; buckets: number[]; min_group?: number };
@@ -14,7 +14,11 @@ export type AppConfig = {
   checks?: Record<string, CheckDef>;
   aggregates?: Record<string, AggregateDef>;
   profiles?: Record<string, ProfileDef>;
+  /** Extra live sources this app offers people in the approval window. A bank or a calendar fits any app; these fit only some. */
+  sources?: OptInSource[];
 };
+export const OPT_IN_SOURCES = ["stripe", "github"] as const;
+export type OptInSource = (typeof OPT_IN_SOURCES)[number];
 
 export const CATEGORIES = ["groceries", "eating_out", "transport", "housing", "utilities", "subscriptions", "shopping", "travel", "health", "other"] as const;
 export const CONDITION_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in", "not_in", "is_true", "is_false", "exists", "within_days", "older_than_days"];
@@ -116,7 +120,8 @@ export function validateConfig(input: unknown): AppConfig {
     const def: CheckDef = { title: str(v.title ?? id, 80, "title"), connector, params, conditions };
     if (typeof v.query === "string") { assertSafeSelect(v.query, connector === "sample"); def.query = v.query.trim(); }
     else if (typeof v.path === "string" && /^\/[A-Za-z0-9_\-./{}]{0,200}$/.test(v.path)) def.path = v.path;
-    else throw bad("invalid_config", `check ${id}: needs a query (database) or a path (REST)`);
+    else if (typeof v.tool === "string" && /^[A-Za-z0-9_.\/-]{1,80}$/.test(v.tool)) def.tool = v.tool;
+    else throw bad("invalid_config", `check ${id}: needs a query (database), a path (REST, Stripe, HubSpot) or a tool (MCP server)`);
     return def;
   });
 
@@ -154,6 +159,11 @@ export function validateConfig(input: unknown): AppConfig {
     });
     return { title: str(v.title ?? id, 80, "title"), attributes };
   });
+
+  if (c.sources !== undefined) {
+    if (!Array.isArray(c.sources) || c.sources.some((x: unknown) => !(OPT_IN_SOURCES as readonly unknown[]).includes(x))) throw bad("invalid_config", `sources is a list from: ${OPT_IN_SOURCES.join(", ")}`);
+    if (c.sources.length) out.sources = [...new Set(c.sources as OptInSource[])];
+  }
 
   for (const k of Object.keys(out) as (keyof AppConfig)[]) if (out[k] === undefined) delete out[k];
   return out;

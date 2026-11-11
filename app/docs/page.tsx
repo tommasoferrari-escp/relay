@@ -157,7 +157,7 @@ const S = {
   }
 }`,
   contractsRes: String.raw`{ "contracts": [ { "operation": "find_slots", "version": "1.0.0", "title": "...", "input": { ... }, "output": { ... }, "disclosure": { ... }, "hash": "..." }, ... ] }`,
-  healthRes: String.raw`{ "ok": true, "apps": 5, "ai": "rules", "google_calendar": false }`,
+  healthRes: String.raw`{ "ok": true, "apps": 5, "ai": "rules", "google_calendar": false, "outlook_calendar": false, "bank_accounts": false, "github": false }`,
   connectState: String.raw`{
   "app": { "name": "Luma Tutoring", "logo": null, "hide_relay": false },
   "origin": "https://app.example.com",
@@ -166,7 +166,8 @@ const S = {
   "operations": [ { "operation": "find_slots", "title": "Find options", "gets": "...", "never_sees": "...", "source": "calendar", "compute": "rules" } ],
   "scope": { "candidate_sets": [], "aggregates": [], "profiles": [] },
   "needed": [ { "kind": "calendar", "connected": [ { "id": "con_...", "kind": "calendar_sample", "label": "Sample calendar", "added_at": "..." } ] } ],
-  "google_calendar": false
+  "google_calendar": false,
+  "live": { "microsoft": false, "bank": false, "github": false, "stripe": false }
 }`,
   addSource: String.raw`{ "kind": "calendar_ics", "name": "work.ics", "text": "BEGIN:VCALENDAR...", "timezone": "Europe/Berlin" }
 { "kind": "calendar_feed", "url": "https://calendar.google.com/calendar/ical/.../basic.ics", "timezone": "Europe/Berlin" }
@@ -377,10 +378,10 @@ const ERRORS: { group: string; rows: [string, string, string][] }[] = [
       ["unknown_profile", "404", "profile: form not registered."],
       ["unknown_check", "404", "check: check not registered."],
       ["no_source", "409", "The person has not connected the kind of source needed."],
-      ["source_unavailable", "400 or 502", "A live source could not be read: Google access expired, or the company database or API failed."],
+      ["source_unavailable", "400 or 502", "A live source could not be read: access to a calendar, bank or Stripe account ended, or the company database, API or MCP server failed."],
       ["feed_unreachable", "400", "A live calendar address could not be read or returned no calendar."],
       ["connector_missing", "409", "The connector named in the definition no longer exists."],
-      ["connector_mismatch", "400", "A query with a REST connector, or a path with a database connector."],
+      ["connector_mismatch", "400", "The definition does not fit the connector: a query with a REST connector, a path outside what a Stripe or HubSpot connector reads, or a tool the MCP server does not know."],
       ["compute_failed", "502", "Unexpected failure. Nothing was released."],
       ["release_blocked", "502", "The result failed the release check. Nothing was released."],
     ],
@@ -414,6 +415,10 @@ const ERRORS: { group: string; rows: [string, string, string][] }[] = [
       ["invalid_url / blocked_host", "400", "Address is not https, carries credentials, points to a private network, or is not an allowed calendar provider."],
       ["google_not_configured", "400", "The deployment has no Google credentials."],
       ["google_failed / invalid_state", "400", "Google sign-in did not complete, or the attempt is older than 15 minutes."],
+      ["not_configured / unknown_source", "400", "The deployment has no credentials for that source, or the app does not offer it."],
+      ["microsoft_failed / bank_failed / github_failed", "400", "The sign-in at the provider did not complete."],
+      ["unknown_country / unknown_bank", "400", "The bank is not on the list for that country."],
+      ["stripe_key_too_broad / invalid_stripe_key / stripe_key_permission / stripe_test_key", "400", "The Stripe key is a secret key, is not a restricted key, cannot read Balance, or is a test key where those are not accepted."],
       ["not_found", "404", "Receipts page: the receipts link is not valid."],
     ],
   },
@@ -682,6 +687,9 @@ export default function DocsPage() {
                     <tr><td><code>POST /api/connect/{"{token}"}/deny</code></td><td>Decline. The link is used up and the refusal is logged. Returns <code>origin</code> and <code>return_url</code>.</td><td></td></tr>
                     <tr><td><code>GET /api/oauth/google/start?token={"{link_token}"}</code></td><td>Redirects to Google's sign-in for the free/busy permission only. Needs Google credentials on the deployment.</td><td><code>google_not_configured</code></td></tr>
                     <tr><td><code>GET /api/oauth/google/callback</code></td><td>Auth: the one-time state value from the start step, valid 15 minutes. Stores the encrypted Google refresh token as a calendar source, then returns to the window.</td><td><code>invalid_state</code>, <code>google_failed</code></td></tr>
+                    <tr><td><code>GET /api/oauth/{"{provider}"}/start?token={"{link_token}"}</code></td><td>The same for <code>microsoft</code>, <code>bank</code> (with <code>country</code> and <code>bank</code>) and <code>github</code>: redirects to the provider's own sign-in page.</td><td><code>not_configured</code>, <code>unknown_source</code>, <code>unknown_bank</code></td></tr>
+                    <tr><td><code>GET /api/oauth/{"{provider}"}/callback</code></td><td>Auth: the one-time state value, valid 15 minutes, from the same browser. Stores the source, then returns to the window.</td><td><code>invalid_state</code>, <code>microsoft_failed</code>, <code>bank_failed</code>, <code>github_failed</code></td></tr>
+                    <tr><td><code>GET /api/connect/{"{token}"}/banks?country=DE</code></td><td>The banks a person can pick in one country.</td><td><code>unknown_country</code>, <code>bank_not_configured</code></td></tr>
                     <tr><td><code>POST /api/r/{"{token}"}/revoke</code></td><td>The person ends a grant. Body <code>{'{ "grant_id": "gr_..." }'}</code>, returns <code>{'{ "ok": true }'}</code>.</td><td><code>not_found</code>, <code>grant_not_found</code></td></tr>
                     <tr><td><code>POST /api/r/{"{token}"}/disconnect</code></td><td>The person removes a source. Body <code>{'{ "connection_id": "con_..." }'}</code>, returns <code>{'{ "ok": true }'}</code>.</td><td><code>not_found</code>, <code>source_not_found</code></td></tr>
                   </tbody>
@@ -835,6 +843,9 @@ export default function DocsPage() {
               Up to 30 entries per section. IDs: lowercase letters, digits, <code>-</code> and <code>_</code>, up to 40 characters. <code>title</code>: up to 80 characters,
               defaults to the ID. Grants pin each definition by hash, so a changed definition needs a new approval.
             </p>
+            <p className="small muted">
+              One more key, <code>sources</code>, is a list of extra live sources a personal app offers in the approval window: <code>"stripe"</code>, <code>"github"</code> or both. See <a href="#connectors">Connectors</a>.
+            </p>
 
             <h3 id="config-candidate-set">Candidate set</h3>
             <p>The options <code>rank_options</code> orders. The person sees the labels in the approval window.</p>
@@ -866,7 +877,8 @@ export default function DocsPage() {
                   <tbody>
                     <tr><td><code>connector</code></td><td>A connector ID from the console (<code>con_...</code>) or <code>sample</code>.</td></tr>
                     <tr><td><code>query</code></td><td>Database connectors. One SELECT of up to 1,000 characters, no <code>;</code>, no comments. No words that write or change things, such as <code>insert</code>, <code>update</code>, <code>delete</code>, <code>drop</code>, <code>alter</code>, <code>create</code>, <code>grant</code>, <code>truncate</code>, <code>copy</code>, <code>call</code>, <code>do</code> or <code>set</code>, and no <code>information_schema</code>. The first row is used. On Postgres it runs in a read-only transaction.</td></tr>
-                    <tr><td><code>path</code></td><td>REST connectors, in place of <code>query</code>. Placeholders in braces are filled with the URL-encoded parameter values. The API must answer with a JSON object. A 404 counts as "no record".</td></tr>
+                    <tr><td><code>path</code></td><td>REST, Stripe and HubSpot connectors, in place of <code>query</code>. Placeholders in braces are filled with the URL-encoded parameter values. The API must answer with a JSON object. A 404 counts as "no record".</td></tr>
+                    <tr><td><code>tool</code></td><td>MCP server connectors, in place of <code>query</code>. The name of one tool. The check's parameters are passed as its arguments, so their names must match.</td></tr>
                     <tr><td><code>params</code></td><td>Up to 4, each with a <code>pattern</code>: a regular expression of up to 120 characters the whole value must match. Passed to the query as <code>$1</code>, <code>$2</code> and so on, in listed order. The caller sends exactly these, as text of up to 64 characters.</td></tr>
                     <tr><td><code>conditions</code></td><td>1 to 15. <code>field</code> is a column name, or a dotted path such as <code>billing.overdue</code> for nested JSON.</td></tr>
                     <tr><td><code>fail</code></td><td>The reason code: lowercase letters, digits and <code>_</code>, up to 40 characters. <code>ok</code> and <code>not_found</code> are reserved.</td></tr>
@@ -955,6 +967,10 @@ export default function DocsPage() {
                   <tr><td>Calendar file (.ics)</td><td><code>find_slots</code></td><td>Event timing only. No titles, attendees, locations or descriptions.</td></tr>
                   <tr><td>Live calendar address</td><td><code>find_slots</code></td><td>The address only.</td></tr>
                   <tr><td>Google Calendar sign-in</td><td><code>find_slots</code></td><td>A refresh token limited to free/busy.</td></tr>
+                  <tr><td>Outlook calendar sign-in</td><td><code>find_slots</code></td><td>A refresh token limited to basic calendar reading.</td></tr>
+                  <tr><td>GitHub sign-in</td><td><code>rank_options</code>, <code>profile</code></td><td>A few lines of counts. No token, no repository names.</td></tr>
+                  <tr><td>Bank sign-in</td><td><code>aggregate</code></td><td>A session id from the bank service. No bank login, no rows.</td></tr>
+                  <tr><td>Stripe key</td><td><code>aggregate</code></td><td>The person's restricted, read-only key.</td></tr>
                   <tr><td>Document upload</td><td><code>rank_options</code>, <code>profile</code></td><td>The text.</td></tr>
                   <tr><td>Bank export (CSV)</td><td><code>aggregate</code></td><td>Date, signed amount and category per row.</td></tr>
                   <tr><td>Sample data</td><td>All personal operations</td><td>No personal data.</td></tr>
@@ -969,6 +985,10 @@ export default function DocsPage() {
                     <tr><td>Calendar file</td><td>Stored per event: start, duration, time zone, repeat rule, skipped dates. The rest is dropped while parsing. Up to 5,000 events. Cancelled and "free" events are ignored. All-day events count only when marked busy.</td></tr>
                     <tr><td>Live calendar address</td><td>Private https feeds from Google Calendar, Outlook, iCloud, Proton Calendar, Fastmail, Cal.com and Zoho. Fetched on each operation, up to 5 MB, 8 seconds.</td></tr>
                     <tr><td>Google Calendar sign-in</td><td>Offered when the deployment has Google credentials. Reads busy times of the primary calendar.</td></tr>
+                    <tr><td>Outlook calendar sign-in</td><td>Offered when the deployment has Microsoft credentials. Asks for <code>Calendars.ReadBasic</code>: times and free/busy state, no event bodies. Relay requests only start, end and state. "Free" and cancelled events are ignored.</td></tr>
+                    <tr><td>GitHub sign-in</td><td>Offered when the deployment has GitHub credentials and the app lists <code>github</code> under <code>sources</code>. Relay asks one question (account age, repository and contribution counts, languages by size), writes a short summary and gives the access back. The default scope is <code>read:user</code>.</td></tr>
+                    <tr><td>Bank sign-in</td><td>Through Enable Banking, offered when the deployment has its application id and key. The person signs in at their own bank. Booked transactions of the last 12 months are read on each operation and reduced to date, signed amount and category as they arrive. Many banks allow only a few reads a day.</td></tr>
+                    <tr><td>Stripe key</td><td>Offered when the app lists <code>stripe</code> under <code>sources</code>. Takes a restricted key (<code>rk_</code>) with read access to Balance; secret keys are refused. Revenue is read as one net figure per day: payments less refunds and disputes. Up to 5,000 balance transactions in 12 months; a busier account gets no answer, never a partial one. Test keys are refused in production unless <code>STRIPE_TEST_KEYS=on</code>.</td></tr>
                     <tr><td>Document upload</td><td>Text files (.txt, .md, .csv, .json), up to 400,000 characters per file. One computation uses at most 24,000 characters across all documents.</td></tr>
                     <tr><td>Bank export</td><td>Needs a date and an amount column (or debit and credit). Common German, Italian, Spanish and English column names are recognised. Up to 20,000 rows. Description and merchant text are dropped after categorising.</td></tr>
                     <tr><td>Sample data</td><td>A built-in sample calendar, sample notes and a sample bank history.</td></tr>
@@ -986,6 +1006,9 @@ export default function DocsPage() {
                 <tbody>
                   <tr><td>Postgres</td><td><code>check</code>, <code>aggregate</code></td><td>The connection string.</td></tr>
                   <tr><td>REST / JSON API</td><td><code>check</code></td><td>The base address and one optional auth header.</td></tr>
+                  <tr><td>Stripe</td><td><code>check</code></td><td>A restricted, read-only key.</td></tr>
+                  <tr><td>HubSpot</td><td><code>check</code></td><td>An access token.</td></tr>
+                  <tr><td>MCP server</td><td><code>check</code></td><td>The server address and one optional auth header.</td></tr>
                   <tr><td>Sample tables (<code>sample</code>)</td><td><code>check</code>, <code>aggregate</code></td><td>Nothing.</td></tr>
                 </tbody>
               </table>
@@ -997,6 +1020,9 @@ export default function DocsPage() {
                   <tbody>
                     <tr><td>Postgres</td><td>Registered SELECT queries only, values as parameters, each in a read-only transaction. Use a read-only database user too. The host must be a public host name; IP addresses and private network names are refused.</td></tr>
                     <tr><td>REST / JSON API</td><td>https only. GET requests to the registered path. Response up to 1 MB, 8 seconds, redirects are not followed.</td></tr>
+                    <tr><td>Stripe</td><td>One object by id: <code>path</code> is, for example, <code>/charges/{"{charge_id}"}</code>. Charges, payment intents, refunds, disputes, customers, subscriptions, invoices, products, prices and checkout sessions. Lists are not reachable. Times are converted from seconds to milliseconds, so <code>within_days</code> works. Secret keys are refused.</td></tr>
+                    <tr><td>HubSpot</td><td>One record by id, <code>/deals/{"{deal_id}"}</code>, or by a unique property, <code>/contacts/email/{"{email}"}</code>. Contacts, companies, deals, tickets, products, line items and orders. Relay asks HubSpot only for the properties the check's conditions name; use them as field names.</td></tr>
+                    <tr><td>MCP server</td><td>https only. The check names a <code>tool</code>; its parameters are passed as the tool's arguments. Relay reads the structured result, or the first text block when it is JSON. A tool error counts as "no record". Speaks the 2026-07-28 protocol and falls back to the older handshake. The server is tried once when added.</td></tr>
                     <tr><td>Sample tables</td><td>Two built-in demo tables, <code>demo_orders</code> and <code>demo_customers</code>.</td></tr>
                     <tr><td>Connector ID</td><td>Shown in the console, starting with <code>con_</code>.</td></tr>
                   </tbody>
@@ -1111,6 +1137,10 @@ export default function DocsPage() {
                     <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Key for the AI model used by <code>rank_options</code> and profile suggestions.</td><td>Optional. Without a key these run on rules.</td></tr>
                     <tr><td><code>RELAY_MODEL</code></td><td>Model name. Default <code>claude-haiku-5-5</code>.</td><td>Optional.</td></tr>
                     <tr><td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code></td><td>Turn on Google Calendar sign-in, limited to free/busy.</td><td>Optional. Redirect address at Google: <code>APP_URL/api/oauth/google/callback</code>.</td></tr>
+                    <tr><td><code>MICROSOFT_CLIENT_ID</code>, <code>MICROSOFT_CLIENT_SECRET</code></td><td>Turn on Outlook calendar sign-in, limited to times and free/busy.</td><td>Optional. Redirect address at Microsoft: <code>APP_URL/api/oauth/microsoft/callback</code>.</td></tr>
+                    <tr><td><code>ENABLE_BANKING_APP_ID</code>, <code>ENABLE_BANKING_PRIVATE_KEY</code></td><td>Turn on bank sign-in through Enable Banking. The key is the application's .pem file, base64-encoded.</td><td>Optional. Real customers need a contract with Enable Banking; the sandbox does not. Redirect address: <code>APP_URL/api/oauth/bank/callback</code>.</td></tr>
+                    <tr><td><code>GITHUB_CLIENT_ID</code>, <code>GITHUB_CLIENT_SECRET</code>, <code>GITHUB_SCOPE</code></td><td>Turn on the GitHub work summary. The scope defaults to <code>read:user</code>.</td><td>Optional. Redirect address at GitHub: <code>APP_URL/api/oauth/github/callback</code>.</td></tr>
+                    <tr><td><code>STRIPE_TEST_KEYS</code></td><td><code>on</code> accepts Stripe test keys in production.</td><td>Optional. Leave off when answers must rest on real money.</td></tr>
                     <tr><td><code>RELAY_LLM</code></td><td><code>off</code> turns the model off even when a key is set.</td><td>Optional.</td></tr>
                     <tr><td><code>RELAY_LLM_BASE_URL</code></td><td>Points model calls at another address.</td><td>Optional.</td></tr>
                     <tr><td><code>RELAY_DATA_DIR</code></td><td>Moves the embedded database.</td><td>Optional.</td></tr>

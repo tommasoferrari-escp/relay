@@ -66,6 +66,10 @@ Personal sources, added by the person in the consent window:
 - Calendar file upload (`.ics`)
 - Live calendar address (private feeds from Google Calendar, Outlook, iCloud, Proton Calendar, Fastmail, Cal.com and Zoho)
 - Google Calendar sign-in, limited to free/busy (when the deployment has Google credentials)
+- Outlook calendar sign-in, limited to times and free/busy (when the deployment has Microsoft credentials)
+- Bank sign-in through Enable Banking (when the deployment has its application id and key)
+- Stripe revenue, with the person's own restricted read-only key (when the app offers it)
+- GitHub work summary, read once and reduced to counts (when the app offers it and the deployment has GitHub credentials)
 - Document upload (text files)
 - Bank export upload (CSV)
 - Built-in sample data for trying things
@@ -74,6 +78,9 @@ Company connectors, added in the console:
 
 - Postgres (registered read-only queries with parameters)
 - REST / JSON API
+- Stripe (one object by id, restricted key only)
+- HubSpot (one record by id or unique property)
+- MCP server (one registered tool per check)
 - Built-in sample tables
 
 ## Interfaces
@@ -139,7 +146,7 @@ What does not hold, stated plainly:
 - Relay itself can technically read tokens and data until it runs on attested servers. Attested servers are planned, not built.
 - Hidden instructions in data can still nudge a ranking inside the allowed outputs.
 - Two apps that pool their results can learn more than either alone.
-- Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address or token.
+- Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address, token or session id, and GitHub stores no token at all. None of the live connectors has been run against the real service yet; they are tested against stand-ins that answer in the documented shape.
 - AI operations call the configured model provider and send the person's document text in that call. Without a key they run on rules.
 - Reproducible container builds, email receipts and OAuth sign-in for MCP are not built. Agents use a bearer token bound to one grant.
 - Using Relay does not take you out of data protection law, and your responsibility does not move to Relay.

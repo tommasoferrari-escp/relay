@@ -1,9 +1,10 @@
-import { NO_DEVICE, addConnection, ownerOfSubject, readConnections } from "../apps";
+import { NO_DEVICE, addConnection, ownerOfSubject, readConnections, replaceSecret } from "../apps";
 import { googleConfig } from "../env";
 import { RelayError, bad } from "../errors";
 import { assertPublicHttps, fetchText } from "../net";
 import { addDays, utcToWall, wallToUtc } from "../time";
 import { type Interval, type MinEvent, busyIntervals, mergeIntervals, parseIcs } from "./ics";
+import { microsoftBusy } from "./microsoft";
 
 /** Calendar providers whose private feed addresses Relay will fetch. */
 export const FEED_HOSTS = [/^calendar\.google\.com$/, /^outlook\.office365\.com$/, /^outlook\.live\.com$/, /(^|\.)icloud\.com$/, /^calendar\.proton\.me$/, /(^|\.)fastmail\.com$/, /^api\.cal\.com$/, /(^|\.)zoho\.(com|eu)$/];
@@ -78,6 +79,7 @@ export async function busyFor(subjectId: string, from: number, to: number, tz: s
     else if (c.kind === "calendar_feed") all.push(...busyIntervals(await fetchFeed(c.secret, tz), from, to));
     else if (c.kind === "calendar_sample") all.push(...busyIntervals(sampleEvents((JSON.parse(c.secret) as { tz: string }).tz || tz), from, to));
     else if (c.kind === "calendar_google") all.push(...(await googleBusy(c.secret, from, to)));
+    else if (c.kind === "calendar_microsoft") all.push(...(await microsoftBusy(c.secret, from, to, (next) => replaceSecret(c.owner, c.id, next))));
   }
   return { busy: mergeIntervals(all), sources: cons.map((c) => c.kind) };
 }

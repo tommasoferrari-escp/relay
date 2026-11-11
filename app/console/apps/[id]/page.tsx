@@ -224,7 +224,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
             <section className="stack l" aria-labelledby="data">
               <div className="c-head">
                 <h2 id="data">Your data</h2>
-                <p className="muted">Relay reads one record per check. Use a read-only database user.</p>
+                <p className="muted">Relay reads one record per check. Use a read-only user or key.</p>
               </div>
               <div className="table-wrap"><table><thead><tr><th>Source</th><th>Type</th><th>Id</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
                 <tr><td>Sample tables<br /><span className="small muted">Demo orders and customers</span></td><td className="muted">built in</td><td><code>sample</code></td><td></td></tr>
@@ -241,6 +241,26 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                   <ActionForm action={addConnectorAction} submit="Add API" tone="plain" hidden={{ ...hidden, type: "rest" }} result="connector">
                     <label className="field"><span>Name</span><input type="text" name="label" placeholder="Orders API" /></label>
                     <label className="field"><span>Base address</span><input type="url" name="base_url" placeholder="https://api.example.com/v1" required /></label>
+                    <label className="field"><span>Auth header name (optional)</span><input type="text" name="header_name" placeholder="Authorization" /></label>
+                    <label className="field"><span>Auth header value (stored encrypted)</span><input type="password" name="header_value" autoComplete="off" /></label>
+                  </ActionForm>
+                </div>
+                <div className="stack"><h3>Add Stripe</h3>
+                  <ActionForm action={addConnectorAction} submit="Add Stripe" tone="plain" hidden={{ ...hidden, type: "stripe" }} result="connector">
+                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="Stripe" /></label>
+                    <label className="field"><span>Restricted key, read-only (stored encrypted)</span><input type="password" name="key" placeholder="rk_live_…" autoComplete="off" required /></label>
+                  </ActionForm>
+                </div>
+                <div className="stack"><h3>Add HubSpot</h3>
+                  <ActionForm action={addConnectorAction} submit="Add HubSpot" tone="plain" hidden={{ ...hidden, type: "hubspot" }} result="connector">
+                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="HubSpot" /></label>
+                    <label className="field"><span>Access token with read scopes (stored encrypted)</span><input type="password" name="token" autoComplete="off" required /></label>
+                  </ActionForm>
+                </div>
+                <div className="stack"><h3>Add an MCP server</h3>
+                  <ActionForm action={addConnectorAction} submit="Add server" tone="plain" hidden={{ ...hidden, type: "mcp" }} result="connector">
+                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="Orders tools" /></label>
+                    <label className="field"><span>Server address</span><input type="url" name="url" placeholder="https://mcp.example.com/mcp" required /></label>
                     <label className="field"><span>Auth header name (optional)</span><input type="text" name="header_name" placeholder="Authorization" /></label>
                     <label className="field"><span>Auth header value (stored encrypted)</span><input type="password" name="header_value" autoComplete="off" /></label>
                   </ActionForm>

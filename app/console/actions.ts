@@ -8,7 +8,7 @@ import { runOperation } from "@/lib/engine";
 import { appUrl } from "@/lib/env";
 import { RelayError, bad } from "@/lib/errors";
 import { clearSession, requireAccount, requireApp, setSession } from "@/lib/session";
-import { validateCompanySecret } from "@/lib/sources/company";
+import { CONNECTOR_NAMES, testCompanySecret, validateCompanySecret } from "@/lib/sources/company";
 
 export type ActionState = { ok?: boolean; error?: string; data?: Record<string, any> } | null;
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -78,8 +78,10 @@ export async function addConnectorAction(_p: ActionState, fd: FormData): Promise
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
     const type = s(fd, "type");
-    const secret = validateCompanySecret(type === "postgres" ? { type, url: s(fd, "url") } : { type, base_url: s(fd, "base_url"), header_name: s(fd, "header_name") || undefined, header_value: String(fd.get("header_value") ?? "") });
-    const con = await addConnection(ownerOfApp(app.id), `company_${secret.type}`, s(fd, "label") || (secret.type === "postgres" ? "Database" : "REST API"), JSON.stringify(secret), { type: secret.type });
+    const header = { header_name: s(fd, "header_name") || undefined, header_value: String(fd.get("header_value") ?? "") };
+    const secret = validateCompanySecret({ type, url: s(fd, "url"), base_url: s(fd, "base_url"), key: String(fd.get("key") ?? ""), token: String(fd.get("token") ?? ""), ...header });
+    await testCompanySecret(secret);
+    const con = await addConnection(ownerOfApp(app.id), `company_${secret.type}`, s(fd, "label") || CONNECTOR_NAMES[secret.type], JSON.stringify(secret), { type: secret.type });
     revalidatePath(`/console/apps/${app.id}`);
     return { ok: true, data: { connector_id: con.id } };
   });

@@ -138,6 +138,8 @@ export async function readConnection(owner: string, id: string): Promise<(Connec
   const { enc, ...c } = row;
   return { ...c, secret: open(enc, `${owner}|${c.id}`) };
 }
+/** Swap the stored secret of a live source for its successor, for providers that renew a token each time it is used. */
+export const replaceSecret = (owner: string, id: string, secret: string) => q("update connections set enc = $1::text::jsonb where owner = $2 and id = $3", [JSON.stringify(seal(secret, `${owner}|${id}`)), owner, id]);
 export const deleteConnection = (owner: string, id: string) => q("delete from connections where owner = $1 and id = $2 returning id", [owner, id]);
 
 // ---------- link tokens (one consent session) ----------

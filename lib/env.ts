@@ -35,6 +35,31 @@ export const googleConfig = () => ({
   clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
 });
 
+export const microsoftConfig = () => ({
+  enabled: !!process.env.MICROSOFT_CLIENT_ID && !!process.env.MICROSOFT_CLIENT_SECRET,
+  clientId: process.env.MICROSOFT_CLIENT_ID || "",
+  clientSecret: process.env.MICROSOFT_CLIENT_SECRET || "",
+});
+
+/** With a GitHub App the permissions are set on the app and the scope is ignored. With an OAuth App the scope decides what is read. */
+export const githubConfig = () => ({
+  enabled: !!process.env.GITHUB_CLIENT_ID && !!process.env.GITHUB_CLIENT_SECRET,
+  clientId: process.env.GITHUB_CLIENT_ID || "",
+  clientSecret: process.env.GITHUB_CLIENT_SECRET || "",
+  scope: process.env.GITHUB_SCOPE || "read:user",
+});
+
+/** Bank accounts through Enable Banking. The private key is the PEM file of the registered application, either with \n for line breaks or base64-encoded. */
+export function bankConfig() {
+  const raw = process.env.ENABLE_BANKING_PRIVATE_KEY || "";
+  const privateKey = raw.includes("BEGIN") ? raw.replace(/\\n/g, "\n") : raw ? Buffer.from(raw, "base64").toString("utf8") : "";
+  const appId = process.env.ENABLE_BANKING_APP_ID || "";
+  return { enabled: !!appId && privateKey.includes("BEGIN"), appId, privateKey };
+}
+
+/** Stripe test-mode keys hold made-up money. They are fine for trying things and never accepted in production unless switched on. */
+export const stripeTestKeys = (): boolean => !isProd || process.env.STRIPE_TEST_KEYS === "on";
+
 export const DAY_MS = 86_400_000;
 
 /** True only inside the automated test run. Nothing in a real deployment can switch test shortcuts on. */

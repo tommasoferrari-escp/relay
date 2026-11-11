@@ -1,6 +1,8 @@
 import { NO_DEVICE, addConnection, ownerOfSubject, readConnections } from "../apps";
 import { RelayError, bad } from "../errors";
 import { DAY_MS } from "../env";
+import { type BankSecret, bankTransactions } from "./bank";
+import { stripeRevenue } from "./stripe";
 
 /** A bank row reduced to date, signed amount and category. The merchant text is dropped right after categorising. */
 export type MinTx = { d: number; a: number; c: string };
@@ -116,8 +118,19 @@ export function sampleTransactions(now = Date.now()): MinTx[] {
 }
 export const addSampleTransactions = (subjectId: string, device = NO_DEVICE) => addConnection(ownerOfSubject(subjectId), "transactions_sample", "Sample bank history", "{}", { device });
 
+/** Live sources are read as far back as the longest total an app can register: twelve months. */
+const LIVE_DAYS = 366;
+
 export async function transactionsFor(subjectId: string, device: string): Promise<MinTx[]> {
   const cons = await readConnections(ownerOfSubject(subjectId), "transactions_", device);
   if (!cons.length) throw new RelayError("no_source", 409, "This person has not shared any bank history");
-  return cons.flatMap((c) => (c.kind === "transactions_sample" ? sampleTransactions() : (JSON.parse(c.secret) as MinTx[])));
+  const since = Date.now() - LIVE_DAYS * DAY_MS;
+  const out: MinTx[] = [];
+  for (const c of cons) {
+    if (c.kind === "transactions_sample") out.push(...sampleTransactions());
+    else if (c.kind === "transactions_bank") out.push(...(await bankTransactions(JSON.parse(c.secret) as BankSecret, since)));
+    else if (c.kind === "transactions_stripe") out.push(...(await stripeRevenue(c.secret, since)));
+    else out.push(...(JSON.parse(c.secret) as MinTx[]));
+  }
+  return out;
 }

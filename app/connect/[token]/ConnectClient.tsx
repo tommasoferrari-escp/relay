@@ -15,6 +15,7 @@ type State = {
   };
   needed: { kind: "calendar" | "documents" | "transactions"; connected: Con[] }[];
   google_calendar: boolean;
+  live: { microsoft: boolean; bank: boolean; github: boolean; stripe: boolean };
 };
 type Facts = Record<string, Record<string, string>>;
 /** What Relay wrote about one operation: contract version, fingerprint and limits. Read on the server from the contracts. */
@@ -27,6 +28,9 @@ const SOURCE_HINT = {
   transactions: "Merchant names are dropped. The app never gets rows.",
 } as const;
 const SOURCE_ICON: Record<keyof typeof SOURCE_TITLE, IconName> = { calendar: "calendar", documents: "file", transactions: "bank" };
+/** Countries whose banks can be connected. The server holds the same list and decides. */
+const COUNTRIES = ["AT", "BE", "DE", "DK", "EE", "ES", "FI", "FR", "IE", "IT", "LT", "LU", "LV", "NL", "NO", "PL", "PT", "SE"];
+const countryName = (code: string) => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; } };
 
 /** The header shows the company's own logo when it has set one, and Relay's mark otherwise. */
 const Brand = ({ app }: { app: State["app"] }) => app.logo
@@ -41,6 +45,8 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
   const [days, setDays] = useState(30);
   const [facts, setFacts] = useState<Facts | null>(null);
   const [feed, setFeed] = useState("");
+  const [stripeKey, setStripeKey] = useState("");
+  const [bank, setBank] = useState<{ open: boolean; country: string; banks: string[]; name: string }>({ open: false, country: "", banks: [], name: "" });
   const [done, setDone] = useState<{ grant_id: string; receipt_url: string } | null>(null);
   const [declined, setDeclined] = useState(false);
   const [step, setStep] = useState(0);
@@ -79,6 +85,14 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
     if (file.size > 4_000_000) { setError("That file is over 4 MB."); return; }
     void run(label, async () => { await api("/sources", { body: { kind, name: file.name, text: await file.text(), timezone: tz.current } }); await refresh(); });
   };
+
+  const live = (provider: string, extra = "") => `/api/oauth/${provider}/start?token=${encodeURIComponent(token)}${extra}`;
+  const pickCountry = (country: string) => {
+    setBank({ open: true, country, banks: [], name: "" });
+    if (country) void run("banks", async () => { const j = await api(`/banks?country=${country}`); setBank((b) => (b.country === country ? { ...b, banks: j.banks ?? [] } : b)); });
+  };
+  // Back from a sign-in page without having connected anything.
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("notice")) setError("Nothing was connected."); }, []);
 
   const hasProfiles = state.scope.profiles.length > 0;
   const docsConnected = state.needed.find((n) => n.kind === "documents")?.connected.length ?? 0;
@@ -206,15 +220,27 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
                   ))}
                   {(n.connected.length === 0 || more) && n.kind === "calendar" && <>
                     {state.google_calendar && <li><a className="apv-opt" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}><Icon name="calendar" /><span>Connect Google Calendar</span><Icon name="arrow" className="s" /></a></li>}
+                    {state.live.microsoft && <li><a className="apv-opt" href={live("microsoft")}><Icon name="calendar" /><span>Connect Outlook calendar</span><Icon name="arrow" className="s" /></a></li>}
                     <li><label className="apv-opt"><Icon name="file" /><span>Upload a .ics file</span><Icon name="arrow" className="s" /><input type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label></li>
                     <li><div className="apv-feed"><Icon name="lock" /><input type="url" aria-label="Private calendar address" placeholder="Private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div></li>
                     {!n.connected.some((x) => x.kind === "calendar_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}><Icon name="database" /><span>Use a sample calendar</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                   {(n.connected.length === 0 || more) && n.kind === "documents" && <>
+                    {state.live.github && <li><a className="apv-opt" href={live("github")}><Icon name="key" /><span>Connect GitHub</span><Icon name="arrow" className="s" /></a></li>}
                     <li><label className="apv-opt"><Icon name="file" /><span>Upload a document (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
                     {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample documents</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                   {(n.connected.length === 0 || more) && n.kind === "transactions" && <>
+                    {state.live.bank && (bank.open
+                      ? <li><div className="apv-feed apv-bank"><Icon name="bank" />
+                          <div>
+                            <select aria-label="Country" value={bank.country} onChange={(e) => pickCountry(e.target.value)}><option value="">Country</option>{COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select>
+                            <select aria-label="Bank" value={bank.name} disabled={!bank.banks.length} onChange={(e) => setBank((b) => ({ ...b, name: e.target.value }))}><option value="">{bank.country && busy === "banks" ? "Loading…" : "Bank"}</option>{bank.banks.map((b) => <option key={b} value={b}>{b}</option>)}</select>
+                          </div>
+                          {bank.name ? <a className="btn" href={live("bank", `&country=${bank.country}&bank=${encodeURIComponent(bank.name)}`)}>Continue</a> : <button className="btn" disabled>Continue</button>}
+                        </div></li>
+                      : <li><button className="apv-opt" disabled={!!busy} onClick={() => setBank((b) => ({ ...b, open: true }))}><Icon name="bank" /><span>Connect your bank</span><Icon name="arrow" className="s" /></button></li>)}
+                    {state.live.stripe && <li><div className="apv-feed"><Icon name="key" /><input type="password" autoComplete="off" aria-label="Stripe restricted key, read-only" placeholder="Stripe read-only key (rk_…)" value={stripeKey} onChange={(e) => setStripeKey(e.target.value)} /><button className="btn" disabled={!stripeKey.trim() || !!busy} onClick={() => add("stripe", { kind: "stripe_key", key: stripeKey.trim() }).then(() => setStripeKey(""))}>Add</button></div></li>}
                     <li><label className="apv-opt"><Icon name="file" /><span>Upload a bank .csv</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
                     {!n.connected.some((x) => x.kind === "transactions_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "transactions_sample" })}><Icon name="database" /><span>Use a sample bank history</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
@@ -267,7 +293,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
         </div>
 
         <div className="apv-bar">
-          <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && <p className="small muted apv-status"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
+          <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && busy !== "banks" && <p className="small muted apv-status"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
           <div className={at === 0 ? "apv-actions one" : "apv-actions"}>
             {at > 0 && <button type="button" className="btn block" disabled={busy === "allow"} onClick={() => { setError(null); setStep(at - 1); }}>Back</button>}
             {name === "allow"
