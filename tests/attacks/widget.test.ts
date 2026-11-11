@@ -136,25 +136,34 @@ describe("widget", () => {
     expect((await api.linkToken(other.api_key, { subject: "cross-07", operations: ["find_slots"], origin: ORIGIN })).json.error.code).toBe("origin_not_registered");
   });
 
-  it("08 widget: consent, receipt and console pages forbid framing and send no referrer", async () => {
+  it("08 widget: receipt and console pages forbid framing; the approval window may only be framed by Relay's own origin", async () => {
     const rules = await nextConfig.headers!();
     const get = (headers: { key: string; value: string }[], key: string) => headers.filter((h) => h.key.toLowerCase() === key).map((h) => h.value);
-    for (const source of ["/connect/:path*", "/r/:path*", "/console/:path*"]) {
+    // The approval window shows as a dialog on Relay's own pages (the demos). No other site may frame it, so no other page can draw over the Allow button.
+    const want: Record<string, { csp: string; xfo: string }> = {
+      "/connect/:path*": { csp: "frame-ancestors 'self'", xfo: "SAMEORIGIN" },
+      "/r/:path*": { csp: "frame-ancestors 'none'", xfo: "DENY" },
+      "/console/:path*": { csp: "frame-ancestors 'none'", xfo: "DENY" },
+    };
+    for (const [source, w] of Object.entries(want)) {
       const rule = rules.filter((r) => r.source === source);
       expect(rule, source).toHaveLength(1);
       expect((rule[0] as { has?: unknown; missing?: unknown }).has ?? (rule[0] as { missing?: unknown }).missing, `${source} must apply unconditionally`).toBeUndefined();
       const h = rule[0].headers;
       const csp = get(h, "content-security-policy");
       expect(csp, source).toHaveLength(1);
-      expect(csp[0].split(";").map((d) => d.trim().replace(/\s+/g, " ")), source).toContain("frame-ancestors 'none'");
-      expect(get(h, "x-frame-options").map((v) => v.toUpperCase()), source).toEqual(["DENY"]);
+      expect(csp[0].split(";").map((d) => d.trim().replace(/\s+/g, " ")), source).toContain(w.csp);
+      expect(get(h, "x-frame-options").map((v) => v.toUpperCase()), source).toEqual([w.xfo]);
       expect(get(h, "referrer-policy"), source).toEqual(["no-referrer"]);
     }
-    // No other rule may loosen these headers for the same pages.
+    // No rule anywhere may allow framing by another origin, or loosen the referrer policy.
     for (const r of rules) {
-      for (const v of get(r.headers, "x-frame-options")) expect(v.toUpperCase(), r.source).toBe("DENY");
+      for (const v of get(r.headers, "x-frame-options")) expect(["DENY", "SAMEORIGIN"], r.source).toContain(v.toUpperCase());
       for (const v of get(r.headers, "referrer-policy")) expect(v, r.source).toBe("no-referrer");
-      for (const v of get(r.headers, "content-security-policy")) expect(v, r.source).toContain("frame-ancestors 'none'");
+      for (const v of get(r.headers, "content-security-policy")) {
+        const fa = v.split(";").map((d) => d.trim().replace(/\s+/g, " ")).find((d) => d.startsWith("frame-ancestors"));
+        expect(["frame-ancestors 'none'", "frame-ancestors 'self'"], r.source).toContain(fa);
+      }
     }
   });
 

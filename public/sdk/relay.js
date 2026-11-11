@@ -11,14 +11,69 @@
   }
 
   /**
-   * Relay.open({ linkToken, fallback? }) where linkToken is a string or a promise of one -> Promise<{ status: "granted", grant_id } | { status: "declined" } | { status: "closed" }>
+   * Relay.open({ linkToken, fallback?, display? }) where linkToken is a string or a promise of one.
+   * On Relay's own origin the approval shows as a dialog in the page; everywhere else it is a separate pop-up window (display: "popup" forces that) -> Promise<{ status: "granted", grant_id } | { status: "declined" } | { status: "closed" }>
    * The page only ever receives an opaque grant id. Create link tokens on your server, never in the browser.
    */
+  // The approval as a dialog inside the page. Only used when the page is on Relay's own origin: Relay refuses to be framed anywhere else.
+  function openDialog(opts, origin, target) {
+    return new Promise(function (resolve, reject) {
+      var given = opts.linkToken;
+      var prevOverflow = document.documentElement.style.overflow;
+      var shade = document.createElement("div");
+      shade.setAttribute("role", "dialog");
+      shade.setAttribute("aria-modal", "true");
+      shade.setAttribute("aria-label", "Relay approval");
+      shade.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:rgba(20,18,16,.45);opacity:0;transition:opacity .22s ease";
+      var box = document.createElement("div");
+      box.style.cssText = "width:min(480px,100%);height:min(720px,100%);background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.28);transform:translateY(18px) scale(.98);transition:transform .32s cubic-bezier(.16,1,.3,1);display:grid;place-items:center;font:16px system-ui,sans-serif;color:#666";
+      box.textContent = "Opening Relay\u2026";
+      var frame = document.createElement("iframe");
+      frame.title = "Relay approval";
+      frame.style.cssText = "width:100%;height:100%;border:0;display:block";
+      shade.appendChild(box);
+      document.body.appendChild(shade);
+      document.documentElement.style.overflow = "hidden";
+      requestAnimationFrame(function () { shade.style.opacity = "1"; box.style.transform = "none"; });
+      var settled = false, closed = false;
+      function settle(result, error) { if (settled) return; settled = true; if (error) reject(error); else resolve(result); }
+      function close() {
+        if (closed) return;
+        closed = true;
+        window.removeEventListener("message", onMessage);
+        document.removeEventListener("keydown", onKey);
+        document.documentElement.style.overflow = prevOverflow;
+        shade.style.opacity = "0";
+        setTimeout(function () { shade.remove(); }, 240);
+        settle({ status: "closed" });
+      }
+      function onMessage(event) {
+        if (!accept(event, origin, frame.contentWindow)) return;
+        if (event.data.type === "relay:granted" && typeof event.data.grant_id === "string") settle({ status: "granted", grant_id: event.data.grant_id });
+        else if (event.data.type === "relay:declined") settle({ status: "declined" });
+        else if (event.data.type === "relay:close") close();
+      }
+      function onKey(e) { if (e.key === "Escape") close(); }
+      shade.addEventListener("mousedown", function (e) { if (e.target === shade) close(); });
+      window.addEventListener("message", onMessage);
+      document.addEventListener("keydown", onKey);
+      Promise.resolve(given).then(function (t) {
+        if (typeof t !== "string") throw new Error("linkToken is required");
+        if (closed) return;
+        frame.src = target(t);
+        box.textContent = "";
+        box.appendChild(frame);
+      }).catch(function (e) { close(); settled = false; settle(null, e instanceof Error ? e : new Error("link_failed")); });
+    });
+  }
+
   function open(opts) {
     return new Promise(function (resolve, reject) {
       var given = opts && opts.linkToken;
       if (typeof given !== "string" && !(given && typeof given.then === "function")) return reject(new Error("linkToken is required"));
       var origin = opts.baseUrl ? new URL(opts.baseUrl).origin : base;
+      var target0 = function (token) { return origin + "/connect/" + encodeURIComponent(token); };
+      if (opts.display !== "popup" && origin === window.location.origin) return openDialog(opts, origin, target0).then(resolve, reject);
       var w = 480, h = 720;
       var left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2)), top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
       var features = "popup=yes,width=" + w + ",height=" + h + ",left=" + left + ",top=" + top + ",menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=no";

@@ -28,8 +28,8 @@ const SOURCE_HINT = {
 } as const;
 const SOURCE_ICON: Record<keyof typeof SOURCE_TITLE, IconName> = { calendar: "calendar", documents: "file", transactions: "bank" };
 
-const Brand = () => <div className="consent-brand"><Mark /><span>Relay</span></div>;
-const Foot = () => <p className="consent-foot"><span>Secured by Relay</span><span>open source</span><span>revoke anytime</span></p>;
+const Brand = () => <div className="apv-brand"><Mark /><span>Relay</span></div>;
+const Foot = () => <p className="apv-foot"><span>Secured by Relay</span><span>open source</span><span>revoke anytime</span></p>;
 
 export function ConnectClient({ token, initial, contracts }: { token: string; initial: State; contracts?: Record<string, ContractFacts> }) {
   const [state, setState] = useState(initial);
@@ -43,7 +43,12 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
   const [step, setStep] = useState(0);
   const [more, setMore] = useState(false);
   const [opened, setOpened] = useState(true); // true when another window opened this one and is waiting for the answer
-  useEffect(() => { setOpened(!!window.opener); }, []);
+  const host = useRef<Window | null>(null); // the window waiting for the answer: the opener of a pop-up, or the page that embeds this dialog
+  useEffect(() => {
+    host.current = window.opener ?? (window.parent !== window ? window.parent : null);
+    setOpened(!!host.current);
+  }, []);
+  const closeSelf = () => { if (window.parent !== window) { try { window.parent.postMessage({ type: "relay:close" }, state.origin); } catch { /* host gone */ } } else window.close(); };
   const backTo = (status: string, grantId?: string) => {
     if (!state.return_url) return null;
     const u = new URL(state.return_url);
@@ -93,46 +98,46 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasProfiles, docsConnected]);
 
-  const tell = (msg: Record<string, unknown>) => { try { window.opener?.postMessage(msg, state.origin); } catch { /* opener gone */ } };
+  const tell = (msg: Record<string, unknown>) => { try { host.current?.postMessage(msg, state.origin); } catch { /* host gone */ } };
   const allow = () => run("allow", async () => {
     const j = await api("/approve", { body: { days, facts: facts ?? undefined, timezone: tz.current } });
     setDone({ grant_id: j.grant_id, receipt_url: j.receipt_url });
     tell({ type: "relay:granted", grant_id: j.grant_id });
   });
-  const decline = () => run("deny", async () => { await api("/deny", { body: {} }); setDeclined(true); tell({ type: "relay:declined" }); if (opened) setTimeout(() => window.close(), 600); });
+  const decline = () => run("deny", async () => { await api("/deny", { body: {} }); setDeclined(true); tell({ type: "relay:declined" }); if (opened) setTimeout(closeSelf, 900); });
 
   const app = state.app.name;
   if (declined) {
     return (
-      <main className="paper consent">
-        <div className="consent-col">
+      <main className="paper apv">
+        <div className="apv-col">
           <Brand />
-          <div className="consent-top">
+          <div className="apv-top">
             <h1>Nothing was shared</h1>
             <p className="muted">{opened ? "You can close this window." : "You declined the request."}</p>
           </div>
-          {!opened && backTo("declined") && <div className="consent-bar consent-end"><a className="btn primary block" href={backTo("declined")!}>Back to {app}</a></div>}
+          {!opened && backTo("declined") && <div className="apv-bar apv-end"><a className="btn primary block" href={backTo("declined")!}>Back to {app}</a></div>}
         </div>
       </main>
     );
   }
   if (done) {
     return (
-      <main className="paper consent">
-        <div className="consent-col" role="status">
+      <main className="paper apv">
+        <div className="apv-col" role="status">
           <Brand />
-          <div className="consent-top">
-            <span className="consent-done"><Icon name="check" /></span>
+          <div className="apv-top">
+            <span className="apv-done"><Icon name="check" /></span>
             <h1>Approved</h1>
             <p className="muted">{app} now gets only the answers listed. You can stop this at any time.</p>
           </div>
-          <section className="consent-sec">
+          <section className="apv-sec">
             <h2>Your receipts page</h2>
             <p className="small">It lists every answer {app} gets and lets you stop sharing. There is no account, so keep this link.</p>
-            <a className="well measured instrument consent-link" href={done.receipt_url} target="_blank" rel="noreferrer">{done.receipt_url}</a>
+            <a className="well measured instrument apv-link" href={done.receipt_url} target="_blank" rel="noreferrer">{done.receipt_url}</a>
             <div><button className="btn" onClick={() => navigator.clipboard?.writeText(done.receipt_url)}><Icon name="copy" className="s" />Copy link</button></div>
           </section>
-          <div className="consent-bar consent-end">{opened ? <button className="btn primary block" onClick={() => window.close()}>Back to {app}</button> : backTo("granted", done.grant_id) ? <a className="btn primary block" href={backTo("granted", done.grant_id)!}>Back to {app}</a> : <p className="small muted">You can close this page.</p>}</div>
+          <div className="apv-bar apv-end">{opened ? <button className="btn primary block" onClick={closeSelf}>Back to {app}</button> : backTo("granted", done.grant_id) ? <a className="btn primary block" href={backTo("granted", done.grant_id)!}>Back to {app}</a> : <p className="small muted">You can close this page.</p>}</div>
           <Foot />
         </div>
       </main>
@@ -146,35 +151,35 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
   const sources = state.needed.flatMap((n) => n.connected.map((c) => c.label));
 
   return (
-    <main className="paper consent">
-      <div className="consent-col">
-        <div className="consent-head">
+    <main className="paper apv">
+      <div className="apv-col">
+        <div className="apv-head">
           <Brand />
-          <ol className="consent-dots" aria-label={`Step ${at + 1} of ${steps.length}`}>{steps.map((k, i) => <li key={k} className={i === at ? "on" : i < at ? "done" : undefined} />)}</ol>
+          <ol className="apv-dots" aria-label={`Step ${at + 1} of ${steps.length}`}>{steps.map((k, i) => <li key={k} className={i === at ? "on" : i < at ? "done" : undefined} />)}</ol>
           <button type="button" className="btn quiet small" disabled={busy === "allow"} onClick={decline}>Not now</button>
         </div>
 
-        <div className="consent-body" key={name}>
+        <div className="apv-body" key={name}>
           {name === "deal" && <>
-            <div className="consent-top">
+            <div className="apv-top">
               <h1>{app} wants an answer, not your data</h1>
               <p className="muted">You decide. No account needed.</p>
             </div>
             {state.operations.map((op) => {
               const k = contracts?.[op.operation];
               return (
-                <section className="consent-card" key={op.operation} aria-label={op.title}>
-                  <ul className="consent-deal">
-                    <li className="gets"><Icon name="check" className="ok" /><span><span className="consent-k">{app} gets</span>{op.gets}</span></li>
-                    <li className="never"><Icon name="x" className="bad" /><span><span className="consent-k">It never sees</span>{op.never_sees}</span></li>
+                <section className="apv-card" key={op.operation} aria-label={op.title}>
+                  <ul className="apv-deal">
+                    <li className="gets"><Icon name="check" className="ok" /><span><span className="apv-k">{app} gets</span>{op.gets}</span></li>
+                    <li className="never"><Icon name="x" className="bad" /><span><span className="apv-k">It never sees</span>{op.never_sees}</span></li>
                     {op.operation === "rank_options" && state.scope.candidate_sets.map((s) => <li className="small muted" key={s.id}><Icon name="info" className="s" /><span>List to rank: {s.title} ({s.options.length} options)</span></li>)}
                     {op.operation === "aggregate" && <li className="small muted"><Icon name="info" className="s" /><span>Totals: {state.scope.aggregates.map((a) => a.title).join(", ")}</span></li>}
                   </ul>
                   {k && (
-                    <details className="consent-fine">
+                    <details className="apv-fine">
                       <summary>The fine print</summary>
                       <p className="small muted">This is the &ldquo;{op.title}&rdquo; question. Its rules are public and fixed, and there is a cap on how much {app} can learn from it.</p>
-                      <p className="consent-facts measured instrument">
+                      <p className="apv-facts measured instrument">
                         <span>Contract v{k.version} {k.hash}</span>
                         <span>{k.perCall} bits an answer, {k.per30.toLocaleString("en")} per 30 days</span>
                       </p>
@@ -186,31 +191,31 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
           </>}
 
           {name === "source" && <>
-            <div className="consent-top">
+            <div className="apv-top">
               <h1>Where should the answer come from?</h1>
               <p className="muted">{app} never receives what you pick here.</p>
             </div>
             {state.needed.map((n) => (
-              <section className="consent-sec" key={n.kind}>
+              <section className="apv-sec" key={n.kind}>
                 <h2><Icon name={SOURCE_ICON[n.kind]} />{SOURCE_TITLE[n.kind]}</h2>
                 <p className="small muted">{SOURCE_HINT[n.kind]}</p>
-                <ul className="consent-list">
+                <ul className="apv-list">
                   {n.connected.map((c) => (
-                    <li className="consent-src" key={c.id}><Icon name="check" className="person" /><span>{c.label}</span><button className="btn quiet" onClick={() => run("remove", async () => { await api(`/sources/${c.id}`, { method: "DELETE" }); await refresh(); })}>Remove</button></li>
+                    <li className="apv-src" key={c.id}><Icon name="check" className="person" /><span>{c.label}</span><button className="btn quiet" onClick={() => run("remove", async () => { await api(`/sources/${c.id}`, { method: "DELETE" }); await refresh(); })}>Remove</button></li>
                   ))}
                   {(n.connected.length === 0 || more) && n.kind === "calendar" && <>
-                    {state.google_calendar && <li><a className="consent-opt" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}><Icon name="calendar" /><span>Connect Google Calendar (busy times only)</span><Icon name="arrow" className="s" /></a></li>}
-                    <li><label className="consent-opt"><Icon name="file" /><span>Upload a calendar file (.ics)</span><Icon name="arrow" className="s" /><input type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label></li>
-                    <li><div className="consent-feed"><Icon name="lock" /><input type="url" aria-label="Private calendar address" placeholder="Paste a private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div></li>
-                    {!n.connected.some((x) => x.kind === "calendar_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}><Icon name="database" /><span>Use a sample calendar</span><Icon name="arrow" className="s" /></button></li>}
+                    {state.google_calendar && <li><a className="apv-opt" href={`/api/oauth/google/start?token=${encodeURIComponent(token)}`}><Icon name="calendar" /><span>Connect Google Calendar (busy times only)</span><Icon name="arrow" className="s" /></a></li>}
+                    <li><label className="apv-opt"><Icon name="file" /><span>Upload a calendar file (.ics)</span><Icon name="arrow" className="s" /><input type="file" accept=".ics,text/calendar" onChange={(e) => upload("upload", "calendar_ics", e.target.files?.[0])} /></label></li>
+                    <li><div className="apv-feed"><Icon name="lock" /><input type="url" aria-label="Private calendar address" placeholder="Paste a private calendar address (https://…)" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" disabled={!feed.trim() || !!busy} onClick={() => add("feed", { kind: "calendar_feed", url: feed.trim() }).then(() => setFeed(""))}>Add</button></div></li>
+                    {!n.connected.some((x) => x.kind === "calendar_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}><Icon name="database" /><span>Use a sample calendar</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                   {(n.connected.length === 0 || more) && n.kind === "documents" && <>
-                    <li><label className="consent-opt"><Icon name="file" /><span>Upload notes or an export (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
-                    {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample notes</span><Icon name="arrow" className="s" /></button></li>}
+                    <li><label className="apv-opt"><Icon name="file" /><span>Upload notes or an export (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
+                    {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample notes</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                   {(n.connected.length === 0 || more) && n.kind === "transactions" && <>
-                    <li><label className="consent-opt"><Icon name="file" /><span>Upload a bank export (.csv)</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
-                    {!n.connected.some((x) => x.kind === "transactions_sample") && <li><button className="consent-opt" disabled={!!busy} onClick={() => add("sample", { kind: "transactions_sample" })}><Icon name="database" /><span>Use a sample bank history</span><Icon name="arrow" className="s" /></button></li>}
+                    <li><label className="apv-opt"><Icon name="file" /><span>Upload a bank export (.csv)</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
+                    {!n.connected.some((x) => x.kind === "transactions_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "transactions_sample" })}><Icon name="database" /><span>Use a sample bank history</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                 </ul>
                 {n.connected.length > 0 && !more && <div><button type="button" className="btn quiet small" onClick={() => setMore(true)}>Use a different or extra source</button></div>}
@@ -220,9 +225,9 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
 
           {name === "review" && <>
             {hasProfiles && docsConnected > 0 && state.scope.profiles.map((p) => (
-              <section className="consent-sec" key={p.id}>
+              <section className="apv-sec" key={p.id}>
                 <h2>{p.title}: review before sharing</h2>
-                {!facts ? <p className="small muted consent-status"><span className="spin" aria-hidden="true" /> Reading your notes…</p> : <>
+                {!facts ? <p className="small muted apv-status"><span className="spin" aria-hidden="true" /> Reading your notes…</p> : <>
                   <p className="small muted">These are suggestions. {app} gets exactly what you leave selected, nothing else.</p>
                   {p.attributes.map((a) => (
                     <label className="field" key={a.key}>
@@ -239,19 +244,19 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
           </>}
 
           {name === "allow" && <>
-            <div className="consent-top">
+            <div className="apv-top">
               <h1>Allow {app}?</h1>
               <p className="muted">You can stop it sooner, at any time.</p>
             </div>
-            <section className="consent-card" aria-label="Summary">
-              <ul className="consent-deal">
-                {state.operations.map((op) => <li className="gets" key={op.operation}><Icon name="check" className="ok" /><span><span className="consent-k">{app} gets</span>{op.gets}</span></li>)}
-                <li className="never"><Icon name="lock" /><span><span className="consent-k">Answered from</span>{sources.join(", ") || "Nothing picked yet"}</span></li>
+            <section className="apv-card" aria-label="Summary">
+              <ul className="apv-deal">
+                {state.operations.map((op) => <li className="gets" key={op.operation}><Icon name="check" className="ok" /><span><span className="apv-k">{app} gets</span>{op.gets}</span></li>)}
+                <li className="never"><Icon name="lock" /><span><span className="apv-k">Answered from</span>{sources.join(", ") || "Nothing picked yet"}</span></li>
               </ul>
             </section>
-            <section className="consent-sec">
+            <section className="apv-sec">
               <h2 id="cx-days">For how long?</h2>
-              <div className="consent-days" role="group" aria-labelledby="cx-days">
+              <div className="apv-days" role="group" aria-labelledby="cx-days">
                 {[[1, "1 day"], [7, "7 days"], [30, "30 days"], [90, "90 days"]].map(([d, t]) => (
                   <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d as number)}>{t}</button>
                 ))}
@@ -260,10 +265,10 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
           </>}
         </div>
 
-        <div className="consent-bar">
-          <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && <p className="small muted consent-status"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
+        <div className="apv-bar">
+          <div aria-live="polite">{error && <p className="err">{error}</p>}{busy && busy !== "suggest" && <p className="small muted apv-status"><span className="spin" aria-hidden="true" /> Working…</p>}</div>
           {name === "source" && !allConnected && <p className="small muted">Pick a source to continue.</p>}
-          <div className={at === 0 ? "consent-actions one" : "consent-actions"}>
+          <div className={at === 0 ? "apv-actions one" : "apv-actions"}>
             {at > 0 && <button type="button" className="btn block" disabled={busy === "allow"} onClick={() => { setError(null); setStep(at - 1); }}>Back</button>}
             {name === "allow"
               ? <button type="button" className="btn primary block" disabled={!allConnected || !!busy || (hasProfiles && !facts)} aria-busy={busy === "allow"} onClick={allow}>Allow</button>

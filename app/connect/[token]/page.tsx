@@ -27,14 +27,14 @@ export default async function ConnectPage({ params }: { params: Promise<{ token:
   } catch (e) {
     const message = e instanceof RelayError ? e.message : "This link could not be opened.";
     return (
-      <main className="paper consent">
-        <div className="consent-col">
-          <header className="consent-brand"><Mark /><span>Relay</span></header>
-          <div className="consent-top">
+      <main className="paper apv">
+        <div className="apv-col">
+          <header className="apv-brand"><Mark /><span>Relay</span></header>
+          <div className="apv-top">
             <h1>This link can't be used</h1>
             <p className="muted">{message}</p>
           </div>
-          <p className="consent-foot"><span>Secured by Relay</span><span>open source</span></p>
+          <p className="apv-foot"><span>Secured by Relay</span><span>open source</span></p>
         </div>
       </main>
     );
