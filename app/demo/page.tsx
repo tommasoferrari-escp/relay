@@ -9,10 +9,10 @@ export const metadata: Metadata = { title: "Demos" };
 type Demo = { href: string; tone: string; icon: IconName; name: string; what: string; question: string; back: string };
 
 const PERSONAL: Demo[] = [
+  { href: "/demo/rent", tone: "green", icon: "bank", name: "Hausly", what: "A flat rental site", question: "Roughly how much do you earn each month?", back: "One income range" },
+  { href: "/demo/loan", tone: "rose", icon: "person", name: "Kredito", what: "A loan broker", question: "Which facts may we use for a pre-check?", back: "The facts you ticked" },
+  { href: "/demo/insurance", tone: "violet", icon: "file", name: "Tarifa", what: "An insurance comparison site", question: "Which of our tariffs fit you best?", back: "Three tariff ids, in order" },
   { href: "/demo/booking", tone: "amber", icon: "calendar", name: "Luma Tutoring", what: "A tutoring site", question: "When are you free for a lesson?", back: "Up to three time slots" },
-  { href: "/demo/trips", tone: "violet", icon: "file", name: "Weekender", what: "A travel site", question: "Which trips would suit you best?", back: "Three trip ids, in order" },
-  { href: "/demo/coach", tone: "green", icon: "bank", name: "Pennywise", what: "A budgeting coach", question: "Roughly how much do you spend each month?", back: "Five ranges" },
-  { href: "/demo/assistant", tone: "rose", icon: "person", name: "Fernweh Assistant", what: "An AI travel assistant", question: "What should I know for your trip?", back: "The facts you approved" },
 ];
 const COMPANY: Demo[] = [
   { href: "/demo/support", tone: "blue", icon: "database", name: "Northwind Support", what: "A shop's AI support agent", question: "Can this order be refunded?", back: "Yes or no, plus a reason code" },

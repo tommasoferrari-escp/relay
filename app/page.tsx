@@ -14,10 +14,10 @@ import "./motion.css";
 /** The five operations as the developer section shows them. Results are examples in the exact shape each contract allows; limits and fingerprints are read from the contracts. */
 const CASES: Omit<HeroCase, "never" | "perCall" | "per30" | "version" | "hash">[] = [
   { operation: "find_slots", tab: "Free times", app: "A tutoring site", ask: "When could this student take a 60-minute lesson next week?", result: `{ "slots": [\n  { "start": "2026-11-17T15:00:00.000Z",\n    "end":   "2026-11-17T16:00:00.000Z" },\n  { "start": "2026-11-19T09:00:00.000Z",\n    "end":   "2026-11-19T10:00:00.000Z" }\n] }`, allowedBy: "The person, in a consent window", byPerson: true },
-  { operation: "rank_options", tab: "Ranking", app: "A travel app", ask: "Which of our eight weekend trips suit this person best?", result: `{ "ranking": [\n  "dolomites-hut",\n  "lisbon-food",\n  "spreewald-kayak"\n] }`, allowedBy: "The person, in a consent window", byPerson: true },
+  { operation: "rank_options", tab: "Ranking", app: "A comparison site", ask: "Which of our eight tariffs fit this person best?", result: `{ "ranking": [\n  "dental-plus",\n  "physio-flex",\n  "vision-basic"\n] }`, allowedBy: "The person, in a consent window", byPerson: true },
   { operation: "check", tab: "Yes or no", app: "A support agent", ask: "Can order NW-1001 be refunded?", result: `{ "answer": true,\n  "reason": "ok" }`, allowedBy: "The company's policy grant", byPerson: false },
-  { operation: "aggregate", tab: "Totals", app: "A budgeting coach", ask: "Roughly how much does this person spend on groceries a month?", result: `{ "bucket": 3,\n  "from": 250,\n  "to": 350 }`, allowedBy: "The person, in a consent window", byPerson: true },
-  { operation: "profile", tab: "Facts", app: "A travel assistant", ask: "What should I know before I plan this trip?", result: `{ "facts": {\n  "diet": "vegetarian",\n  "home-airport": "ber"\n} }`, allowedBy: "The person, fact by fact", byPerson: true },
+  { operation: "aggregate", tab: "Totals", app: "A rental site", ask: "Roughly what is this person's monthly income?", result: `{ "bucket": 4,\n  "from": 2700,\n  "to": 3000 }`, allowedBy: "The person, in a consent window", byPerson: true },
+  { operation: "profile", tab: "Facts", app: "A loan broker", ask: "Does this borrower pre-qualify?", result: `{ "facts": {\n  "employment": "permanent",\n  "existing-loans": "one"\n} }`, allowedBy: "The person, fact by fact", byPerson: true },
 ];
 
 const PLANS: { name: string; price: string; unit?: string; text: string }[] = [
@@ -40,7 +40,7 @@ export default function Home() {
       <div className="d-shell">
         <section className="d-hero" aria-labelledby="top">
           <span className="d-new"><b>New</b>Works with AI agents</span>
-          <h1 id="top">Share the answer,<br />not your <RotatingWord words={[{ text: "calendar", icon: "calendar", tone: "amber" }, { text: "bank account", icon: "bank", tone: "blue" }, { text: "documents", icon: "file", tone: "green" }, { text: "customer data", icon: "database", tone: "violet" }]} /></h1>
+          <h1 id="top">Share the answer,<br />not your <RotatingWord words={[{ text: "calendar", icon: "calendar", tone: "amber" }, { text: "bank account", icon: "bank", tone: "blue" }, { text: "health records", icon: "file", tone: "green" }, { text: "customer data", icon: "database", tone: "violet" }]} /></h1>
           <p className="d-sub">Apps ask Relay a question. They get the answer, not your data.</p>
           <div className="row" style={{ justifyContent: "center" }}>
             <Link href="/demo" className="btn primary big">Try a live demo</Link>
@@ -90,7 +90,7 @@ export default function Home() {
         <section className="d-sec" id="business" data-reveal="">
           <h2 className="d-two">Who it&apos;s for. <span>Pick yours.</span></h2>
           <div className="d-who" data-reveal="group">
-            <Link href="/demo/booking"><Icon name="person" /><h3>It&apos;s my data</h3><p>See what an app gets before you say yes.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/demo/rent"><Icon name="person" /><h3>It&apos;s my data</h3><p>See what an app gets before you say yes.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
             <Link href="/demo/support"><Icon name="database" /><h3>I run a business</h3><p>AI agents use customer data you never hand over.</p><span>See the support agent demo<Icon name="arrow" className="s" /></span></Link>
             <Link href="/docs"><Icon name="key" /><h3>I build apps</h3><p>One API call. One checked answer.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
           </div>

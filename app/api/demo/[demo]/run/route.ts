@@ -1,6 +1,6 @@
 import { relayApi } from "@/lib/demo-client";
 import { body, json } from "@/lib/http";
-import { COACH_TOTALS, type PersonalSlug, grantIdOf, handle, invalid, personalDemo } from "../../_shared";
+import { LOAN_FORM, RENT_TOTAL, TARIFF_SET, type PersonalSlug, grantIdOf, handle, invalid, personalDemo } from "../../_shared";
 
 type Ctx = { params: Promise<{ demo: string }> };
 
@@ -32,14 +32,12 @@ function inputFor(slug: PersonalSlug, b: Record<string, unknown>): Record<string
       return { date_from, window_days: b.window_days, slot_minutes: b.slot_minutes, days: "weekdays", timezone };
     }
     case "trips":
-      return { candidate_set: "weekend-trips", top_k: 3 };
-    case "coach": {
-      const id = COACH_TOTALS.find((t) => t === b.aggregate);
-      if (!id) throw invalid(`aggregate must be one of: ${COACH_TOTALS.join(", ")}`);
-      return { aggregate: id };
-    }
+      return { candidate_set: TARIFF_SET, top_k: 3 };
+    case "coach":
+      // Hausly asks one thing. The rent stays on Hausly's page and is never sent to Relay.
+      return { aggregate: RENT_TOTAL };
     case "assistant":
-      return { profile: "traveller" };
+      return { profile: LOAN_FORM };
   }
 }
 

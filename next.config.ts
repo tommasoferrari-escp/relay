@@ -22,6 +22,14 @@ const config: NextConfig = {
   poweredByHeader: false,
   // No floating dev badge: the local site is also used for live demos and screenshots.
   devIndicators: false,
+  // Three demos were replaced. Their old addresses lead to the new pages.
+  async redirects() {
+    return [
+      { source: "/demo/coach", destination: "/demo/rent", permanent: true },
+      { source: "/demo/trips", destination: "/demo/insurance", permanent: true },
+      { source: "/demo/assistant", destination: "/demo/loan", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/connect/:path*", headers: sameOriginDialog },

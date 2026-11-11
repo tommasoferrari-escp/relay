@@ -6,31 +6,34 @@ import { Icon, type IconName } from "../components/Icon";
 
 type Case = {
   title: string; examples: string; icon: IconName; tone: string; who: "people" | "company";
-  question: string; answer: string; cadence: string; ongoing: boolean; today: boolean; needs?: string; demo?: string;
+  question: string; before: string; after: string; today: boolean; needs?: string; demo?: string;
 };
 
-/** Proposed uses. The named companies are illustrations of where the pattern fits: none is a customer or partner. */
+/**
+ * Proposed uses. Each passes the two-sided test in DESIGN.md: the data is sensitive, the person shares less than today,
+ * and the business needs the answer. The named companies show where the pattern fits: none is a customer or partner.
+ */
 const CASES: Case[] = [
-  { title: "Renting a flat", examples: "ImmoScout24, Airbnb, HousingAnywhere", icon: "bank", tone: "green", who: "people", question: "Is income at least three times the rent?", answer: "An income range, never a payslip", cadence: "At each renewal", ongoing: true, today: true, demo: "/demo/coach" },
-  { title: "Scheduling and booking", examples: "Calendly, Doctolib, Treatwell", icon: "calendar", tone: "amber", who: "people", question: "When is this person free this week?", answer: "Up to three free times", cadence: "Weekly", ongoing: true, today: true, demo: "/demo/booking" },
-  { title: "Buy now, pay later and credit limits", examples: "Klarna, N26, Revolut", icon: "bank", tone: "green", who: "people", question: "Roughly how much is left after fixed costs each month?", answer: "A range per month", cadence: "Monthly", ongoing: true, today: true, demo: "/demo/coach" },
-  { title: "Budgeting and money coaching", examples: "Finanzguru, YNAB, Monzo", icon: "bank", tone: "green", who: "people", question: "How did spending on groceries change this month?", answer: "Five ranges, no purchases", cadence: "Monthly", ongoing: true, today: true, demo: "/demo/coach" },
-  { title: "Personalised offers", examples: "Zalando, Booking.com, GetYourGuide", icon: "file", tone: "violet", who: "people", question: "Which of our ten offers suit this person best?", answer: "The top three, no reasons", cadence: "Weekly", ongoing: true, today: true, demo: "/demo/trips" },
-  { title: "AI assistants that know you", examples: "ChatGPT, Claude, Perplexity, Alexa", icon: "person", tone: "rose", who: "people", question: "What should I know before planning this trip?", answer: "Only the facts the person ticked", cadence: "When facts change", ongoing: true, today: true, demo: "/demo/assistant" },
-  { title: "Student and age discounts", examples: "Spotify, Deutsche Bahn, UNiDAYS", icon: "person", tone: "rose", who: "people", question: "Is this person a student right now?", answer: "Yes or no", cadence: "Each semester", ongoing: true, today: false, needs: "enrolment records" },
-  { title: "Fitness rewards and insurance", examples: "Urban Sports Club, Strava, Generali Vitality", icon: "check", tone: "amber", who: "people", question: "Was this person active three times this week?", answer: "Yes or no", cadence: "Weekly", ongoing: true, today: false, needs: "activity data" },
-  { title: "Energy tariffs", examples: "Octopus Energy, tado°, Ostrom", icon: "refresh", tone: "blue", who: "people", question: "Roughly how much power was used this month?", answer: "A range", cadence: "Monthly", ongoing: true, today: false, needs: "meter readings" },
-  { title: "Hiring checks", examples: "LinkedIn, Personio, Greenhouse", icon: "file", tone: "violet", who: "people", question: "Does this person have three years of experience in this field?", answer: "Yes or no", cadence: "Once", ongoing: false, today: false, needs: "yes/no on documents" },
-  { title: "AI support agents", examples: "Zendesk, Intercom, Shopify shops", icon: "database", tone: "blue", who: "company", question: "Can this order be refunded?", answer: "Yes or no, with a reason", cadence: "Every ticket", ongoing: true, today: true, demo: "/demo/support" },
-  { title: "AI sales and success agents", examples: "Salesforce, HubSpot, Pipedrive", icon: "database", tone: "blue", who: "company", question: "Is this account at risk of leaving?", answer: "Yes or no, with a reason", cadence: "Daily", ongoing: true, today: true, demo: "/demo/support" },
-  { title: "HR assistants", examples: "Personio, Workday, HiBob", icon: "person", tone: "rose", who: "company", question: "Is this employee eligible for parental leave?", answer: "Yes or no", cadence: "Every request", ongoing: true, today: true, demo: "/demo/support" },
-  { title: "Partners and vendors", examples: "Shopify apps, marketplaces, agencies", icon: "key", tone: "violet", who: "company", question: "How many customers are in Germany?", answer: "A range", cadence: "Weekly", ongoing: true, today: true, demo: "/demo/support" },
-  { title: "Bank and insurer chat assistants", examples: "bunq, ING, Allianz", icon: "bank", tone: "green", who: "company", question: "Is this customer eligible for the premium account?", answer: "Yes or no, with a reason", cadence: "Every chat", ongoing: true, today: true, demo: "/demo/support" },
+  { title: "Renting a flat", examples: "ImmoScout24, HousingAnywhere, Spotahome", icon: "bank", tone: "green", who: "people", question: "Does income cover three times the rent?", before: "Payslips and bank statements", after: "An income range", today: true, demo: "/demo/rent" },
+  { title: "Loans and mortgages", examples: "Check24, Smava, Interhyp", icon: "file", tone: "rose", who: "people", question: "Does this borrower pre-qualify?", before: "Payslips, contract and statements by email", after: "A few facts the person ticks", today: true, demo: "/demo/loan" },
+  { title: "Buy now, pay later", examples: "Klarna, Scalapay, PayPal", icon: "bank", tone: "green", who: "people", question: "Can this person afford the instalments?", before: "Access to the whole account history", after: "A spending range", today: true, demo: "/demo/rent" },
+  { title: "Insurance comparison", examples: "Check24, Verivox, Clark", icon: "file", tone: "violet", who: "people", question: "Which of our tariffs fit this person?", before: "A health questionnaire", after: "The top three tariffs", today: true, demo: "/demo/insurance" },
+  { title: "Reduced tariffs", examples: "Telekom, BVG, Vattenfall", icon: "bank", tone: "green", who: "people", question: "Is income below the threshold?", before: "The full tax notice", after: "An income range", today: true, demo: "/demo/rent" },
+  { title: "Scheduling", examples: "Calendly, Doctolib, Treatwell", icon: "calendar", tone: "amber", who: "people", question: "When is this person free?", before: "Access to the whole calendar", after: "Three free times", today: true, demo: "/demo/booking" },
+  { title: "Age checks", examples: "Flink, Uber Eats, Tipico", icon: "person", tone: "rose", who: "people", question: "Is this person over 18?", before: "A photo of their ID", after: "Yes or no", today: false, needs: "a verified ID source" },
+  { title: "Student discounts", examples: "Spotify, Deutsche Bahn, UNiDAYS", icon: "person", tone: "rose", who: "people", question: "Is this person a student right now?", before: "A copy of the student ID", after: "Yes or no", today: false, needs: "enrolment records" },
+  { title: "Car rental and sharing", examples: "Sixt, Miles, Getaround", icon: "key", tone: "amber", who: "people", question: "Licence held for three years?", before: "Scans of the driving licence", after: "Yes or no", today: false, needs: "licence records" },
+  { title: "Fitness rewards", examples: "Generali Vitality, Urban Sports Club, AOK", icon: "check", tone: "amber", who: "people", question: "Active three times this week?", before: "All activity and health data", after: "Yes or no", today: false, needs: "activity data" },
+  { title: "AI support agents", examples: "Zendesk, Intercom, Shopify shops", icon: "database", tone: "blue", who: "company", question: "Can this order be refunded?", before: "The agent reads the customer record", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
+  { title: "AI sales agents", examples: "Salesforce, HubSpot, Pipedrive", icon: "database", tone: "blue", who: "company", question: "Is this account at risk of leaving?", before: "An AI vendor gets the whole CRM", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
+  { title: "HR assistants", examples: "Personio, Workday, HiBob", icon: "person", tone: "rose", who: "company", question: "Is this employee eligible for leave?", before: "The assistant reads the personnel file", after: "Yes or no", today: true, demo: "/demo/support" },
+  { title: "Employment confirmation", examples: "Personio, DATEV, SAP SuccessFactors", icon: "file", tone: "violet", who: "company", question: "Does this person work here full time?", before: "A letter with salary details", after: "Yes or no", today: true, demo: "/demo/support" },
+  { title: "Agencies and partners", examples: "Shopify apps, marketplaces, agencies", icon: "key", tone: "violet", who: "company", question: "How many customers are in Germany?", before: "An export of the customer list", after: "A range", today: true, demo: "/demo/support" },
+  { title: "Bank and insurer assistants", examples: "bunq, ING, Allianz", icon: "bank", tone: "green", who: "company", question: "Eligible for the premium account?", before: "The assistant sees the full account", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
 ];
 
 const FILTERS: [string, string, (c: Case) => boolean][] = [
   ["all", "All", () => true],
-  ["ongoing", "Asked more than once", (c) => c.ongoing],
   ["people", "A person approves", (c) => c.who === "people"],
   ["company", "A company decides", (c) => c.who === "company"],
   ["today", "Works today", (c) => c.today],
@@ -54,11 +57,13 @@ export function UseCases() {
               <span className="uc-ico"><Icon name={c.icon} /></span>
               <div><h3>{c.title}</h3><span className="small muted">{c.examples}</span></div>
             </div>
-            <p className="uc-q"><span className="label">The question</span>&ldquo;{c.question}&rdquo;</p>
-            <p className="uc-a"><span className="label">The answer</span>{c.answer}</p>
+            <p className="uc-q">&ldquo;{c.question}&rdquo;</p>
+            <dl className="uc-swap">
+              <div className="was"><dt>Today</dt><dd><Icon name="x" className="s bad" />{c.before}</dd></div>
+              <div className="now"><dt>With Relay</dt><dd><Icon name="check" className="s ok" />{c.after}</dd></div>
+            </dl>
             <div className="uc-foot">
-              <span className="chip uc-cad"><Icon name="refresh" className="s" />{c.cadence}</span>
-              {c.today ? <span className="chip ok">Works today</span> : <span className="chip" title={c.needs}>Needs: {c.needs}</span>}
+              {c.today ? <span className="chip ok">Works today</span> : <span className="chip">Needs {c.needs}</span>}
               {c.demo ? <Link href={c.demo} className="uc-go">Closest demo<Icon name="arrow" className="s" /></Link> : null}
             </div>
           </li>

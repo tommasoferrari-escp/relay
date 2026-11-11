@@ -62,6 +62,17 @@ Relay is not only for developers. Public pages speak to three readers in this or
 - Developer terms (contract, bits, MCP, API, grant) appear only in developer areas: the developer section of the home page, docs, contracts, console.
 - Show the product doing its job (the hero scene, real screenshots) before explaining it.
 
+## The two-sided test
+
+Relay sits between a person and a business, so every use case, demo and example must make sense for both. Before adding one, check all four:
+
+1. **The data is sensitive.** Money, health, identity, legal status, private records. If the person would happily type it into a form, it does not need Relay.
+2. **The person shares less than today.** Name what they hand over now (payslips, a calendar, an ID photo) and what the business gets with Relay. If that is not clearly less, drop it.
+3. **It is no harder for the person.** Connecting a source must not be more work than what they do today.
+4. **The business needs the answer.** It fits how the business already earns money, and not holding the raw data is a real benefit (liability, regulation, more people finishing the sign-up).
+
+Show the test in the example itself: "Today: …" next to "With Relay: …".
+
 ## Brevity
 
 Nobody reads long text. Every public surface (site, approval window, receipts, console, docs) follows these limits:

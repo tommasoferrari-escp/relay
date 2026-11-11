@@ -11,7 +11,7 @@ export const POST = handle(async (req: Request, { params }: Ctx) => {
   const subject = subjectOf(b.subject);
   const origin = originOf(b.origin);
   const lt = await relayApi<{ link_token: string; expires_at: string }>(demo.appId, "/link-tokens", {
-    body: { subject, operations: [demo.operation], origin, return_url: `${origin}/demo/${demo.slug}`, ...demo.scope },
+    body: { subject, operations: [demo.operation], origin, return_url: `${origin}${demo.page}`, ...demo.scope },
   });
   return json({ link_token: lt.link_token, expires_at: lt.expires_at });
 });

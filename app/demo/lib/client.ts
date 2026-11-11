@@ -178,7 +178,7 @@ export function useRelayGrant(slug: PersonalSlug) {
       remove(key);
       setGrantId(null);
       prefetch();
-      return `${e.message}. Press the button again to approve again.`;
+      return `${e.message.replace(/\.+$/, "")}. Press the button again to approve again.`;
     }
     return messageOf(e);
   }, [key, prefetch]);

@@ -102,7 +102,8 @@ export function sampleTransactions(now = Date.now()): MinTx[] {
     const d = now - day * DAY_MS;
     const dom = new Date(d).getUTCDate();
     if (dom === 1) out.push({ d, a: -980, c: "housing" });
-    if (dom === 27) out.push({ d, a: 2850, c: "income" });
+    // The salary lands every 30 days counted back from today, so any 90-day window holds exactly three of them and the sample answer does not flip with the date.
+    if (day % 30 === 3) out.push({ d, a: 2850, c: "income" });
     if (dom === 5) out.push({ d, a: -74, c: "utilities" }, { d, a: -39.99, c: "utilities" });
     if (dom === 12) out.push({ d, a: -17.99, c: "subscriptions" }, { d, a: -11.99, c: "subscriptions" }, { d, a: -59, c: "subscriptions" });
     if (day % 3 === 0) out.push({ d, a: -Math.round((22 + rnd() * 48) * 100) / 100, c: "groceries" });

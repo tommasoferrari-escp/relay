@@ -8,7 +8,7 @@ Run it from the hosted site, or locally with `npm run dev` and http://localhost:
 | 2 | 1:30 | `/demo/booking` | Press **Find times that suit me**. In the Relay window choose **Use a sample calendar**, then **Allow**. | The tutoring site asked one question. The person approved it without creating an account. The site got three time slots and nothing else. |
 | 3 | 0:30 | same page | Point at **What Luma Tutoring received** and **What stayed inside Relay**. | This is the whole product in one picture: the exact result on the left, everything that never left on the right, and the budget that limits how much the app can ever learn. |
 | 4 | 0:45 | receipts link from the Relay window | Open it. Show the activity list, then press **Revoke**. | The person sees every operation and what was released, sealed in a log that shows tampering. One click stops access. |
-| 5 | 1:00 | `/demo/assistant` | Press **Skip the questionnaire**, choose **Use sample notes**, set one answer to **Don't share**, then **Allow**. | Here an AI assistant wants to know the person. Relay suggests answers from their notes, and the person decides fact by fact what is shared. |
+| 5 | 1:00 | `/demo/loan` | Press **Start my pre-check**, choose **Use sample notes**, set one answer to **Don't share**, then **Allow**. | Today a borrower emails payslips and a work contract to a broker. Here Relay suggests five facts from the documents, and the person decides fact by fact what is shared. Relay does not verify them: it is a pre-check. |
 | 6 | 1:15 | `/demo/support` | Pick **NW-1007**, press **Ask Relay**. Then **Run the two totals**. | Company mode: the shop already holds the data and sets the policy. The agent gets yes or no with a reason. Note the order note with an instruction aimed at AI agents: the agent never saw it. The Iceland total is held back because the group is too small. |
 | 7 | 0:45 | `/demo/support` | Press **Create an agent token**, show the command. Optional: run it and ask Claude Code "Is order NW-1003 refundable?" | Any AI agent can use the same operations through MCP. The token works for this one grant only. |
 | 8 | 0:45 | `/console` | Open an app. Show registered definitions, the test bench and the activity table. | This is what a customer gets: register what may be asked, connect a database or API, and watch every call. |
@@ -20,5 +20,5 @@ Run it from the hosted site, or locally with `npm run dev` and http://localhost:
 - **The hosted site is down:** run locally with `npm run dev`.
 
 ## Other use cases to mention
-- `/demo/trips`: a travel site ranks its own eight trip ideas for the person and receives only the top three IDs.
-- `/demo/coach`: a budgeting app receives five monthly totals as ranges from a bank export, never the transactions.
+- `/demo/rent`: a rental site checks "income at least three times the rent" from one income range, never payslips or statements.
+- `/demo/insurance`: a comparison site ranks its own eight health tariffs for the person and receives only the top three IDs, no diagnoses.

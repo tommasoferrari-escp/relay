@@ -24,16 +24,22 @@ export function handle<C>(fn: (req: Request, ctx: C) => Promise<Response>) {
   };
 }
 
-export const COACH_TOTALS = ["groceries", "eating-out", "subscriptions", "total-spend", "income"] as const;
+/** The one total Hausly asks for, the one tariff list Tarifa ranks, and Kredito's one form. */
+export const RENT_TOTAL = "income";
+export const TARIFF_SET = "health-tariffs";
+export const LOAN_FORM = "loan-precheck";
 export const SUPPORT_CHECKS = ["order-refundable", "order-cancellable", "needs-manager"] as const;
 export const SUPPORT_TOTALS = ["at-risk-customers", "iceland-customers"] as const;
 
-/** The four demos where a person approves. The app id, the operation and the scope are fixed here, never taken from the browser. */
+/**
+ * The four demos where a person approves. The app id, the operation, the scope and the page are fixed here, never taken from the browser.
+ * The slugs are the internal names of the demo apps: `trips` is Tarifa, `coach` is Hausly, `assistant` is Kredito.
+ */
 const PERSONAL = {
-  booking: { appId: DEMO.booking, operation: "find_slots", scope: {} },
-  trips: { appId: DEMO.trips, operation: "rank_options", scope: { candidate_sets: ["weekend-trips"] } },
-  coach: { appId: DEMO.coach, operation: "aggregate", scope: { aggregates: [...COACH_TOTALS] } },
-  assistant: { appId: DEMO.assistant, operation: "profile", scope: { profiles: ["traveller"] } },
+  booking: { appId: DEMO.booking, operation: "find_slots", scope: {}, page: "/demo/booking" },
+  trips: { appId: DEMO.trips, operation: "rank_options", scope: { candidate_sets: [TARIFF_SET] }, page: "/demo/insurance" },
+  coach: { appId: DEMO.coach, operation: "aggregate", scope: { aggregates: [RENT_TOTAL] }, page: "/demo/rent" },
+  assistant: { appId: DEMO.assistant, operation: "profile", scope: { profiles: [LOAN_FORM] }, page: "/demo/loan" },
 } as const;
 export type PersonalSlug = keyof typeof PERSONAL;
 

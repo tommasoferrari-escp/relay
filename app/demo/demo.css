@@ -17,6 +17,13 @@
 .demo-n { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-sm); font-weight: 500; background: var(--color-accent); color: var(--color-accent-ink); }
 .demo-steps h3 { font-size: 1.0625rem; letter-spacing: -0.02em; align-self: center; }
 .demo-caption { margin-bottom: var(--space-sm); text-align: center; }
+/* Today against Relay: one surface cut in two. The Relay side is amber, the person's side. */
+.demo-swap { margin: 0 0 12px; display: grid; gap: 1px; grid-template-columns: minmax(0, 1fr); background: var(--color-rule); border: 1px solid var(--color-rule); border-radius: 16px; overflow: hidden; }
+@media (min-width: 52rem) { .demo-swap { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.demo-swap > div { display: grid; gap: 2px; padding: 14px 18px; background: var(--color-paper); }
+.demo-swap > .with { background: var(--color-accent-soft); }
+.demo-swap dt { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--color-muted); }
+.demo-swap dd { margin: 0; font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.015em; color: var(--color-ink); }
 
 /* The demo index: grouped rows. Each row reads left to right: the app, the question it asks, what it gets back. */
 .demo-group { margin-top: var(--space-2xl); display: grid; gap: var(--space-lg); }
@@ -88,6 +95,8 @@
 .total { display: grid; gap: var(--space-2xs) var(--space-md); }
 @media (min-width: 34rem) { .total { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); align-items: baseline; } .total > .label { grid-row: span 3; } .total > :not(.label) { grid-column: 2; } }
 .says { display: grid; gap: var(--space-xs); }
+.rent-presets { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.app .reading.unsure { color: var(--color-accent-text); }
 .answer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 
 /* The record under the app: a few additions for several answers in one record. */

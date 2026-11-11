@@ -25,28 +25,28 @@ describe("the five operations, end to end", () => {
 
   it("rank_options returns registered ids only", async () => {
     const app = (await getApp(DEMO.trips))!;
-    const { grant } = await consent(app, ["rank_options"], { candidate_sets: ["weekend-trips"] }, "u2", addSampleProfile);
-    const r = await runOperation({ app, grantId: grant.id, operation: "rank_options", input: { candidate_set: "weekend-trips", top_k: 3 }, channel: "api" });
+    const { grant } = await consent(app, ["rank_options"], { candidate_sets: ["health-tariffs"] }, "u2", addSampleProfile);
+    const r = await runOperation({ app, grantId: grant.id, operation: "rank_options", input: { candidate_set: "health-tariffs", top_k: 3 }, channel: "api" });
     const ranking = (r.result as { ranking: string[] }).ranking;
     expect(ranking).toHaveLength(3);
-    const ids = app.config.candidate_sets!["weekend-trips"].items.map((i) => i.id);
+    const ids = app.config.candidate_sets!["health-tariffs"].items.map((i) => i.id);
     for (const id of ranking) expect(ids).toContain(id);
-    expect(ranking).not.toContain("ibiza-clubs");
+    expect(ranking).not.toContain("alternative-care");
   });
 
   it("aggregate returns a range, not an amount", async () => {
     const app = (await getApp(DEMO.coach))!;
-    const { grant } = await consent(app, ["aggregate"], { aggregates: ["groceries", "income"] }, "u3", addSampleTransactions);
-    const r = await runOperation({ app, grantId: grant.id, operation: "aggregate", input: { aggregate: "groceries" }, channel: "api" });
+    const { grant } = await consent(app, ["aggregate"], { aggregates: ["rent-paid", "income"] }, "u3", addSampleTransactions);
+    const r = await runOperation({ app, grantId: grant.id, operation: "aggregate", input: { aggregate: "rent-paid" }, channel: "api" });
     expect(Object.keys(r.result as object).sort()).toEqual(["bucket", "from", "to"]);
-    await expect(runOperation({ app, grantId: grant.id, operation: "aggregate", input: { aggregate: "subscriptions" }, channel: "api" })).rejects.toMatchObject({ code: "not_in_grant" });
+    await expect(runOperation({ app, grantId: grant.id, operation: "aggregate", input: { aggregate: "income-year" }, channel: "api" })).rejects.toMatchObject({ code: "not_in_grant" });
   });
 
   it("profile releases only what the person approved", async () => {
     const app = (await getApp(DEMO.assistant))!;
-    const { grant } = await consent(app, ["profile"], { profiles: ["traveller"] }, "u4", addSampleProfile, { facts: { traveller: { diet: "vegetarian", style: "outdoors", bogus: "x", budget: "not-an-option" } } });
-    const r = await runOperation({ app, grantId: grant.id, operation: "profile", input: { profile: "traveller" }, channel: "api" });
-    expect(r.result).toEqual({ facts: { diet: "vegetarian", style: "outdoors" } });
+    const { grant } = await consent(app, ["profile"], { profiles: ["loan-precheck"] }, "u4", addSampleProfile, { facts: { "loan-precheck": { employment: "permanent", residence: "germany", bogus: "x", "net-income": "not-an-option" } } });
+    const r = await runOperation({ app, grantId: grant.id, operation: "profile", input: { profile: "loan-precheck" }, channel: "api" });
+    expect(r.result).toEqual({ facts: { employment: "permanent", residence: "germany" } });
   });
 
   it("check answers yes or no with a reason code", async () => {

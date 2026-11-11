@@ -20,7 +20,7 @@ type Facts = Record<string, Record<string, string>>;
 /** What Relay wrote about one operation: contract version, fingerprint and limits. Read on the server from the contracts. */
 export type ContractFacts = { version: string; hash: string; perCall: number; per30: number };
 
-const SOURCE_TITLE = { calendar: "Your calendar", documents: "Your notes", transactions: "Your bank history" } as const;
+const SOURCE_TITLE = { calendar: "Your calendar", documents: "Your documents", transactions: "Your bank history" } as const;
 const SOURCE_HINT = {
   calendar: "Only busy and free times are read.",
   documents: "Read inside Relay. The app never gets them.",
@@ -211,8 +211,8 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
                     {!n.connected.some((x) => x.kind === "calendar_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "calendar_sample" })}><Icon name="database" /><span>Use a sample calendar</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                   {(n.connected.length === 0 || more) && n.kind === "documents" && <>
-                    <li><label className="apv-opt"><Icon name="file" /><span>Upload notes (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
-                    {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample notes</span><Icon name="arrow" className="s" /></button></li>}
+                    <li><label className="apv-opt"><Icon name="file" /><span>Upload a document (.txt, .md, .csv, .json)</span><Icon name="arrow" className="s" /><input type="file" accept=".txt,.md,.csv,.json,text/plain" onChange={(e) => upload("upload", "document", e.target.files?.[0])} /></label></li>
+                    {!n.connected.some((x) => x.kind === "documents_sample") && <li><button className="apv-opt" disabled={!!busy} onClick={() => add("sample", { kind: "documents_sample" })}><Icon name="database" /><span>Use sample documents</span><Icon name="arrow" className="s" /></button></li>}
                   </>}
                   {(n.connected.length === 0 || more) && n.kind === "transactions" && <>
                     <li><label className="apv-opt"><Icon name="file" /><span>Upload a bank .csv</span><Icon name="arrow" className="s" /><input type="file" accept=".csv,text/csv" onChange={(e) => upload("upload", "bank_csv", e.target.files?.[0])} /></label></li>
@@ -228,7 +228,7 @@ export function ConnectClient({ token, initial, contracts }: { token: string; in
             {hasProfiles && docsConnected > 0 && state.scope.profiles.map((p) => (
               <section className="apv-sec" key={p.id}>
                 <h2>{p.title}: review before sharing</h2>
-                {!facts ? <p className="small muted apv-status"><span className="spin" aria-hidden="true" /> Reading your notes…</p> : <>
+                {!facts ? <p className="small muted apv-status"><span className="spin" aria-hidden="true" /> Reading your documents…</p> : <>
                   <p className="small muted">Suggestions. {app} gets only what you leave selected.</p>
                   {p.attributes.map((a) => (
                     <label className="field" key={a.key}>

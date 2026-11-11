@@ -7,11 +7,11 @@ import { ActionButton, ConsentStatus, ErrorNote, type Failure, Gets, failureOf }
 import { post, useRelayGrant } from "../lib/client";
 import type { ContractInfo, Run } from "../lib/types";
 
-const APP = "Weekender";
-type Trip = { id: string; label: string; description: string };
+const APP = "Tarifa";
+type Tariff = { id: string; label: string; description: string };
 type RankRun = Run<{ ranking: string[] }>;
 
-export function TripsDemo({ title, trips, contract }: { title: string; trips: Trip[]; contract: ContractInfo }) {
+export function InsuranceDemo({ title, tariffs, contract }: { title: string; tariffs: Tariff[]; contract: ContractInfo }) {
   const consent = useRelayGrant("trips");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
@@ -33,19 +33,20 @@ export function TripsDemo({ title, trips, contract }: { title: string; trips: Tr
     }
   }
 
-  const ranking = (run?.result.ranking ?? []).filter((id) => trips.some((t) => t.id === id));
+  const ranking = (run?.result.ranking ?? []).filter((id) => tariffs.some((t) => t.id === id));
   const rankOf = (id: string) => ranking.indexOf(id) + 1; // 0 when not in the top three
-  const ordered = run ? [...trips].sort((a, b) => (rankOf(a.id) || 99) - (rankOf(b.id) || 99)) : trips;
-  const top = ranking.map((id) => trips.find((t) => t.id === id)!.label);
+  const ordered = run ? [...tariffs].sort((a, b) => (rankOf(a.id) || 99) - (rankOf(b.id) || 99)) : tariffs;
+  const top = ranking.map((id) => tariffs.find((t) => t.id === id)!.label);
 
-  if (!trips.length) return <ErrorNote>Trip list not registered yet. Reload in a moment.</ErrorNote>;
+  if (!tariffs.length) return <ErrorNote>Tariff list not registered yet. Reload in a moment.</ErrorNote>;
   return (
     <>
-      <AppSurface name={APP} descriptor="Weekend trip ideas">
+      <AppSurface name={APP} descriptor="Insurance comparison site">
         <div className="app-split">
           <section>
             <h2>{title}</h2>
-            <div><ActionButton consent={consent} busy={busy} working="Ranking" onClick={rank}>Rank these for me</ActionButton></div>
+            <p>Skip the health questionnaire. Tarifa learns the order, not the reasons.</p>
+            <div><ActionButton consent={consent} busy={busy} working="Ranking" onClick={rank}>Find my tariffs</ActionButton></div>
             <Gets app={APP} contract={contract} />
             <ConsentStatus app={APP} consent={consent} failure={error} onForget={() => { setRun(null); setError(null); }} />
           </section>
@@ -53,8 +54,8 @@ export function TripsDemo({ title, trips, contract }: { title: string; trips: Tr
           <div className="app-out">
             <p className="small muted" aria-live="polite">
               {run
-                ? `Your top three: ${top.join(", ")}. Weekender got the order only.`
-                : "Weekender's usual order."}
+                ? `Your top three: ${top.join(", ")}. Tarifa got the order only.`
+                : "Tarifa's usual order."}
             </p>
             <ul className="ruled">
               {ordered.map((t) => {
@@ -72,7 +73,7 @@ export function TripsDemo({ title, trips, contract }: { title: string; trips: Tr
         </div>
       </AppSurface>
 
-      {run ? <Boundary receiver={APP} runs={[{ run }]} contract={contract} ask="Which three of Weekender's eight trips suit this person best?" /> : null}
+      {run ? <Boundary receiver={APP} runs={[{ run }]} contract={contract} ask="Which three of Tarifa's eight tariffs fit this person best?" /> : null}
     </>
   );
 }

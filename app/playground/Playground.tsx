@@ -10,7 +10,7 @@ type Item = { id: string; title: string };
 type Attribute = { key: string; label: string; options: { id: string; label: string }[] };
 type Data = {
   contracts: Record<QId, ContractInfo>;
-  trips: { id: string; label: string }[];
+  options: { id: string; label: string }[];
   totals: Item[];
   checks: Item[];
   orders: string[];
@@ -22,16 +22,16 @@ type Question = { id: QId; tone: "amber" | "violet" | "blue" | "green" | "rose";
 /** The five kinds of question Relay answers. Each one runs against the made-up demo app that registered it. */
 const QUESTIONS: Question[] = [
   { id: "slots", tone: "amber", icon: "calendar", title: "Free times", line: "Up to three free times.", ask: "When are you free for a lesson?", app: "Luma Tutoring", slug: "booking" },
-  { id: "rank", tone: "violet", icon: "file", title: "Ranking", line: "Top three of the app's options.", ask: "Which trips would suit you best?", app: "Weekender", slug: "trips" },
+  { id: "rank", tone: "violet", icon: "file", title: "Ranking", line: "Top three of the app's options.", ask: "Which of our tariffs fit you best?", app: "Tarifa", slug: "trips" },
   { id: "check", tone: "blue", icon: "database", title: "Yes or no check", line: "Yes or no, with a reason code.", ask: "Can this order be refunded?", app: "Northwind Support" },
-  { id: "totals", tone: "green", icon: "bank", title: "Totals as ranges", line: "A rough range, never the exact figure.", ask: "Roughly how much do you spend each month?", app: "Pennywise", slug: "coach" },
-  { id: "profile", tone: "rose", icon: "person", title: "Profile facts", line: "Only the facts the person ticks.", ask: "What should I know for your trip?", app: "Fernweh Assistant", slug: "assistant" },
+  { id: "totals", tone: "green", icon: "bank", title: "Totals as ranges", line: "A rough range, never the exact figure.", ask: "Roughly how much do you earn each month?", app: "Hausly", slug: "coach" },
+  { id: "profile", tone: "rose", icon: "person", title: "Profile facts", line: "Only the facts the person ticks.", ask: "Which facts may we use for a pre-check?", app: "Kredito", slug: "assistant" },
 ];
 
 /** A question Northwind never registered. Sent to Relay like any other, so the refusal that comes back is Relay's own. */
 const UNREGISTERED: Item = { id: "customer-address", title: "What is this customer's home address?" };
 
-type Inputs = { minutes: number; days: number; orderId: string; check: string; total: string };
+type Inputs = { minutes: number; days: number; orderId: string; check: string };
 
 const FALLBACK_ZONE = "Europe/Berlin";
 const ZONE = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/;
@@ -43,10 +43,10 @@ function todayIn(zone: string): string {
 function inputOf(id: QId, v: Inputs, zone: string): Record<string, unknown> {
   switch (id) {
     case "slots": return { date_from: todayIn(zone), window_days: v.days, slot_minutes: v.minutes, days: "weekdays", timezone: zone };
-    case "rank": return { candidate_set: "weekend-trips", top_k: 3 };
+    case "rank": return { candidate_set: "health-tariffs", top_k: 3 };
     case "check": return { check: v.check, params: { order_id: v.orderId.trim().toUpperCase() } };
-    case "totals": return { aggregate: v.total };
-    case "profile": return { profile: "traveller" };
+    case "totals": return { aggregate: "income" };
+    case "profile": return { profile: "loan-precheck" };
   }
 }
 const OPERATION: Record<QId, string> = { slots: "find_slots", rank: "rank_options", check: "check", totals: "aggregate", profile: "profile" };
@@ -57,7 +57,7 @@ function backendCall(id: QId, v: Inputs, zone: string, grant: string | null): { 
     case "slots": return { path: "/api/demo/booking/run", body: { grant_id: grant, slot_minutes: v.minutes, window_days: v.days, timezone: zone } };
     case "rank": return { path: "/api/demo/trips/run", body: { grant_id: grant } };
     case "check": return { path: "/api/playground/check", body: { order_id: v.orderId, check: v.check } };
-    case "totals": return { path: "/api/demo/coach/run", body: { grant_id: grant, aggregate: v.total } };
+    case "totals": return { path: "/api/demo/coach/run", body: { grant_id: grant } };
     case "profile": return { path: "/api/demo/assistant/run", body: { grant_id: grant } };
   }
 }
@@ -106,7 +106,7 @@ const percent = (f: number) => `${Math.floor(f * 1000) / 10}%`;
 
 export function Playground(data: Data) {
   const [active, setActive] = useState<QId>("slots");
-  const [inputs, setInputs] = useState<Inputs>({ minutes: 60, days: 7, orderId: data.orders[0] ?? "NW-1001", check: data.checks[0]?.id ?? "order-refundable", total: data.totals[0]?.id ?? "groceries" });
+  const [inputs, setInputs] = useState<Inputs>({ minutes: 60, days: 7, orderId: data.orders[0] ?? "NW-1001", check: data.checks[0]?.id ?? "order-refundable" });
   const [calls, setCalls] = useState<Record<QId, Call[]>>({ slots: [], rank: [], check: [], totals: [], profile: [] });
   const question = QUESTIONS.find((x) => x.id === active)!;
 
@@ -168,10 +168,10 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
   const label = (() => {
     switch (id) {
       case "slots": return `${inputs.minutes} minute lesson, next ${inputs.days} days`;
-      case "rank": return `Top three of ${data.trips.length} trips`;
+      case "rank": return `Top three of ${data.options.length} tariffs`;
       case "check": return `${checkTitle(inputs.check)} ${inputs.orderId.trim().toUpperCase()}`;
-      case "totals": return data.totals.find((t) => t.id === inputs.total)?.title ?? inputs.total;
-      case "profile": return "Travel basics";
+      case "totals": return data.totals[0]?.title ?? "Income per month";
+      case "profile": return "Loan pre-check facts";
     }
   })();
 
@@ -237,8 +237,8 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
 
         {id === "rank" ? (
           <div className="stack s">
-            <span className="label">Weekender&apos;s {data.trips.length} options</span>
-            <ul className="pg-options">{data.trips.map((t) => <li key={t.id}>{t.label}</li>)}</ul>
+            <span className="label">Tarifa&apos;s {data.options.length} tariffs</span>
+            <ul className="pg-options">{data.options.map((t) => <li key={t.id}>{t.label}</li>)}</ul>
             <p className="small muted">Nothing to set.</p>
           </div>
         ) : null}
@@ -280,19 +280,16 @@ function Bench({ gate, data, question, inputs, change, calls, record, clear }: B
         ) : null}
 
         {id === "totals" ? (
-          <div className="pg-fields">
-            <label className="field">
-              <span>Which total</span>
-              <select value={inputs.total} onChange={(e) => change({ total: e.target.value })}>
-                {data.totals.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-              </select>
-            </label>
+          <div className="stack s">
+            <span className="label">Hausly&apos;s one total</span>
+            <ul className="pg-options">{data.totals.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+            <p className="small muted">Nothing to set. Hausly compares the range with the rent itself.</p>
           </div>
         ) : null}
 
         {id === "profile" ? (
           <div className="stack s">
-            <span className="label">Fernweh&apos;s form</span>
+            <span className="label">Kredito&apos;s pre-check form</span>
             <ul className="pg-options">{data.attributes.map((a) => <li key={a.key}>{a.label}</li>)}</ul>
             <p className="small muted">Nothing to set. The person ticks answers in the Relay window.</p>
           </div>
@@ -454,7 +451,7 @@ function Answer({ id, call, data }: { id: QId; call: Call; data: Data }) {
     }
     case "rank": {
       const ranking = Array.isArray(result.ranking) ? (result.ranking as string[]) : [];
-      const name = (tid: string) => data.trips.find((t) => t.id === tid)?.label ?? tid;
+      const name = (tid: string) => data.options.find((t) => t.id === tid)?.label ?? tid;
       return (
         <>
           <strong className="pg-big">{ranking.length ? name(ranking[0]) : "No ranking"}</strong>

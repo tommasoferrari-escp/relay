@@ -7,9 +7,9 @@ export const metadata: Metadata = { title: "Try a demo, join the waiting list" }
 
 const DEMOS = [
   { href: "/demo/booking", name: "Luma Tutoring", what: "A tutoring site finds lesson times" },
-  { href: "/demo/trips", name: "Weekender", what: "A travel site ranks its trips for you" },
-  { href: "/demo/coach", name: "Pennywise", what: "A budgeting coach sees rough totals" },
-  { href: "/demo/assistant", name: "Fernweh Assistant", what: "An AI assistant gets the facts you tick" },
+  { href: "/demo/insurance", name: "Tarifa", what: "A comparison site ranks its tariffs for you" },
+  { href: "/demo/rent", name: "Hausly", what: "A rental site gets an income range" },
+  { href: "/demo/loan", name: "Kredito", what: "A loan broker gets the facts you tick" },
   { href: "/demo/support", name: "Northwind Support", what: "An AI support agent checks an order" },
 ];
 
