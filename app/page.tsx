@@ -5,7 +5,11 @@ import { Site } from "./components/Site";
 import { Icon, type IconName } from "./components/Icon";
 import { HeroScene } from "./components/HeroScene";
 import { HeroRecord, type HeroCase } from "./components/HeroRecord";
+import { Stream } from "./components/Stream";
+import { Reveal } from "./components/Reveal";
+import { LiveCount } from "./components/LiveCount";
 import "./home.css";
+import "./motion.css";
 
 /** The five operations as the developer section shows them. Results are examples in the exact shape each contract allows; limits and fingerprints are read from the contracts. */
 const CASES: Omit<HeroCase, "never" | "perCall" | "per30" | "version" | "hash">[] = [
@@ -40,6 +44,7 @@ export default function Home() {
   });
   return (
     <Site bare active="/">
+      <Reveal />
       <div className="shell">
         <section className="home-hero" aria-labelledby="top">
           <div className="home-hero-copy">
@@ -55,13 +60,15 @@ export default function Home() {
         </section>
       </div>
 
+      <Stream />
+
       <div className="shell">
         <section className="section" aria-labelledby="problem">
           <div className="section-head">
             <h2 id="problem">Today, an app that needs one answer gets everything.</h2>
             <p className="lede">To suggest a lesson time, a tutoring site asks for your whole calendar. To give budgeting tips, an app reads every payment. AI agents make this worse: they ask for access to everything, keep copies, and can be tricked into passing it on.</p>
           </div>
-          <div className="versus">
+          <div className="versus" data-reveal="group">
             <div className="versus-side without">
               <h3>Without Relay</h3>
               <p className="muted">The app gets access to your calendar, and with it:</p>
@@ -94,7 +101,7 @@ export default function Home() {
               <p className="lede">No account and nothing to install for the person.</p>
             </div>
             <ol className="steps3">
-              <li>
+              <li data-reveal="">
                 <div className="steps3-text">
                   <span className="steps3-n">1</span>
                   <h3>An app asks a question</h3>
@@ -105,7 +112,7 @@ export default function Home() {
                   <p>&ldquo;When is this student free for a one-hour lesson next week?&rdquo;</p>
                 </div>
               </li>
-              <li>
+              <li data-reveal="">
                 <div className="steps3-text">
                   <span className="steps3-n">2</span>
                   <h3>You approve it, in plain words</h3>
@@ -115,7 +122,7 @@ export default function Home() {
                   <Image src="/img/consent.png" alt="The Relay consent window: what the app will get, what it will never see, and an Allow button" width={480} height={760} />
                 </figure>
               </li>
-              <li>
+              <li data-reveal="">
                 <div className="steps3-text">
                   <span className="steps3-n">3</span>
                   <h3>The app gets the answer. You keep the receipt.</h3>
@@ -136,7 +143,7 @@ export default function Home() {
             <h2 id="examples-title">One question, one answer</h2>
             <p className="muted">Five small apps you can try right now. Each one talks to the real Relay, with sample data built in.</p>
           </div>
-          <ul className="qa">
+          <ul className="qa" data-reveal="group">
             {EXAMPLES.map((e) => (
               <li key={e.href}>
                 <Link href={e.href} className="qa-row">
@@ -154,7 +161,7 @@ export default function Home() {
           <div className="section-head">
             <h2 id="who">Made for the people whose data it is, and the teams who need answers</h2>
           </div>
-          <div className="audiences">
+          <div className="audiences" data-reveal="group">
             <div className="audience">
               <Icon name="person" className="person" />
               <h3>For people</h3>
@@ -195,7 +202,7 @@ export default function Home() {
             <h2 id="promise">What we promise, and what we don&apos;t yet</h2>
             <p className="muted">Honest limits matter more than big claims. The <Link href="/trust">trust page</Link> has the full detail.</p>
           </div>
-          <div className="panels c3">
+          <div className="panels c3" data-reveal="">
             <div className="stack">
               <h3>Today</h3>
               <ul className="marks muted">
@@ -232,7 +239,7 @@ export default function Home() {
               <h2 id="dev">For developers: five questions, each with fixed rules</h2>
               <p className="muted">Each answer is checked against a public contract before it leaves, and counts against a monthly limit. Pick one to see exactly what crosses.</p>
             </div>
-            <div className="cols lead">
+            <div className="cols lead" data-reveal="">
               <div className="stack l">
                 <ul className="marks">
                   <li><Icon name="check" className="s cool" /><span><b>Personal mode:</b> the person approves in a consent window opened by a small browser script.</span></li>
@@ -258,7 +265,7 @@ export default function Home() {
             <h2 id="pricing">Free to run yourself, paid when we run it for you</h2>
             <p className="muted">Billing is not built into this version. Plans are set by agreement.</p>
           </div>
-          <ul className="ruled split three">
+          <ul className="ruled split three" data-reveal="group">
             {PLANS.map((p) => (
               <li key={p.name}>
                 <h3>{p.name}</h3>
@@ -272,6 +279,7 @@ export default function Home() {
         <section className="section home-close" aria-labelledby="start">
           <h2 id="start">See it work in two minutes</h2>
           <p className="lede">Pick a demo, approve a question with sample data, and watch what crosses and what stays behind.</p>
+          <p className="muted"><LiveCount /></p>
           <div className="row">
             <Link href="/demo" className="btn primary big">Try a live demo</Link>
             <Link href="/docs" className="btn big">Build with Relay</Link>
