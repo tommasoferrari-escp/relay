@@ -11,6 +11,8 @@ const lockedDown = [
 const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   poweredByHeader: false,
+  // No floating dev badge: the local site is also used for live demos and screenshots.
+  devIndicators: false,
   async headers() {
     return [
       { source: "/connect/:path*", headers: lockedDown },

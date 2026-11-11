@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mark } from "./Icon";
 
-const LINKS: [string, string][] = [["/demo", "Demos"], ["/contracts", "Contracts"], ["/trust", "Trust"], ["/docs", "Docs"]];
+const LINKS: [string, string][] = [["/#how", "How it works"], ["/demo", "Demos"], ["/#business", "For businesses"], ["/trust", "Trust"], ["/docs", "Developers"]];
 
 /** The top bar every page shares. `end` replaces the one action on the right (the console puts sign-out there). */
 export function TopBar({ active, links = LINKS, label = "Main", end }: { active?: string; links?: [string, string][]; label?: string; end?: React.ReactNode }) {
@@ -14,11 +14,13 @@ export function TopBar({ active, links = LINKS, label = "Main", end }: { active?
             <Link key={href} href={href} aria-current={active === href ? "page" : undefined}>{text}</Link>
           ))}
         </div>
-        <div className="nav-end">{end ?? <Link href="/console" className="btn small">Open the console</Link>}</div>
+        <div className="nav-end">{end ?? <Link href="/demo" className="btn small primary">Try a demo</Link>}</div>
       </nav>
     </header>
   );
 }
+
+const FOOTER: [string, string][] = [["/#how", "How it works"], ["/demo", "Demos"], ["/trust", "Trust"], ["/contracts", "Contracts"], ["/docs", "Developers"], ["/console", "Console"]];
 
 export function Footer() {
   return (
@@ -29,8 +31,7 @@ export function Footer() {
           <span>Answers, not access. Open source under AGPL-3.0. User data is never sold and never used for training.</span>
         </div>
         <nav aria-label="Footer">
-          {LINKS.map(([href, text]) => <Link key={href} href={href}>{text}</Link>)}
-          <Link href="/console">Console</Link>
+          {FOOTER.map(([href, text]) => <Link key={href} href={href}>{text}</Link>)}
         </nav>
       </div>
     </footer>

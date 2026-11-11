@@ -1,10 +1,13 @@
 import Link from "next/link";
+import Image from "next/image";
 import { CONTRACTS, contractHash } from "@/lib/contracts";
 import { Site } from "./components/Site";
-import { Icon } from "./components/Icon";
+import { Icon, type IconName } from "./components/Icon";
+import { HeroScene } from "./components/HeroScene";
 import { HeroRecord, type HeroCase } from "./components/HeroRecord";
+import "./home.css";
 
-/** The five operations as the hero shows them. Results are examples in the exact shape each contract allows; limits and fingerprints are read from the contracts. */
+/** The five operations as the developer section shows them. Results are examples in the exact shape each contract allows; limits and fingerprints are read from the contracts. */
 const CASES: Omit<HeroCase, "never" | "perCall" | "per30" | "version" | "hash">[] = [
   { operation: "find_slots", tab: "Free times", app: "A tutoring site", ask: "When could this student take a 60-minute lesson next week?", result: `{ "slots": [\n  { "start": "2026-11-17T15:00:00.000Z",\n    "end":   "2026-11-17T16:00:00.000Z" },\n  { "start": "2026-11-19T09:00:00.000Z",\n    "end":   "2026-11-19T10:00:00.000Z" }\n] }`, allowedBy: "The person, in a consent window", byPerson: true },
   { operation: "rank_options", tab: "Ranking", app: "A travel app", ask: "Which of our eight weekend trips suit this person best?", result: `{ "ranking": [\n  "dolomites-hut",\n  "lisbon-food",\n  "spreewald-kayak"\n] }`, allowedBy: "The person, in a consent window", byPerson: true },
@@ -13,29 +16,21 @@ const CASES: Omit<HeroCase, "never" | "perCall" | "per30" | "version" | "hash">[
   { operation: "profile", tab: "Facts", app: "A travel assistant", ask: "What should I know before I plan this trip?", result: `{ "facts": {\n  "diet": "vegetarian",\n  "home-airport": "ber"\n} }`, allowedBy: "The person, fact by fact", byPerson: true },
 ];
 
-const OPERATIONS: { op: string; example: string; released: string; mode: string }[] = [
-  { op: "find_slots", example: "A tutoring site offers lesson times that fit the student's calendar.", released: "Up to 3 free time slots, each a start and an end.", mode: "Personal" },
-  { op: "rank_options", example: "A travel app orders its own eight weekend trips by how well they suit one person.", released: "The top 1 to 3 option IDs. No scores, no reasons, no text.", mode: "Personal" },
-  { op: "check", example: "A support agent asks whether order NW-1001 can be refunded.", released: "Yes or no, plus one reason code from a registered list.", mode: "Company" },
-  { op: "aggregate", example: "A budgeting coach learns that grocery spend is between 250 and 350 a month.", released: "One registered total as a coarse range.", mode: "Personal and company" },
-  { op: "profile", example: "A travel assistant learns diet and home airport.", released: "Only the facts the person reviewed and ticked, each one a choice from a registered list.", mode: "Personal" },
-];
-
-const DEMOS: { href: string; name: string; op: string; text: string }[] = [
-  { href: "/demo/booking", name: "Book a lesson", op: "find_slots", text: "Luma Tutoring proposes three lesson times. It never sees what is in the calendar." },
-  { href: "/demo/trips", name: "Pick a weekend trip", op: "rank_options", text: "Weekender orders its own trips for one person. It gets three IDs and no explanation." },
-  { href: "/demo/coach", name: "Coach a budget", op: "aggregate", text: "Pennywise gives advice from spending ranges. It never sees a transaction or a merchant." },
-  { href: "/demo/assistant", name: "Brief a travel assistant", op: "profile", text: "Fernweh Assistant receives the facts a person ticked, and nothing they left unticked." },
-  { href: "/demo/support", name: "Answer a support case", op: "check", text: "The Northwind support agent asks whether an order is refundable. The customer record stays with the company." },
+const EXAMPLES: { href: string; icon: IconName; who: string; question: string; answer: string }[] = [
+  { href: "/demo/booking", icon: "calendar", who: "A tutoring site", question: "When are you free for a lesson?", answer: "Three free times. Not what fills the rest of your week." },
+  { href: "/demo/trips", icon: "arrow", who: "A travel site", question: "Which of our trips would you enjoy most?", answer: "Its own top three, in order. No reasons, nothing from your notes." },
+  { href: "/demo/coach", icon: "bank", who: "A budgeting coach", question: "How much do you spend on groceries?", answer: "A rough range. Never a single purchase or shop." },
+  { href: "/demo/assistant", icon: "person", who: "An AI travel assistant", question: "What should I know before planning your trip?", answer: "Only the facts you ticked, like your diet and home airport." },
+  { href: "/demo/support", icon: "database", who: "A shop's AI support agent", question: "Can this order be refunded?", answer: "Yes or no, with a reason. Never the customer's name, email or address." },
 ];
 
 const PLANS: { name: string; price: string; unit?: string; text: string }[] = [
-  { name: "Open source", price: "€0", text: "Self-host the full engine under AGPL-3.0." },
+  { name: "Open source", price: "€0", text: "Run the whole thing yourself, under AGPL-3.0." },
   { name: "Cloud Free", price: "€0", text: "A sandbox for building and testing. Up to 25 connected users." },
   { name: "Cloud Build", price: "€79", unit: "per month", text: "250 active connected users included, then €0.40 each. AI operations €0.01 each." },
   { name: "Cloud Scale", price: "€499", unit: "per month", text: "2,500 active connected users included, then €0.20 each. Audit export, single sign-on and an uptime commitment." },
   { name: "Enterprise", price: "from €15k", unit: "per year", text: "A commercial licence. Relay runs in your own infrastructure." },
-  { name: "Design-partner pilot", price: "€6k to €12k", unit: "fixed", text: "A fixed price for an 8-week pilot." },
+  { name: "Design-partner pilot", price: "€6k to €12k", unit: "fixed", text: "A fixed price for an 8-week pilot with your own data and use case." },
 ];
 
 export default function Home() {
@@ -44,195 +39,223 @@ export default function Home() {
     return { ...c, never: k.never_released, perCall: k.disclosure.max_bits_per_call, per30: k.disclosure.bits_per_30_days, version: k.version, hash: contractHash(c.operation) };
   });
   return (
-    <Site bare>
+    <Site bare active="/">
       <div className="shell">
-        <section className="hero" aria-labelledby="top">
-          <div className="hero-copy">
-            <h1 id="top">Give AI agents answers, not access.</h1>
-            <p className="lede">Apps and agents ask Relay a registered question about personal data and get back only a checked result.</p>
+        <section className="home-hero" aria-labelledby="top">
+          <div className="home-hero-copy">
+            <h1 id="top">Let AI use your data without handing it over.</h1>
+            <p className="lede">Apps and AI assistants ask Relay a question. Relay looks at the data privately and sends back only the answer.</p>
             <div className="row">
-              <Link href="/demo" className="btn primary">Try the demos</Link>
-              <Link href="/docs" className="btn">Read the docs</Link>
+              <Link href="/demo" className="btn primary big">Try a live demo</Link>
+              <Link href="#how" className="btn big">See how it works</Link>
             </div>
-            <p className="small muted">
-              Open code: AGPL-3.0 core, Apache-2.0 browser SDK. This is a first version without an outside security review. <Link href="/trust">Read the limits.</Link>
-            </p>
+            <p className="small muted">Open source and free to run yourself. <Link href="/trust">What we promise, and what we don&apos;t yet.</Link></p>
           </div>
-          <HeroRecord cases={cases} />
+          <HeroScene />
         </section>
+      </div>
 
-        <section className="section" aria-labelledby="how">
-          <div className="section-head split">
-            <h2 id="how">One boundary between the data and whoever asks</h2>
-            <p className="muted">Relay checks the grant, fetches only what the operation needs, computes privately, and releases a result only if it fits a fixed public contract and a disclosure budget. The records stay behind the boundary.</p>
-          </div>
-          <div className="pipeline">
-            <div>
-              <h3>Where the data lives</h3>
-              <ul className="marks muted">
-                <li><Icon name="calendar" className="s" />A person&apos;s calendar</li>
-                <li><Icon name="file" className="s" />Their documents and notes</li>
-                <li><Icon name="bank" className="s" />Their bank export</li>
-                <li><Icon name="database" className="s" />A company&apos;s database</li>
-                <li><Icon name="key" className="s" />A company&apos;s internal API</li>
-              </ul>
-            </div>
-            <div className="inside">
-              <h3>Relay</h3>
-              <ol className="gates">
-                <li><b>Check</b>The grant must be valid and the request must fit the contract.</li>
-                <li><b>Budget</b>The disclosure budget is charged before any data is read.</li>
-                <li><b>Fetch</b>Read only what this operation needs.</li>
-                <li><b>Compute</b>Rules, or an isolated AI model with no tools.</li>
-                <li><b>Release</b>The result must match the contract, or nothing leaves.</li>
-                <li><b>Record</b>Every release and every refusal goes to the audit log, with a receipt.</li>
-              </ol>
-            </div>
-            <div>
-              <h3>Who gets results</h3>
-              <ul className="marks muted">
-                <li><Icon name="arrow" className="s cool" />Your app, over the REST API</li>
-                <li><Icon name="arrow" className="s cool" />Your AI agent, over MCP</li>
-                <li><Icon name="arrow" className="s cool" />Vendors and your customers&apos; assistants</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <section className="section" aria-labelledby="why">
+      <div className="shell">
+        <section className="section" aria-labelledby="problem">
           <div className="section-head">
-            <h2 id="why">For teams shipping an agent that touches personal data</h2>
+            <h2 id="problem">Today, an app that needs one answer gets everything.</h2>
+            <p className="lede">To suggest a lesson time, a tutoring site asks for your whole calendar. To give budgeting tips, an app reads every payment. AI agents make this worse: they ask for access to everything, keep copies, and can be tricked into passing it on.</p>
           </div>
-          <ul className="ruled split">
-            <li>
-              <h3>The agent can ask. It cannot read.</h3>
-              <p className="muted">An agent holds a token for one grant. It can call the operations in that grant and gets results in a fixed shape. A prompt that tricks the agent still reaches only those results.</p>
-            </li>
-            <li>
-              <h3>A short list to assess</h3>
-              <p className="muted">Your app never holds raw data, tokens or credentials. A privacy or security reviewer looks at a few public contracts, each with a fixed output and a stated limit on what it can reveal.</p>
-            </li>
-            <li>
-              <h3>A record of every operation</h3>
-              <p className="muted">Each result comes with a receipt from a hash-chained log. In personal mode the person gets a private page that lists every operation and lets them revoke access.</p>
-            </li>
-          </ul>
-        </section>
-
-        <section className="section" aria-labelledby="ops">
-          <div className="section-head split">
-            <h2 id="ops">Five operations, each held to a public contract</h2>
-            <p className="muted">The exact inputs, outputs and limits are in the <Link href="/contracts">contract catalogue</Link>.</p>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Operation</th><th>Example</th><th>What is released</th><th>Mode</th></tr></thead>
-              <tbody>
-                {OPERATIONS.map((o) => (
-                  <tr key={o.op}>
-                    <td><Link href={`/contracts#${o.op}`}><code>{o.op}</code></Link></td>
-                    <td className="muted">{o.example}</td>
-                    <td>{o.released}</td>
-                    <td className="muted">{o.mode}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="section" aria-labelledby="modes">
-          <div className="section-head">
-            <h2 id="modes">A person approves, or a company sets the policy</h2>
-          </div>
-          <div className="panels c2">
-            <div className="stack">
-              <h3>Personal mode</h3>
-              <p><b className="person">A person approves each app in a consent window.</b> They need no Relay account.</p>
-              <ul className="marks muted">
-                <li><Icon name="check" className="s person" />The window shows what the app gets and what it never sees, in the words of the contract.</li>
-                <li><Icon name="check" className="s person" />The person connects a source: a calendar, documents or a bank export.</li>
-                <li><Icon name="check" className="s person" />They choose how long access lasts: 1, 7, 30 or 90 days.</li>
-                <li><Icon name="check" className="s person" />They get a private receipts page that shows every operation and lets them revoke.</li>
+          <div className="versus">
+            <div className="versus-side without">
+              <h3>Without Relay</h3>
+              <p className="muted">The app gets access to your calendar, and with it:</p>
+              <ul className="marks">
+                <li><Icon name="x" className="s bad" />Every appointment title, for years</li>
+                <li><Icon name="x" className="s bad" />Who you meet, and where</li>
+                <li><Icon name="x" className="s bad" />Private notes in your events</li>
+                <li><Icon name="x" className="s bad" />A copy it can keep on its own servers</li>
               </ul>
             </div>
-            <div className="stack">
-              <h3>Company mode</h3>
-              <p><b>A company puts data it already holds behind the same boundary.</b> It sets the policy itself.</p>
-              <ul className="marks muted">
-                <li><Icon name="check" className="s cool" />The company connects a database (read-only queries) or an internal API.</li>
-                <li><Icon name="check" className="s cool" />It registers the yes/no checks and totals that may be asked.</li>
-                <li><Icon name="check" className="s cool" />It creates a policy grant and hands an agent a token bound to that grant.</li>
-                <li><Icon name="check" className="s cool" />AI agents, vendors and customers&apos; assistants get results. The records stay with the company.</li>
+            <div className="versus-side with">
+              <h3>With Relay</h3>
+              <p className="muted">The app gets one answer:</p>
+              <p className="versus-answer">Tuesday 15:00 or Thursday 09:00</p>
+              <ul className="marks">
+                <li><Icon name="check" className="s ok" />Nothing else leaves your calendar</li>
+                <li><Icon name="check" className="s ok" />You see every answer it ever got</li>
+                <li><Icon name="check" className="s ok" />You can stop it at any time</li>
               </ul>
             </div>
           </div>
         </section>
       </div>
 
-      <div className="band">
+      <div className="paper home-paper" id="how">
         <div className="shell">
-          <section aria-labelledby="demos">
-            <div className="section-head split">
-              <h2 id="demos">Five live demos</h2>
-              <p className="muted">Each demo is a small app that talks to Relay over the same public API you would use. Sample data is built in, so you do not need to connect anything real.</p>
+          <section aria-labelledby="how-title">
+            <div className="section-head">
+              <h2 id="how-title">How it works, in three steps</h2>
+              <p className="lede">No account and nothing to install for the person.</p>
             </div>
-            <ul className="ruled">
-              {DEMOS.map((d) => (
-                <li key={d.href}>
-                  <Link href={d.href} className="rowlink">
-                    <h3>{d.name}</h3>
-                    <span className="muted">{d.text}</span>
-                    <span className="measured instrument">{d.op}</span>
-                    <Icon name="arrow" className="s" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="small muted" style={{ marginTop: "var(--space-md)" }}><Link href="/demo">See the full list</Link> if you want to walk through all five.</p>
+            <ol className="steps3">
+              <li>
+                <div className="steps3-text">
+                  <span className="steps3-n">1</span>
+                  <h3>An app asks a question</h3>
+                  <p>A booking site wants to know when you are free. Instead of asking for your calendar, it asks Relay that one question.</p>
+                </div>
+                <div className="steps3-ask" aria-hidden="true">
+                  <span className="label">Luma Tutoring asks</span>
+                  <p>&ldquo;When is this student free for a one-hour lesson next week?&rdquo;</p>
+                </div>
+              </li>
+              <li>
+                <div className="steps3-text">
+                  <span className="steps3-n">2</span>
+                  <h3>You approve it, in plain words</h3>
+                  <p>A small Relay window shows what the app will get and what it will never see. You pick where the answer comes from and for how long.</p>
+                </div>
+                <figure className="shot shot-tall">
+                  <Image src="/img/consent.png" alt="The Relay consent window: what the app will get, what it will never see, and an Allow button" width={480} height={760} />
+                </figure>
+              </li>
+              <li>
+                <div className="steps3-text">
+                  <span className="steps3-n">3</span>
+                  <h3>The app gets the answer. You keep the receipt.</h3>
+                  <p>Relay checks the answer fits the rules before it leaves. You get a private page listing every answer the app received, with a button to stop it.</p>
+                </div>
+                <figure className="shot">
+                  <Image src="/img/receipts.png" alt="The receipts page: every answer the app received, with buttons to revoke access" width={900} height={820} />
+                </figure>
+              </li>
+            </ol>
           </section>
         </div>
       </div>
 
       <div className="shell">
-        <section className="section" aria-labelledby="claims">
+        <section className="section" id="examples" aria-labelledby="examples-title">
           <div className="section-head split">
-            <h2 id="claims">What we claim and what we do not</h2>
-            <p className="muted">The <Link href="/trust">trust page</Link> shows what is stored, how the limits work and what is still missing.</p>
+            <h2 id="examples-title">One question, one answer</h2>
+            <p className="muted">Five small apps you can try right now. Each one talks to the real Relay, with sample data built in.</p>
+          </div>
+          <ul className="qa">
+            {EXAMPLES.map((e) => (
+              <li key={e.href}>
+                <Link href={e.href} className="qa-row">
+                  <span className="qa-who"><Icon name={e.icon} className="s" />{e.who}</span>
+                  <span className="qa-q">&ldquo;{e.question}&rdquo;</span>
+                  <span className="qa-a">{e.answer}</span>
+                  <span className="qa-go">Try it<Icon name="arrow" className="s" /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="section" id="business" aria-labelledby="who">
+          <div className="section-head">
+            <h2 id="who">Made for the people whose data it is, and the teams who need answers</h2>
+          </div>
+          <div className="audiences">
+            <div className="audience">
+              <Icon name="person" className="person" />
+              <h3>For people</h3>
+              <ul className="marks">
+                <li><Icon name="check" className="s person" />See exactly what an app will learn before you say yes</li>
+                <li><Icon name="check" className="s person" />Your records stay where they are</li>
+                <li><Icon name="check" className="s person" />A private page with every answer, and a stop button</li>
+                <li><Icon name="check" className="s person" />No account, nothing to install</li>
+              </ul>
+            </div>
+            <div className="audience lead">
+              <Icon name="database" className="cool" />
+              <h3>For businesses</h3>
+              <ul className="marks">
+                <li><Icon name="check" className="s cool" />Let AI agents and partners use customer data without ever holding it</li>
+                <li><Icon name="check" className="s cool" />Pass privacy and security reviews with a short public list of what can be asked</li>
+                <li><Icon name="check" className="s cool" />A sealed record of every answer, ready for an audit</li>
+                <li><Icon name="check" className="s cool" />Start with an 8-week pilot on one real use case</li>
+              </ul>
+              <Link href="/demo/support" className="btn">See the support agent demo</Link>
+            </div>
+            <div className="audience">
+              <Icon name="key" />
+              <h3>For developers</h3>
+              <ul className="marks">
+                <li><Icon name="check" className="s" />One API call, one checked result</li>
+                <li><Icon name="check" className="s" />A browser button for the approval window</li>
+                <li><Icon name="check" className="s" />A tool server for AI agents (MCP)</li>
+                <li><Icon name="check" className="s" />Open source, self-host or use our cloud</li>
+              </ul>
+              <Link href="/docs" className="btn">Read the docs</Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" aria-labelledby="promise">
+          <div className="section-head split">
+            <h2 id="promise">What we promise, and what we don&apos;t yet</h2>
+            <p className="muted">Honest limits matter more than big claims. The <Link href="/trust">trust page</Link> has the full detail.</p>
           </div>
           <div className="panels c3">
             <div className="stack">
               <h3>Today</h3>
               <ul className="marks muted">
-                <li><Icon name="check" className="s ok" /><span><b>Answers, not access.</b> Apps and agents receive results in a fixed shape.</span></li>
-                <li><Icon name="check" className="s ok" /><span><b>Bounded disclosure.</b> Each app can learn only this much, per person, per 30 days. The numbers are in the public contracts and apply to each approval.</span></li>
-                <li><Icon name="check" className="s ok" /><span><b>You never hold raw data, tokens or credentials.</b></span></li>
-                <li><Icon name="check" className="s ok" /><span><b>Open code</b>, a hash-chained log, receipts, and revoke.</span></li>
+                <li><Icon name="check" className="s ok" /><span><b>Apps get answers, not your data.</b> Each answer has a fixed, public shape.</span></li>
+                <li><Icon name="check" className="s ok" /><span><b>There is a limit</b> on how much any app can learn about you in a month.</span></li>
+                <li><Icon name="check" className="s ok" /><span><b>Every answer is recorded</b> and you can stop an app at any time.</span></li>
+                <li><Icon name="check" className="s ok" /><span><b>The code is open</b> for anyone to check.</span></li>
               </ul>
             </div>
             <div className="stack">
-              <h3>Only after attested servers</h3>
+              <h3>Not yet</h3>
               <ul className="marks muted">
-                <li><Icon name="lock" className="s" />That nobody who operates Relay can read the data. Today Relay itself can technically read tokens and data.</li>
-                <li><Icon name="lock" className="s" />That the server runs exactly the published code. Today you can compare a source fingerprint, which does not prove what a server runs.</li>
-                <li><Icon name="lock" className="s" />Attested servers are planned. They are not built.</li>
+                <li><Icon name="lock" className="s" />Relay itself can technically read the data it works on. Sealed servers that prevent this are planned, not built.</li>
+                <li><Icon name="lock" className="s" />No outside security review has been done yet.</li>
               </ul>
             </div>
             <div className="stack deep">
               <h3>Never</h3>
               <ul className="marks muted">
-                <li><Icon name="x" className="s bad" />That nothing is revealed. Every answer reveals a little, and the budget limits how much.</li>
-                <li><Icon name="x" className="s bad" />That hidden instructions in data have no effect. They can still nudge a ranking inside the allowed outputs.</li>
-                <li><Icon name="x" className="s bad" />That results cannot be combined. Two apps that pool their results can learn more than either alone.</li>
-                <li><Icon name="x" className="s bad" />That data protection law stops applying to you, or that your responsibility moves to Relay.</li>
+                <li><Icon name="x" className="s bad" />That an answer reveals nothing. Every answer reveals a little; the limit caps how much.</li>
+                <li><Icon name="x" className="s bad" />That two apps cannot combine what they learned.</li>
+                <li><Icon name="x" className="s bad" />That your data protection duties move to Relay. They stay with you.</li>
               </ul>
             </div>
           </div>
+          <p className="small muted" style={{ marginTop: "var(--space-md)" }}>User data is never sold and never used to train AI.</p>
         </section>
+      </div>
 
+      <div className="band">
+        <div className="shell">
+          <section aria-labelledby="dev">
+            <div className="section-head split">
+              <h2 id="dev">For developers: five questions, each with fixed rules</h2>
+              <p className="muted">Each answer is checked against a public contract before it leaves, and counts against a monthly limit. Pick one to see exactly what crosses.</p>
+            </div>
+            <div className="cols lead">
+              <div className="stack l">
+                <ul className="marks">
+                  <li><Icon name="check" className="s cool" /><span><b>Personal mode:</b> the person approves in a consent window opened by a small browser script.</span></li>
+                  <li><Icon name="check" className="s cool" /><span><b>Company mode:</b> your company sets the policy and gives an agent a token for the tool server.</span></li>
+                  <li><Icon name="check" className="s cool" /><span><b>Sources:</b> calendars, documents, bank exports, a Postgres database or an internal API.</span></li>
+                  <li><Icon name="check" className="s cool" /><span><b>Audit:</b> a sealed, chained log, with a receipt for every answer.</span></li>
+                </ul>
+                <div className="row">
+                  <Link href="/docs" className="btn primary">Read the docs</Link>
+                  <Link href="/contracts" className="btn">See the contracts</Link>
+                  <Link href="/console" className="btn quiet">Open the console</Link>
+                </div>
+              </div>
+              <HeroRecord cases={cases} />
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div className="shell">
         <section className="section" aria-labelledby="pricing">
           <div className="section-head split">
-            <h2 id="pricing">Free to self-host, paid when we run it for you</h2>
+            <h2 id="pricing">Free to run yourself, paid when we run it for you</h2>
             <p className="muted">Billing is not built into this version. Plans are set by agreement.</p>
           </div>
           <ul className="ruled split three">
@@ -246,12 +269,12 @@ export default function Home() {
           </ul>
         </section>
 
-        <section className="section closing" aria-labelledby="start" style={{ marginBottom: "var(--section-gap-s)" }}>
-          <h2 id="start">Start with one operation</h2>
-          <p className="lede">Create an app in the console, open the consent window from your page, and run your first operation from your server.</p>
+        <section className="section home-close" aria-labelledby="start">
+          <h2 id="start">See it work in two minutes</h2>
+          <p className="lede">Pick a demo, approve a question with sample data, and watch what crosses and what stays behind.</p>
           <div className="row">
-            <Link href="/console" className="btn primary">Open the console</Link>
-            <Link href="/contracts" className="btn">Browse the contracts</Link>
+            <Link href="/demo" className="btn primary big">Try a live demo</Link>
+            <Link href="/docs" className="btn big">Build with Relay</Link>
           </div>
         </section>
       </div>

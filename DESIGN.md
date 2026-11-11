@@ -51,6 +51,14 @@ Two colourways: graphite (default: site, docs, console) and paper (add class `pa
 
 Page-specific styles go in a CSS file next to the page, built only from tokens.
 
+## Voice
+
+Relay is not only for developers. Public pages speak to three readers in this order: the person whose data it is, the business that needs answers, then the developer.
+
+- Plain words first: "question" and "answer", not "operation" and "result"; "limit" not "budget in bits"; "approval window" not "consent widget".
+- Developer terms (contract, bits, MCP, API, grant) appear only in developer areas: the developer section of the home page, docs, contracts, console.
+- Show the product doing its job (the hero scene, real screenshots) before explaining it.
+
 ## Modes
 
 - Landing: persuade. One idea per screen, set big.
