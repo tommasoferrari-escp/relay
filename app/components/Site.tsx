@@ -20,7 +20,7 @@ export function TopBar({ active, links = LINKS, label = "Main", end }: { active?
   );
 }
 
-const FOOTER: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Use cases"], ["/demo", "Demos"], ["/playground", "Playground"], ["/trust", "Trust"], ["/contracts", "Contracts"], ["/docs", "Developers"], ["/console", "Console"]];
+const FOOTER: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Use cases"], ["/demo", "Demos"], ["/playground", "Playground"], ["/trust", "Trust"], ["/contracts", "Contracts"], ["/docs", "Developers"], ["/console", "Console"], ["/brand.html", "Brand guidelines"]];
 
 export function Footer() {
   return (
