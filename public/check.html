@@ -43,8 +43,20 @@ b { font-weight: 500; color: var(--ink); }
 .hits li b { font-size: 18px; } .hits li i { font-style: normal; color: var(--muted); font-size: 15px; }
 .hits li span { grid-column: 1 / -1; color: var(--muted); font-size: 15px; }
 .hits a { color: var(--ink); font-weight: 500; font-size: 18px; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
-.kinds { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
-.kinds span { background: var(--paper); border-radius: 8px; padding: 3px 10px; font-size: 15px; color: var(--accent-text); }
+.file { margin-top: 16px; background: var(--accent-soft); color: var(--accent-ink); border-radius: 18px; padding: 20px 20px 22px; }
+.file-tag { display: inline-block; background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 2px 10px; font-size: 14px; font-weight: 500; }
+.file .big { margin-top: 10px; font-size: 80px; line-height: 1; letter-spacing: -0.05em; font-weight: 500; color: var(--accent-text); }
+.file-head p { margin-top: 4px; font-size: 19px; }
+.file-rows { margin-top: 14px; background: var(--paper); border-radius: 12px; padding: 4px 14px; }
+.file-rows li { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: baseline; padding: 10px 0 12px; border-top: 1px solid var(--rule); }
+.file-rows li:first-child { border-top: 0; }
+.file-rows b { font-size: 18px; } .file-rows i { font-style: normal; font-size: 14px; color: var(--muted); }
+.file-rows .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+.file-rows .bar::after { content: ""; display: block; height: 100%; width: var(--w); background: var(--accent); }
+.file .say { margin-top: 14px; font-weight: 500; font-size: 18px; }
+h3.sub { margin: 24px 0 0; font-size: 18px; font-weight: 500; color: var(--ink); }
+@keyframes rowin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .file-rows li { animation: rowin 420ms ease-out backwards; animation-delay: calc(200ms + var(--n) * 140ms); } }
 .lists { margin-top: 16px; display: grid; gap: 8px; }
 .lists a, .lists summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 18px; border: 1px solid var(--rule-2); border-radius: 14px; color: var(--ink); text-decoration: none; font-size: 19px; font-weight: 500; cursor: pointer; list-style: none; }
 .lists summary::-webkit-details-marker { display: none; }
@@ -73,16 +85,16 @@ b { font-weight: 500; color: var(--ink); }
   <a class="lockup" href="/" aria-label="Relay"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
 </a>
   <h1>Who has your data?</h1>
-  <p class="lead">Three quick checks, all from public sources. <b>Only check yourself.</b></p>
-  <p class="private">What you type goes from your phone straight to the public services named below. Relay never receives it and stores nothing.</p>
+  <p class="lead">Type your email and see the file companies hold on you. <b>Only check yourself.</b></p>
+  <p class="private">Your email goes from your phone straight to the public database named below. Relay never receives it and stores nothing.</p>
 
   <section class="step">
     <span class="num">1</span>
-    <h2>Where did your email leak?</h2>
-    <p>Services that held your data and lost it in a known breach.</p>
+    <h2>What do they hold about you?</h2>
+    <p>We look in a public record of data breaches. A breach is proof of who held your data, and what.</p>
     <form class="ask" id="f-mail" novalidate>
       <input id="mail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" aria-label="Your email address">
-      <button type="submit">Check</button>
+      <button type="submit">Show my file</button>
     </form>
     <p class="src">Looked up in XposedOrNot, a public breach database.</p>
     <div id="mail-out" aria-live="polite"></div>
@@ -90,24 +102,11 @@ b { font-weight: 500; color: var(--ink); }
 
   <section class="step">
     <span class="num">2</span>
-    <h2>Where is your username public?</h2>
-    <p>Public profiles under one name, on sites that let anyone look.</p>
-    <form class="ask" id="f-user" novalidate>
-      <input id="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="your-username" aria-label="Your username">
-      <button type="submit">Check</button>
-    </form>
-    <div id="user-out" aria-live="polite"></div>
-  </section>
-
-  <section class="step">
-    <span class="num">3</span>
     <h2>Who still has access to your account?</h2>
     <p>Every time you tapped <b>Allow</b>, an app got a key. Open your own list and count.</p>
     <div class="lists">
       <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google <span>Open list</span></a>
-      <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">Microsoft <span>Open list</span></a>
       <a href="https://www.facebook.com/settings?tab=applications" target="_blank" rel="noopener noreferrer">Facebook <span>Open list</span></a>
-      <a href="https://github.com/settings/applications" target="_blank" rel="noopener noreferrer">GitHub <span>Open list</span></a>
       <details><summary>Apple <span>How to find it</span></summary><p>On your iPhone: <b>Settings</b>, then your name, then <b>Sign in with Apple</b>.</p></details>
     </div>
   </section>
@@ -151,7 +150,7 @@ draw();
 /* ---- the two lookups run in the browser and go straight to public services ---- */
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const get = (url, ms = 9000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(url, { signal: c.signal, credentials: "omit", referrerPolicy: "no-referrer" }).finally(() => clearTimeout(t)); };
-const busy = (form, on) => { const b = form.querySelector("button"); b.disabled = on; b.textContent = on ? "Checking" : "Check"; };
+const busy = (form, on) => { const b = form.querySelector("button"); b.disabled = on; b.textContent = on ? "Looking" : "Show my file"; };
 const box = (n, line) => { const r = el("div", "result"); r.append(el("div", "big", n), el("p", null, line)); return r; };
 
 $("f-mail").onsubmit = async e => {
@@ -165,47 +164,21 @@ $("f-mail").onsubmit = async e => {
     const d = r.ok ? await r.json() : null, list = (d && d.ExposedBreaches && d.ExposedBreaches.breaches_details) || [];
     if (!list.length) { out.append(el("p", "msg", "No known breach lists this address. That is good news, not a guarantee.")); return; }
     const kinds = {}; list.forEach(b => String(b.xposed_data || "").split(";").map(k => k.trim()).filter(Boolean).forEach(k => { kinds[k] = (kinds[k] || 0) + 1; }));
-    const res = box(list.length, (list.length === 1 ? "service held your data and lost it." : "services held your data and lost it.") + " This is what leaked:");
-    const ks = el("div", "kinds"); Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 8).forEach(([k, n]) => ks.append(el("span", null, k + " " + n + "×")));
-    res.append(ks, el("p", "say", "Tell us your number at the booth.")); out.append(res);
+    const top = Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 9);
+    const file = el("div", "file"), head = el("div", "file-head");
+    head.append(el("span", "file-tag", "Your file"), el("div", "big", list.length), el("p", null, (list.length === 1 ? "service has held your data." : "services have held your data.") + " Put together, they know:"));
+    const rows = el("ul", "file-rows"); top.forEach(([k, n], i) => { const li = el("li"); li.style.setProperty("--n", i); li.style.setProperty("--w", Math.round(n / list.length * 100) + "%");
+      li.append(el("b", null, k), el("i", null, n + " of " + list.length), el("span", "bar")); rows.append(li); });
+    file.append(head, rows, el("p", "say", "Tell us your number at the booth.")); out.append(file);
+    out.append(el("h3", "sub", "Who held it"));
     const ul = el("ul", "hits"); list.sort((a, b) => String(b.xposed_date).localeCompare(String(a.xposed_date))).slice(0, 8).forEach(b => {
-      const li = el("li"); li.append(el("b", null, b.breach), el("i", null, b.xposed_date || ""), el("span", null, String(b.xposed_data || "").split(";").map(k => k.trim()).filter(Boolean).join(", "))); ul.append(li); });
+      const li = el("li"); li.append(el("b", null, b.breach), el("i", null, b.xposed_date ? "leaked " + b.xposed_date : ""), el("span", null, String(b.xposed_data || "").split(";").map(k => k.trim()).filter(Boolean).join(", "))); ul.append(li); });
     out.append(ul); if (list.length > 8) out.append(el("p", "msg", "And " + (list.length - 8) + " more."));
+    out.append(el("p", "msg", "What if they had only got an answer, and never the data?"));
   } catch (err) { out.append(el("p", "msg", err.message === "busy" ? "The breach database is busy. Try again in a minute." : "The breach database did not answer. Try again in a minute.")); }
   finally { busy(e.target, false); }
 };
 
-const ok = r => r.status === 200 ? true : r.status === 404 ? false : null;
-const SITES = [
-  ["GitHub", u => "https://github.com/" + u, u => get("https://api.github.com/users/" + u).then(ok)],
-  ["GitLab", u => "https://gitlab.com/" + u, u => get("https://gitlab.com/api/v4/users?username=" + u).then(r => r.ok ? r.json().then(j => j.length > 0) : null)],
-  ["Codeberg", u => "https://codeberg.org/" + u, u => get("https://codeberg.org/api/v1/users/" + u).then(ok)],
-  ["Hacker News", u => "https://news.ycombinator.com/user?id=" + u, u => get("https://hacker-news.firebaseio.com/v0/user/" + u + ".json").then(r => r.ok ? r.json().then(j => j !== null) : null)],
-  ["Hugging Face", u => "https://huggingface.co/" + u, u => get("https://huggingface.co/api/users/" + u + "/overview").then(ok)],
-  ["DEV", u => "https://dev.to/" + u, u => get("https://dev.to/api/users/by_username?url=" + u).then(ok)],
-  ["npm", u => "https://www.npmjs.com/~" + u, u => get("https://registry.npmjs.org/-/v1/search?size=1&text=maintainer:" + u).then(r => r.ok ? r.json().then(j => j.total > 0) : null)],
-  ["Mastodon (mastodon.social)", u => "https://mastodon.social/@" + u, u => get("https://mastodon.social/api/v1/accounts/lookup?acct=" + u).then(ok)],
-  ["Bluesky", u => "https://bsky.app/profile/" + u + ".bsky.social", u => /^[a-z0-9-]+$/i.test(u) ? get("https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle=" + u + ".bsky.social").then(r => r.status === 200 ? true : r.status === 400 ? false : null) : Promise.resolve(false)],
-  ["Lichess", u => "https://lichess.org/@/" + u, u => get("https://lichess.org/api/user/" + u).then(r => r.status === 200 ? r.json().then(j => !j.disabled) : r.status === 404 ? false : null)],
-  ["Keybase", u => "https://keybase.io/" + u, u => get("https://keybase.io/_/api/1.0/user/lookup.json?usernames=" + u).then(r => r.ok ? r.json().then(j => !!(j.them && j.them[0])) : null)],
-  ["Gravatar", u => "https://gravatar.com/" + u, u => get("https://en.gravatar.com/" + u + ".json").then(ok)],
-  ["Wikipedia", u => "https://en.wikipedia.org/wiki/User:" + u, u => get("https://en.wikipedia.org/w/api.php?action=query&list=users&format=json&origin=*&ususers=" + u).then(r => r.ok ? r.json().then(j => !!(j.query && j.query.users && j.query.users[0] && j.query.users[0].userid)) : null)],
-];
-$("f-user").onsubmit = async e => {
-  e.preventDefault(); const out = $("user-out"), u = $("user").value.trim().replace(/^@/, ""); out.replaceChildren();
-  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{1,38}$/.test(u)) { out.append(el("p", "msg", "Use 2 to 39 letters, digits, dots, dashes or underscores.")); return; }
-  busy(e.target, true);
-  const found = await Promise.all(SITES.map(([name, link, check]) => check(encodeURIComponent(u)).catch(() => null).then(hit => ({ name, url: link(encodeURIComponent(u)), hit }))));
-  busy(e.target, false);
-  const hits = found.filter(f => f.hit === true), failed = found.filter(f => f.hit === null).length, checked = found.length - failed;
-  if (!hits.length) out.append(el("p", "msg", "No public profile under this name on the " + checked + " sites that answered."));
-  else {
-    out.append(box(hits.length, (hits.length === 1 ? "public profile uses" : "public profiles use") + " this name, on " + checked + " sites checked. Anyone can find " + (hits.length === 1 ? "it" : "them") + "."));
-    const ul = el("ul", "hits"); hits.forEach(f => { const li = el("li"), a = el("a", null, f.name); a.href = f.url; a.target = "_blank"; a.rel = "noopener noreferrer"; li.append(a, el("i", null, "public")); ul.append(li); }); out.append(ul);
-    out.append(el("p", "msg", "A common name may belong to someone else."));
-  }
-  if (failed) out.append(el("p", "msg", failed + (failed === 1 ? " site" : " sites") + " did not answer."));
-};
 </script>
 </body>
 </html>
