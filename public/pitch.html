@@ -510,6 +510,14 @@ a.shot { display: block; }
   .slide.on .duo .marks .icon path { stroke-dasharray: 1; animation: stroke 560ms ease-out backwards; animation-delay: calc(var(--i, 0) * 75ms + 340ms); }
 }
 
+.trust { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.trust .tray { padding: 48px 48px 56px; }
+.t-ico { width: 104px; height: 104px; border-radius: 26px; background: var(--accent-soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center; font-size: 56px; }
+.trust h3 { margin-top: 44px; font-size: 60px; line-height: 1.05; letter-spacing: -0.045em; }
+.trust p { margin-top: 20px; font-size: 38px; line-height: 1.2; letter-spacing: -0.02em; color: var(--muted); }
+.honest { margin-top: 44px; padding-top: 36px; border-top: 1px solid var(--rule); font-size: 44px; letter-spacing: -0.03em; color: var(--muted); }
+.honest b { color: var(--ink); font-weight: 500; }
+
 /* short stage cut: slides marked "cut" are kept in the file but not shown */
 .slide.cut { display: none !important; }
 .who { margin-top: 72px; }
@@ -910,6 +918,19 @@ Relay, company mode</li><li>Skyflow (masks fields), Archestra</li><li>Data clean
 </span><span>Example values &nbsp; 5</span></div>
 </section>
 
+<!-- F: why trust us -->
+<section class="slide new" id="s-trust">
+  <h2 class="one">Why trust us? <span>Check for yourself.</span></h2>
+  <div class="trust">
+    <div class="tray"><span class="t-ico"><i data-i="file"></i></span><h3>Open source</h3><p>Anyone can read the code.</p></div>
+    <div class="tray"><span class="t-ico"><i data-i="check"></i></span><h3>Public rules</h3><p>What an answer may reveal is fixed and published.</p></div>
+    <div class="tray"><span class="t-ico"><i data-i="lock"></i></span><h3>A receipt each time</h3><p>Every answer is logged. You can switch an app off.</p></div>
+  </div>
+  <p class="honest"><b>And we say what is missing.</b> First version. No outside security review yet.</p>
+  <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
+</span><span>6</span></div>
+</section>
+
 <!-- 13 -->
 <section class="slide">
   <div class="close2">
@@ -922,7 +943,7 @@ Relay, company mode</li><li>Skyflow (masks fields), Archestra</li><li>Data clean
 </div><p>Try the demos. Join the waiting list.</p></div>
   </div>
   <div class="foot"><span class="lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 75.78 24" role="img" aria-label="Relay"><title>Relay</title><g fill="none"><rect x="1.75" y="3.5" width="7" height="13" rx="2.25" stroke="#0F0D0B" stroke-width="1.5"/><path d="M11.75 2v16" stroke="#0F0D0B" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="10" r="2.5" fill="#F0B135"/></g><path transform="translate(26.0 17.25)" d="M1.249 0V-14.5H7.143Q8.869 -14.5 9.983 -13.923Q11.097 -13.346 11.635 -12.356Q12.174 -11.366 12.174 -10.117Q12.174 -9.061 11.712 -8.173Q11.251 -7.286 10.384 -6.703Q11.295 -6.191 11.733 -5.306Q12.171 -4.421 12.23 -3.234L12.396 0H10.162L9.97 -3.137Q9.919 -4.048 9.646 -4.621Q9.372 -5.193 8.768 -5.466Q8.164 -5.738 7.111 -5.738H3.527V0ZM3.527 -7.581H6.993Q8.49 -7.581 9.172 -8.281Q9.854 -8.981 9.854 -10.117Q9.854 -11.283 9.181 -11.955Q8.508 -12.627 6.984 -12.627H3.527ZM18.32 0.249Q16.787 0.249 15.61 -0.425Q14.432 -1.098 13.766 -2.298Q13.1 -3.498 13.1 -5.087Q13.1 -6.7 13.756 -7.925Q14.411 -9.15 15.598 -9.836Q16.784 -10.523 18.338 -10.523Q19.853 -10.523 20.981 -9.856Q22.108 -9.188 22.726 -8.07Q23.345 -6.951 23.345 -5.578Q23.345 -5.371 23.345 -5.125Q23.345 -4.88 23.312 -4.602H14.763V-6.128H21.061Q20.998 -7.297 20.229 -7.975Q19.46 -8.653 18.323 -8.653Q17.521 -8.653 16.838 -8.298Q16.154 -7.943 15.746 -7.24Q15.337 -6.537 15.337 -5.475V-4.892Q15.337 -3.847 15.743 -3.114Q16.148 -2.382 16.824 -2.008Q17.501 -1.633 18.308 -1.633Q19.22 -1.633 19.841 -2.048Q20.463 -2.462 20.759 -3.166H23.055Q22.783 -2.199 22.129 -1.423Q21.475 -0.648 20.51 -0.2Q19.545 0.249 18.32 0.249ZM24.712 0V-14.914H26.991V0ZM32.069 0.249Q30.867 0.249 30.03 -0.175Q29.192 -0.598 28.76 -1.306Q28.328 -2.015 28.328 -2.838Q28.328 -4.477 29.513 -5.362Q30.699 -6.247 32.625 -6.247Q33.498 -6.247 34.179 -6.118Q34.859 -5.989 35.288 -5.847V-6.318Q35.288 -7.519 34.636 -8.104Q33.983 -8.688 32.921 -8.688Q32.104 -8.688 31.487 -8.355Q30.87 -8.022 30.707 -7.191H28.509Q28.633 -8.298 29.257 -9.037Q29.882 -9.777 30.842 -10.15Q31.802 -10.523 32.921 -10.523Q35.161 -10.523 36.364 -9.4Q37.567 -8.277 37.567 -6.318V-3.616Q37.567 -2.847 37.66 -2.486Q37.753 -2.125 37.974 -2.034Q38.194 -1.944 38.561 -1.944H38.679V0H38.179Q37.132 0 36.444 -0.311Q35.756 -0.621 35.484 -1.545Q34.981 -0.778 34.136 -0.265Q33.291 0.249 32.069 0.249ZM32.521 -1.539Q33.309 -1.539 33.871 -1.917Q34.433 -2.296 34.772 -2.927Q35.111 -3.557 35.194 -4.288Q34.744 -4.421 34.115 -4.539Q33.486 -4.658 32.847 -4.658Q31.752 -4.658 31.19 -4.199Q30.627 -3.74 30.627 -2.998Q30.627 -2.367 31.128 -1.953Q31.628 -1.539 32.521 -1.539ZM38.357 4.557V2.723H40.505Q40.807 2.723 41.005 2.637Q41.204 2.551 41.395 2.279Q41.585 2.006 41.828 1.429L42.849 -0.814L42.698 0.269L38.206 -10.274H40.68L43.769 -2.74L47.016 -10.274H49.43L43.902 2.137Q43.544 2.936 43.287 3.419Q43.029 3.903 42.784 4.146Q42.538 4.388 42.213 4.473Q41.887 4.557 41.393 4.557Z" fill="#0F0D0B"/></svg>
-</span><span>6</span></div>
+</span><span>7</span></div>
 </section>
 
 </div>
@@ -956,7 +977,7 @@ const all = [...document.querySelectorAll(".slide:not(.new)")], slides = [...doc
 const hooks = {};
 
 /* entrance order: each slide's blocks rise in one after another */
-const BLOCKS = ":scope > h2, :scope > h1, :scope > .top, :scope > .sub, :scope > .flow, :scope > .askbar, :scope > .picker, :scope > .punch, :scope > .steps, :scope > .panes, :scope > .demos, :scope > .kind-out, .prob > *, .worse > *, .scene > *, .sol-foot > *, .how > *, .live > *, .who > *, .first, .stats > *, .ready > *, .plans > *, .calc, .track > *, .offer, .map > *, .diff, .status > *, .team > *, .needs > *, .close2 > * > *, .allow > *, .duo > *, .also > *, :scope > .src";
+const BLOCKS = ":scope > h2, :scope > h1, :scope > .top, :scope > .sub, :scope > .flow, :scope > .askbar, :scope > .picker, :scope > .punch, :scope > .steps, :scope > .panes, :scope > .demos, :scope > .kind-out, .prob > *, .worse > *, .scene > *, .sol-foot > *, .how > *, .live > *, .who > *, .first, .stats > *, .ready > *, .plans > *, .calc, .track > *, .offer, .map > *, .diff, .status > *, .team > *, .needs > *, .close2 > * > *, .allow > *, .duo > *, .trust > *, :scope > .honest, .also > *, :scope > .src";
 slides.forEach(sl => {
   let i = 0;
   sl.querySelectorAll(BLOCKS).forEach(el => { el.dataset.a = ""; el.style.setProperty("--i", Math.min(i++, 14)); });
@@ -1077,9 +1098,10 @@ const stepBtns = [...document.querySelectorAll(".step")], panes = [...document.q
 const lit = (n, run) => { stepN = n; stepBtns.forEach((b, i) => { b.classList.toggle("act", i === n); b.classList.remove("run"); }); panes.forEach((pn, i) => pn.classList.toggle("act", i === n)); if (run) { void stepBtns[n].offsetWidth; stepBtns[n].classList.add("run"); } };
 stepBtns.forEach((b, i) => b.onclick = () => { clearTimers(); lit(i); });
 lit(0);
-const STEP_MS = [8000, 12000];
+const STEP_MS = [8000, 12000, 12000];
 stepBtns.forEach((b, i) => b.style.setProperty("--dur", (STEP_MS[i] || 0) + "ms"));
-hooks[3] = () => { lit(0, true); later(() => lit(1, true), STEP_MS[0]); later(() => lit(2), STEP_MS[0] + STEP_MS[1]); };
+const cycle = n => { lit(n, true); later(() => cycle((n + 1) % 3), STEP_MS[n]); };
+hooks[3] = () => cycle(0);
 
 /* slide 5: the five kinds of question, with the example answers shown on the home page */
 const KINDS = [
