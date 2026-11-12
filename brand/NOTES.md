@@ -14,8 +14,9 @@ Open `relay-assets.html` for a board of every asset. Site changes are listed bel
 | `relay-assets.html` | Overview board of every asset (`relay-assets-overview.png` is a picture of it). |
 | `logo/png/` | Transparent PNGs of every logo. Also new in `logo/`: stacked lockup and one-colour (black, white) versions. |
 | `social/` | LinkedIn covers (personal, company), logo, three posts; X header; GitHub social preview; video-call background. |
-| `stickers/` | Eight die-cut stickers, each a 300 dpi PNG and a vector PDF at real size. |
-| `print/` | Business card, T-shirt (chest, back), tote bag, mug wrap, A5 notebook cover, roll-up banner. PDF and PNG preview. |
+| `stickers/` | Ten die-cut stickers with a white border, each a 600 dpi PNG and a vector PDF at real size. |
+| `mockups/` | Four pictures of the items in use (shirts and tote, desk items, stickers on a laptop, event stand). Illustrations, not print files. |
+| `print/` | Business card, T-shirt (chest, back), tote bag, mug wrap, A5 notebook cover, roll-up banner. PDF and large PNG. |
 | `ads/` | Five ad ideas as A3 poster (PDF), 4:5, square and 9:16; two as a 2:1 billboard. |
 | `src/` | Build scripts. `brandlib.py` holds the name and tagline. |
 
