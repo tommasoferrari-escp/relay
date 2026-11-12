@@ -542,10 +542,8 @@ a.shot { display: block; }
 
 @media print {
   .slide.cut { display: none !important; }
-  .panes { height: auto; display: flex; gap: 24px; justify-content: center; }
-  .pane { position: static; opacity: 1; visibility: visible; transform: none; zoom: 0.5; }
-  .pane p { display: none; }
-  .pane.got { width: 1653px; height: 700px; }
+  .slide.scr { display: none !important; }
+  .pane, .step, .step .num { transition: none !important; }
   #full { display: none; }
   @page { size: 1920px 1080px; margin: 0; }
   html, body { background: #fff; overflow: visible; }
@@ -1153,6 +1151,13 @@ hooks[8] = () => { stages.forEach(x => x.classList.remove("sel")); track.classLi
 
 /* print: one still, complete page per slide */
 addEventListener("beforeprint", () => { clearTimers(); busy = false; lit(0); $("#c-ans").classList.remove("wait"); $("#leak-n").textContent = 5; setWord(0); sweep++; whoTiles.forEach(d => d.classList.remove("spot")); counts.forEach(el => { el.textContent = el.dataset.to; }); ex = 0; va = 0; used = 1; receipts = 1; stopped = false; refused = false; draw3(true); pickKind(0, false, true); $("#users").value = 600; price(); stages.forEach(x => x.classList.remove("sel")); track.classList.remove("picked"); });
+/* on paper the three steps of slide 4 are three pages: one still copy per step, the live one stays on screen */
+{ const live = all[3]; let at = live;
+  [0, 1, 2].forEach(n => { const c = live.cloneNode(true); c.classList.remove("on"); c.classList.add("ponly");
+    c.querySelectorAll(".step").forEach((el, i) => { el.classList.toggle("act", i === n); el.classList.remove("run"); });
+    c.querySelectorAll(".pane").forEach((el, i) => el.classList.toggle("act", i === n));
+    at.after(c); at = c; });
+  live.classList.add("scr"); }
 show(cur);
 </script>
 </body>
