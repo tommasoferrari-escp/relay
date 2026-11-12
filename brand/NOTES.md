@@ -1,6 +1,6 @@
 # Brand notes
 
-Nothing in the live site was changed. Everything below is a proposal for the owner to approve.
+Open `relay-assets.html` for a board of every asset. Site changes are listed below; only the ones marked applied are live.
 
 ## What is here
 
@@ -11,6 +11,12 @@ Nothing in the live site was changed. Everything below is a proposal for the own
 | `logo/` | Mark, small mark, wordmark, lockup (each dark-on-light and light-on-dark), app icon (rounded and full-bleed), `favicon.svg`, PNGs at 512, 180 and 32. |
 | `og-image.png` | 1200 by 630 social card. |
 | `tokens.json` | Colours (oklch and hex, light and dark), type, radii, spacing, motion. Read from `app/tokens.css`. |
+| `relay-assets.html` | Overview board of every asset (`relay-assets-overview.png` is a picture of it). |
+| `logo/png/` | Transparent PNGs of every logo. Also new in `logo/`: stacked lockup and one-colour (black, white) versions. |
+| `social/` | LinkedIn covers (personal, company), logo, three posts; X header; GitHub social preview; video-call background. |
+| `stickers/` | Eight die-cut stickers, each a 300 dpi PNG and a vector PDF at real size. |
+| `print/` | Business card, T-shirt (chest, back), tote bag, mug wrap, A5 notebook cover, roll-up banner. PDF and PNG preview. |
+| `ads/` | Five ad ideas as A3 poster (PDF), 4:5, square and 9:16; two as a 2:1 billboard. |
 | `src/` | Build scripts. `brandlib.py` holds the name and tagline. |
 
 ## Decisions to confirm
@@ -40,7 +46,11 @@ Applied on 11 Nov 2026 with the owner's go-ahead: 1, 2 (files only, `metadataBas
 - **The wordmark is outlined**, so the SVGs need no font. Kerning comes from Host Grotesk itself.
 - **Fonts.** Host Grotesk and Atkinson Hyperlegible Mono are both under the SIL Open Font License. The two files in `src/fonts/` are the Latin subsets served by Google Fonts; other scripts are not covered.
 - **Sample content.** Lea, Luma Tutoring and Northwind are the site's own demo data. No customers, numbers or quotes were invented. The business card and badge use placeholders.
-- **Not done:** a horizontal-stacked (mark above name) lockup, a monochrome one-colour logo for print, and animated logo. Say if any is needed.
+- **Ads use sample data.** Rows and answers are the site's demo data, labelled "Example data". One row is new: "Kebab, 02:14, €7.50". No numbers, customers or claims were invented.
+- **No web address on any asset.** The domain is not settled. Add it before printing or running ads.
+- **Print files have no bleed or cut line.** PDFs are vector at trim size; a printer will ask for 2 to 3 mm bleed. T-shirt art is for dark fabric, the tote for light.
+- **The ads are bolder than the site's voice** ("Your landlord knows about the kebab.", "Say no to your AI."). Confirm the tone before anything is posted.
+- **Not done:** animated logo, email signature, slide template beyond the one in the guide.
 
 ## Rebuild or rename
 
@@ -51,6 +61,7 @@ cd brand/src
 python build_logos.py   # logos and tokens.json
 python build.py         # the guide and the social card source
 ./render.sh             # PDF, og-image.png and PNG icons
+python build_assets.py  # social, stickers, print, ads, logo PNGs and the board
 ```
 
 To rename, change `NAME` (and `TAGLINE`) at the top of `src/brandlib.py` and run the three steps again. File names follow the new name; delete the old ones.
