@@ -480,6 +480,11 @@ svg.ch .lbl { fill: var(--ink); font-size: 28px; font-weight: 500; }
 .fin2 .k4 .tray { min-height: 0; padding: 22px 32px 24px; } .fin2 .k4 .kpi.sm .v { font-size: 72px; } .fin2 .k4 .kpi .l { font-size: 26px; margin-top: 6px; }
 .fin2 .prove2 { padding: 26px 34px 16px; } .fin2 .prove2 li { padding: 15px 0; font-size: 27px; } .fin2 .prove2 .h30 { font-size: 30px; }
 .fin2 + .dl { margin-top: 22px; }
+html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#stage, #stage * { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; max-height: 1000000px; }
+.fun.f3 .steps4 li { grid-template-columns: 128px 1fr; }
+.hb div span { min-width: 0; } .hb div b { padding-left: 8px; }
+.cards3 .first { text-wrap: balance; }
 @keyframes growx { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes growy { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes drawln { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -933,7 +938,7 @@ function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); return 
 /* price from three directions */
 (() => { const P = DATA.base.pricing, A = DATA.a, u = A.u_b, cost = +P.B6 / u, floor = +P.B8 / u, us = A.over_b, lo = +P.lo / u, hi = +P.hi / u, e = FMT.eur2;
   const row = (t, v, max, cls, n) => `<div class="${cls}"><span>${t}</span><b>${e(v)}</b><i class="gx" style="width:${v / max * 100}%; --n:${n}"></i></div>`;
-  $("#d-cost").innerHTML = row("One answer costs us", cost, us, "soft", 0) + row("Lowest price at a 77% margin", floor, us, "", 1) + row("Our price", us, us, "us", 2);
+  $("#d-cost").innerHTML = row("One answer costs us", cost, us, "soft", 0) + row("Lowest price at 77% margin", floor, us, "", 1) + row("Our price", us, us, "us", 2);
   $("#d-value").innerHTML = row("Our price", us, hi, "us", 0) + row("10% of what the customer saves", lo, hi, "", 1) + row("20% of what the customer saves", hi, hi, "", 2);
   const pts = DATA.points.concat([["Relay", us, "€", "one answer", 1]]).sort((a, b) => a[1] - b[1]);
   $("#d-comp").innerHTML = pts.map(p => `<li class="${p[4] ? "us" : ""}"><span>${p[0]}<small>${p[3]}</small></span><b>${p[2]}${p[1].toFixed(2)}</b></li>`).join(""); })();
