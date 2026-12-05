@@ -20,15 +20,6 @@ const CASES: Omit<HeroCase, "never" | "perCall" | "per30" | "version" | "hash">[
   { operation: "profile", tab: "Facts", app: "A loan broker", ask: "Does this borrower pre-qualify?", result: `{ "facts": {\n  "employment": "permanent",\n  "existing-loans": "one"\n} }`, allowedBy: "The person, fact by fact", byPerson: true },
 ];
 
-const PLANS: { name: string; price: string; unit?: string; text: string }[] = [
-  { name: "Open source", price: "€0", text: "Self-host everything." },
-  { name: "Cloud Free", price: "€0", text: "For testing. Up to 25 users." },
-  { name: "Cloud Build", price: "€79", unit: "per month", text: "250 users included, then €0.40 each. AI questions €0.01." },
-  { name: "Cloud Scale", price: "€499", unit: "per month", text: "2,500 users included, then €0.20. Single sign-on, audit export." },
-  { name: "Enterprise", price: "from €15k", unit: "per year", text: "Runs in your own infrastructure." },
-  { name: "Design-partner pilot", price: "€6k to €12k", unit: "fixed", text: "8 weeks, your data, fixed price." },
-];
-
 export default function Home() {
   const cases: HeroCase[] = CASES.map((c) => {
     const k = CONTRACTS[c.operation];
@@ -39,14 +30,14 @@ export default function Home() {
       <Reveal />
       <div className="d-shell">
         <section className="d-hero" aria-labelledby="top">
-          <span className="d-new"><b>New</b>Works with AI agents</span>
-          <h1 id="top">Share the answer,<br />not your <RotatingWord words={[{ text: "user data", icon: "person", tone: "amber" }, { text: "bank account", icon: "bank", tone: "blue" }, { text: "health records", icon: "file", tone: "green" }, { text: "calendar", icon: "calendar", tone: "violet" }]} /></h1>
-          <p className="d-sub">Apps ask Relay a question. They get the answer, not your data.</p>
+          <span className="d-new"><b>New</b>One hub for your AI agents</span>
+          <h1 id="top">Agents get answers,<br />not your <RotatingWord words={[{ text: "customer data", icon: "database", tone: "amber" }, { text: "CRM", icon: "person", tone: "blue" }, { text: "payroll", icon: "file", tone: "green" }, { text: "order history", icon: "calendar", tone: "violet" }]} /></h1>
+          <p className="d-sub">Connect your tools once and decide what each AI agent may learn.</p>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo" className="btn primary big">Try a live demo</Link>
+            <Link href="/demo/support" className="btn primary big">Try the agent demo</Link>
             <Link href="#how" className="btn big">See how it works</Link>
           </div>
-          <span className="small muted">Free and open source.</span>
+          <span className="small muted">Free and open source. An early version.</span>
         </section>
 
         <div className="d-tray d-hero-tray"><HeroScene count={5} /></div>
@@ -62,18 +53,18 @@ export default function Home() {
         </section>
 
         <section className="d-sec">
-          <h2 className="d-two" data-reveal="">You stay in control. <span>Try the buttons.</span></h2>
+          <h2 className="d-two" data-reveal="">One place decides. <span>Try the buttons.</span></h2>
           <div className="d-bento" data-reveal="group">
             <div className="d-tile w2">
               <div className="d-tile-head"><h3>AI agents can ask, not read</h3><p>Off-list questions are refused.</p></div>
               <AgentTile />
             </div>
             <div className="d-tile">
-              <div className="d-tile-head"><h3>A monthly limit</h3><p>Only so many answers per app.</p></div>
+              <div className="d-tile-head"><h3>A monthly limit</h3><p>Only so many answers per agent.</p></div>
               <LimitTile />
             </div>
             <div className="d-tile">
-              <div className="d-tile-head"><h3>Stop any time</h3><p>One switch.</p></div>
+              <div className="d-tile-head"><h3>Stop any agent</h3><p>One switch.</p></div>
               <StopTile />
             </div>
             <div className="d-tile">
@@ -90,9 +81,9 @@ export default function Home() {
         <section className="d-sec" id="business" data-reveal="">
           <h2 className="d-two">Who it&apos;s for. <span>Pick yours.</span></h2>
           <div className="d-who" data-reveal="group">
-            <Link href="/demo/rent"><Icon name="person" /><h3>It&apos;s my data</h3><p>See what an app gets before you say yes.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
-            <Link href="/demo/support"><Icon name="database" /><h3>I run a business</h3><p>AI agents use user data you never hand over.</p><span>See the support agent demo<Icon name="arrow" className="s" /></span></Link>
-            <Link href="/docs"><Icon name="key" /><h3>I build apps</h3><p>One API call. One checked answer.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/demo/support"><Icon name="database" /><h3>I run operations or IT</h3><p>Your agents work without reading your records.</p><span>See the agent demo<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/docs"><Icon name="key" /><h3>I build agents</h3><p>One address and token over MCP.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/demo"><Icon name="person" /><h3>It&apos;s my own data</h3><p>Approve each app yourself, and stop any time.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
           </div>
         </section>
 
@@ -102,9 +93,9 @@ export default function Home() {
             <div>
               <h3>Today</h3>
               <ul className="marks muted">
-                <li><Icon name="check" className="s ok" />Apps get answers, not your data</li>
-                <li><Icon name="check" className="s ok" />A monthly limit per app</li>
-                <li><Icon name="check" className="s ok" />Every answer recorded; stop any time</li>
+                <li><Icon name="check" className="s ok" />Agents get answers, not your records</li>
+                <li><Icon name="check" className="s ok" />A monthly limit per agent</li>
+                <li><Icon name="check" className="s ok" />Every answer logged; stop any time</li>
               </ul>
             </div>
             <div>
@@ -112,13 +103,14 @@ export default function Home() {
               <ul className="marks muted">
                 <li><Icon name="lock" className="s" />Relay itself can still read the data</li>
                 <li><Icon name="lock" className="s" />No outside security review</li>
+                <li><Icon name="lock" className="s" />No customer has tried it yet</li>
               </ul>
             </div>
             <div>
               <h3>Never</h3>
               <ul className="marks muted">
                 <li><Icon name="x" className="s bad" />That an answer reveals nothing</li>
-                <li><Icon name="x" className="s bad" />That two apps can&apos;t combine answers</li>
+                <li><Icon name="x" className="s bad" />That two agents can&apos;t combine answers</li>
                 <li><Icon name="x" className="s bad" />That your legal duties move to us</li>
               </ul>
             </div>
@@ -130,9 +122,9 @@ export default function Home() {
           <div className="d-dev">
             <div className="stack l">
               <ul className="marks">
-                <li><Icon name="check" className="s cool" /><span><b>Personal:</b> the person approves in a dialog.</span></li>
                 <li><Icon name="check" className="s cool" /><span><b>Company:</b> you set the policy; agents get a token.</span></li>
-                <li><Icon name="check" className="s cool" /><span><b>Sources:</b> calendars, documents, bank exports, Postgres, APIs.</span></li>
+                <li><Icon name="check" className="s cool" /><span><b>Sources:</b> Postgres, REST APIs, MCP servers, 50 listed tools.</span></li>
+                <li><Icon name="check" className="s cool" /><span><b>Personal:</b> the person approves in a dialog.</span></li>
               </ul>
               <div className="row">
                 <Link href="/docs" className="btn primary">Read the docs</Link>
@@ -145,23 +137,19 @@ export default function Home() {
         </section>
 
         <section className="d-sec" data-reveal="">
-          <h2 className="d-two">Pricing. <span>Free to run yourself. Plans by agreement for now.</span></h2>
+          <h2 className="d-two">Pricing. <span>Free to run yourself. Hosted prices are not set.</span></h2>
           <ul className="d-plans">
-            {PLANS.map((p) => (
-              <li key={p.name}>
-                <h3>{p.name}</h3>
-                <span className="muted">{p.text}</span>
-                <span className="price">{p.price}{p.unit ? <span className="muted small"> {p.unit}</span> : null}</span>
-              </li>
-            ))}
+            <li><h3>Open source</h3><span className="muted">Self-host everything.</span><span className="price">€0</span></li>
+            <li><h3>Hosted</h3><span className="muted">One monthly plan per company, by tools and agents.</span><span className="muted">Not set yet</span></li>
           </ul>
+          <p className="small muted">Billing is not built.</p>
         </section>
 
         <section className="d-end" data-reveal="">
           <h2>See it work in two minutes.</h2>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo" className="btn primary big">Try a live demo</Link>
-            <Link href="/docs" className="btn big">Build with Relay</Link>
+            <Link href="/demo/support" className="btn primary big">Try the agent demo</Link>
+            <Link href="/docs" className="btn big">Connect an agent</Link>
           </div>
         </section>
       </div>

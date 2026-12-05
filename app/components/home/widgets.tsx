@@ -39,7 +39,6 @@ const STEP_MS = 6000;
 /** Three steps on the left; the panel on the right shows each one and can be used. Advances on its own until someone clicks. */
 export function Steps() {
   const [at, setAt] = useState(0);
-  const [allowed, setAllowed] = useState(false);
   const [stopped, setStopped] = useState(false);
   const manual = useRef(false);
   useEffect(() => {
@@ -49,9 +48,9 @@ export function Steps() {
   }, [at]);
   const pick = (i: number) => { manual.current = true; setAt(i); };
   const items = [
-    ["An app asks one question", "It asks Relay, not your bank."],
-    ["You approve", "See what it gets. One button."],
-    ["It gets the answer", "You keep a receipt and a stop button."],
+    ["Connect your tools once", "A database, an API or an MCP server."],
+    ["List what agents may ask", "Short, fixed questions. Nothing else gets through."],
+    ["Agents get only answers", "Each one is logged. Stop any time."],
   ];
   return (
     <div className="d-steps">
@@ -69,41 +68,34 @@ export function Steps() {
       </ol>
       <div className="d-tray d-steps-view" key={at} onPointerDown={() => { manual.current = true; }}>
         {at === 0 ? (
-          <div className="d-chat">
-            <span className="d-chat-who"><Icon name="bank" className="s" />Hausly, a rental site</span>
-            <p className="d-bubble">Does Lea earn at least three times the rent?</p>
-            <span className="d-chat-to"><Mark />asks Relay, not the bank</span>
+          <div className="d-receipt">
+            <span className="d-brand"><Mark />Northwind&apos;s tools</span>
+            <ul className="d-log">
+              <li><span>Shop</span>Orders and deliveries</li>
+              <li><span>CRM</span>Accounts and contacts</li>
+              <li><span>HR tool</span>Leave and contracts</li>
+            </ul>
+            <span className="small muted">Example company. Records stay in the tools.</span>
           </div>
         ) : at === 1 ? (
           <div className="d-phone">
             <span className="d-brand"><Mark />Relay</span>
-            {allowed ? (
-              <>
-                <h3>Approved</h3>
-                <p className="muted">One income range, for 30 days. Nothing else.</p>
-                <button type="button" className="btn block" onClick={() => setAllowed(false)}>Undo</button>
-              </>
-            ) : (
-              <>
-                <h3>Hausly asks about your income</h3>
-                <ul className="marks">
-                  <li><Icon name="check" className="s ok" />Gets one income range</li>
-                  <li><Icon name="x" className="s bad" />Never sees your statements</li>
-                </ul>
-                <button type="button" className="btn dark block" onClick={() => setAllowed(true)}>Allow for 30 days</button>
-                <button type="button" className="btn block">Not now</button>
-              </>
-            )}
+            <h3>Northwind&apos;s agents may ask</h3>
+            <ul className="marks">
+              <li><Icon name="check" className="s ok" />Can this order be refunded?</li>
+              <li><Icon name="check" className="s ok" />Is this account at risk?</li>
+              <li><Icon name="x" className="s bad" />Anything not on the list</li>
+            </ul>
           </div>
         ) : (
           <div className="d-receipt">
-            <p className="d-answer">Income €2,700 to €3,000</p>
+            <p className="d-answer">Yes, refundable</p>
             <ul className="d-log">
-              <li className={stopped ? "off" : undefined}><span>Today 10:27</span>Hausly got an income range</li>
-              <li className={stopped ? "off" : undefined}><span>Today 10:26</span>You allowed Hausly</li>
-              {stopped ? <li className="stop"><span>Just now</span>You stopped sharing</li> : null}
+              <li className={stopped ? "off" : undefined}><span>Today 10:27</span>Support agent: refund check, yes</li>
+              <li className={stopped ? "off" : undefined}><span>Today 10:26</span>Support agent: address, refused</li>
+              {stopped ? <li className="stop"><span>Just now</span>You stopped the support agent</li> : null}
             </ul>
-            <button type="button" className={stopped ? "btn" : "btn danger"} onClick={() => setStopped((s) => !s)}>{stopped ? "Share again" : "Stop sharing"}</button>
+            <button type="button" className={stopped ? "btn" : "btn danger"} onClick={() => setStopped((s) => !s)}>{stopped ? "Let it ask again" : "Stop this agent"}</button>
           </div>
         )}
       </div>
@@ -130,13 +122,13 @@ export function LimitTile() {
   );
 }
 
-/** A switch: on, the app can ask; off, it gets nothing. */
+/** A switch: on, the agent can ask; off, it gets nothing. */
 export function StopTile() {
   const [on, setOn] = useState(true);
   return (
     <div className="d-mini">
       <button type="button" className="d-switch" role="switch" aria-checked={on} onClick={() => setOn((v) => !v)}><span /></button>
-      <p className={on ? "d-mini-msg ok" : "d-mini-msg bad"}>{on ? "Hausly can ask" : "Stopped. It gets nothing."}</p>
+      <p className={on ? "d-mini-msg ok" : "d-mini-msg bad"}>{on ? "The support agent can ask" : "Stopped. It gets nothing."}</p>
       <span className="small muted">Try the switch.</span>
     </div>
   );
