@@ -10,10 +10,18 @@ type Case = {
 };
 
 /**
- * Proposed uses. Each passes the two-sided test in DESIGN.md: the data is sensitive, the person shares less than today,
- * and the business needs the answer. The named companies show where the pattern fits: none is a customer or partner.
+ * Proposed uses, a company's agents first. Each passes the two-sided test in DESIGN.md: the data is sensitive, less of it
+ * is handed over than today, and the business needs the answer. The named companies show where the pattern fits: none is a customer or partner.
  */
 const CASES: Case[] = [
+  { title: "AI support agents", examples: "Zendesk, Intercom, Shopify shops", icon: "database", tone: "blue", who: "company", question: "Can this order be refunded?", before: "The agent reads the customer record", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
+  { title: "AI sales agents", examples: "Salesforce, HubSpot, Pipedrive", icon: "database", tone: "blue", who: "company", question: "Is this account at risk of leaving?", before: "An AI vendor gets the whole CRM", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
+  { title: "HR assistants", examples: "Personio, Workday, HiBob", icon: "person", tone: "rose", who: "company", question: "Is this employee eligible for leave?", before: "The assistant reads the personnel file", after: "Yes or no", today: true, demo: "/demo/support" },
+  { title: "AI finance agents", examples: "Lexware Office, sevDesk, Moneybird", icon: "bank", tone: "green", who: "company", question: "Is this invoice paid?", before: "The agent reads the whole ledger", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
+  { title: "AI order and shipping agents", examples: "Shopify, Sendcloud, ShipStation", icon: "database", tone: "amber", who: "company", question: "Has this order shipped?", before: "The agent reads the full order", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
+  { title: "Employment confirmation", examples: "Personio, DATEV, SAP SuccessFactors", icon: "file", tone: "violet", who: "company", question: "Does this person work here full time?", before: "A letter with salary details", after: "Yes or no", today: true, demo: "/demo/support" },
+  { title: "Agencies and partners", examples: "Shopify apps, marketplaces, agencies", icon: "key", tone: "violet", who: "company", question: "How many customers are in Germany?", before: "An export of the customer list", after: "A range", today: true, demo: "/demo/support" },
+  { title: "Bank and insurer assistants", examples: "bunq, ING, Allianz", icon: "bank", tone: "green", who: "company", question: "Eligible for the premium account?", before: "The assistant sees the full account", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
   { title: "Renting a flat", examples: "ImmoScout24, HousingAnywhere, Spotahome", icon: "bank", tone: "green", who: "people", question: "Does income cover three times the rent?", before: "Payslips and bank statements", after: "An income range", today: true, demo: "/demo/rent" },
   { title: "Loans and mortgages", examples: "Check24, Smava, Interhyp", icon: "file", tone: "rose", who: "people", question: "Does this borrower pre-qualify?", before: "Payslips, contract and statements by email", after: "A few facts the person ticks", today: true, demo: "/demo/loan" },
   { title: "Buy now, pay later", examples: "Klarna, Scalapay, PayPal", icon: "bank", tone: "green", who: "people", question: "Can this person afford the instalments?", before: "Access to the whole account history", after: "A spending range", today: true, demo: "/demo/rent" },
@@ -24,18 +32,12 @@ const CASES: Case[] = [
   { title: "Student discounts", examples: "Spotify, Deutsche Bahn, UNiDAYS", icon: "person", tone: "rose", who: "people", question: "Is this person a student right now?", before: "A copy of the student ID", after: "Yes or no", today: false, needs: "enrolment records" },
   { title: "Car rental and sharing", examples: "Sixt, Miles, Getaround", icon: "key", tone: "amber", who: "people", question: "Licence held for three years?", before: "Scans of the driving licence", after: "Yes or no", today: false, needs: "licence records" },
   { title: "Fitness rewards", examples: "Generali Vitality, Urban Sports Club, AOK", icon: "check", tone: "amber", who: "people", question: "Active three times this week?", before: "All activity and health data", after: "Yes or no", today: false, needs: "activity data" },
-  { title: "AI support agents", examples: "Zendesk, Intercom, Shopify shops", icon: "database", tone: "blue", who: "company", question: "Can this order be refunded?", before: "The agent reads the customer record", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
-  { title: "AI sales agents", examples: "Salesforce, HubSpot, Pipedrive", icon: "database", tone: "blue", who: "company", question: "Is this account at risk of leaving?", before: "An AI vendor gets the whole CRM", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
-  { title: "HR assistants", examples: "Personio, Workday, HiBob", icon: "person", tone: "rose", who: "company", question: "Is this employee eligible for leave?", before: "The assistant reads the personnel file", after: "Yes or no", today: true, demo: "/demo/support" },
-  { title: "Employment confirmation", examples: "Personio, DATEV, SAP SuccessFactors", icon: "file", tone: "violet", who: "company", question: "Does this person work here full time?", before: "A letter with salary details", after: "Yes or no", today: true, demo: "/demo/support" },
-  { title: "Agencies and partners", examples: "Shopify apps, marketplaces, agencies", icon: "key", tone: "violet", who: "company", question: "How many customers are in Germany?", before: "An export of the customer list", after: "A range", today: true, demo: "/demo/support" },
-  { title: "Bank and insurer assistants", examples: "bunq, ING, Allianz", icon: "bank", tone: "green", who: "company", question: "Eligible for the premium account?", before: "The assistant sees the full account", after: "Yes or no, with a reason", today: true, demo: "/demo/support" },
 ];
 
 const FILTERS: [string, string, (c: Case) => boolean][] = [
   ["all", "All", () => true],
-  ["people", "A person approves", (c) => c.who === "people"],
   ["company", "A company decides", (c) => c.who === "company"],
+  ["people", "A person approves", (c) => c.who === "people"],
   ["today", "Works today", (c) => c.today],
 ];
 

@@ -47,18 +47,18 @@ export default function Page() {
       </header>
       <ol className="demo-steps" aria-label="How a demo works">
         <li><span className="demo-n">1</span><h3>Pick an app</h3><p className="small muted">Made-up companies, real Relay calls.</p></li>
-        <li><span className="demo-n">2</span><h3>Approve the question</h3><p className="small muted">Use sample data or your own.</p></li>
+        <li><span className="demo-n">2</span><h3>Ask the question</h3><p className="small muted">A policy or your own approval decides.</p></li>
         <li><span className="demo-n">3</span><h3>See what crossed</h3><p className="small muted">What the app got, and what stayed inside.</p></li>
       </ol>
 
       <section className="demo-group">
-        <h2 className="d-two">You decide. <span>You approve in a Relay window.</span></h2>
-        <Rows demos={PERSONAL} />
+        <h2 className="d-two">A company decides. <span>Its AI agent asks under its own policy.</span></h2>
+        <Rows demos={COMPANY} />
       </section>
 
       <section className="demo-group">
-        <h2 className="d-two">The company decides. <span>No window. Its own policy applies.</span></h2>
-        <Rows demos={COMPANY} />
+        <h2 className="d-two">A person decides. <span>You approve in a Relay window.</span></h2>
+        <Rows demos={PERSONAL} />
       </section>
 
       <p className="notice" style={{ marginTop: "var(--space-xl)" }}>
