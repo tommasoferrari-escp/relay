@@ -2,28 +2,34 @@
 
 **Give AI agents and apps answers, not access.**
 
-Relay is an open-source boundary between personal data and the software that wants to use it. An app or AI agent asks Relay to run a registered operation. Relay checks the grant, fetches only what the operation needs, computes privately (rules, or an isolated AI model with no tools), and releases a result only if it fits a fixed public contract and a disclosure budget. The app never receives the records.
+Relay is one hub between a company's tools and its AI agents. The company connects its tools, databases, APIs and MCP servers once, and plugs in its agents (Claude and others). Relay decides which agent may ask which registered question, releases only the minimum necessary, and keeps a log. An agent never receives the records.
 
 ```
- WHERE THE DATA LIVES              RELAY                            WHO GETS RESULTS
+ THE COMPANY'S TOOLS               RELAY                            THE COMPANY'S AI AGENTS
 
- calendar            ┐   ┌──────────────────────────────────┐   ┌  your app      (REST API)
- documents           │   │ 1 Check    grant + contract      │   │
- bank export         ├──▶│ 2 Fetch    only what is needed   │──▶├  your AI agent (MCP)
- company database    │   │ 3 Compute  rules / isolated model│   │
- company API         ┘   │ 4 Release  must fit the contract │   └  vendors, customers' assistants
+ shop, CRM, HR tool  ┐   ┌──────────────────────────────────┐   ┌  support agent  (MCP)
+ database            │   │ 1 Check    grant + contract      │   │
+ REST API            ├──▶│ 2 Fetch    only what is needed   │──▶├  sales agent    (MCP)
+ MCP server          │   │ 3 Compute  rules / isolated model│   │
+ a person's sources  ┘   │ 4 Release  must fit the contract │   └  an app         (REST API)
                          ├──────────────────────────────────┤
                          │ disclosure budget                │      { "answer": true,
                          │ audit log and receipts           │        "reason": "ok" }
                          └──────────────────────────────────┘
 ```
 
+How it works: an agent asks Relay to run a registered operation. Relay checks the grant, fetches only what the operation needs, computes privately (rules, or an isolated AI model with no tools), and releases a result only if it fits a fixed public contract and a disclosure budget.
+
 Two modes run on the same engine:
 
-- **Personal mode.** A person approves each app in a consent window. They need no Relay account. They get a private receipts page that shows every operation and lets them revoke.
-- **Company mode.** A company puts data it already holds behind the same boundary and sets the policy itself. Its AI agents, vendors and its customers' assistants get only results.
+- **Company mode (the main one).** A company puts data it already holds behind the boundary and sets the policy itself: which questions exist, and which agent may ask. Its AI agents, vendors and its customers' assistants get only results.
+- **Personal mode.** A person connects their own calendar, bank or documents and approves each app in a consent window. They need no Relay account. They get a private receipts page that shows every operation and lets them revoke.
 
-Relay is built for EU software teams that ship an AI agent or assistant which touches personal data and has to pass a privacy or security review.
+**Who it is for.** Small and mid-size companies that already run two or more AI agents on their SaaS tools. The buyer is the operations or IT lead, and adoption is meant to be self-serve. Teams that build agents are a channel, not the customer. People who connect their own data are supported from day one, as a second use.
+
+**What Relay sells.** Control, not saved integration time: one place that decides what each agent may learn. Connecting tools once for many agents is not new; existing integration hubs do it. Releasing only the minimum necessary is what Relay adds.
+
+None of this positioning has been tested with customers yet. See "Status and limits".
 
 ## Quick start (local)
 
@@ -37,8 +43,8 @@ npm run dev                  # http://localhost:3210
 
 Then:
 
-1. Open `http://localhost:3210/demo` and try the five demos. Sample data is built in.
-2. Open `http://localhost:3210/console`, create an account with the sign-up code `relay-dev`, and create an app.
+1. Open `http://localhost:3210/demo/support` for a company's AI agent, then the four personal demos at `/demo`. Sample data is built in.
+2. Open `http://localhost:3210/console`, create an account with the sign-up code `relay-dev`, and create an app ("Your company decides" for a company and its agents).
 3. Follow the quickstarts at `http://localhost:3210/docs`.
 
 Locally Relay uses an embedded database in `./.relay-data` and a fixed development key that is not secret. Do not put real data into a development server.
@@ -140,11 +146,12 @@ tests/               tests; tests/attacks holds the attack tests
 
 ## Status and limits
 
-This is a first version. It has had no outside security review. Billing is not built in.
+This is a first version. It has had no outside security review. Billing is not built in, and hosted prices are not set. No customer has used it: the focus on companies that run several AI agents was decided in December 2026 and is not validated yet.
 
 What holds today:
 
 - Answers, not access: apps and agents get results in a fixed shape.
+- A company can register checks and totals, connect its tools, and give an agent a permission with a token for MCP. Each permission has its own budget and its entries in the log.
 - Bounded disclosure: each app can learn only this much, per person, per 30 days. The budget is counted per person, per app and per operation, so approving again does not reset it.
 - Your app never holds raw data, tokens or credentials.
 - The code is open. Every release and refusal is written to a hash-chained log, and each result has a receipt.
@@ -153,7 +160,8 @@ What does not hold, stated plainly:
 
 - Relay itself can technically read tokens and data until it runs on attested servers. Attested servers are planned, not built.
 - Hidden instructions in data can still nudge a ranking inside the allowed outputs.
-- Two apps that pool their results can learn more than either alone.
+- Two apps or two agents that pool their results can learn more than either alone.
+- In company mode the budget belongs to one permission. A permission covers every check and total registered when it was created; choosing questions agent by agent is not in the console yet. Creating a new permission starts a new budget.
 - Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address, token or session id, and GitHub stores no token at all. How far the live connectors are proven: the MCP connector listed tools on four public MCP servers and read a result from one (12 November 2026). 36 of the 50 listed tools refused a made-up key at the address and in the key format Relay uses, which confirms those two things and nothing more. 36 of the 50 were also compared with the API description the tool itself publishes (OpenAPI): the paths, the way the key is sent and the place of the record agree. Nine tools publish no such description, and five did not match in full or come from a source that could not be confirmed as the vendor's. No connector has been run with a real account yet; all are tested against stand-ins that answer in the documented shape. The list is in `lib/sources/preset-list.ts`, with a `proof` mark and, where compared, a `spec` link on each tool.
 - AI operations call the configured model provider and send the person's document text in that call. Without a key they run on rules.
 - Reproducible container builds, email receipts and OAuth sign-in for MCP are not built. Agents use a bearer token bound to one grant.

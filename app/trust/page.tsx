@@ -9,7 +9,7 @@ import "../public-pages.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Trust",
-  description: "How trust in Relay is meant to work, what is stored, how disclosure is bounded, and what is not built yet.",
+  description: "What Relay protects between a company's tools and its AI agents, what is stored, how disclosure is bounded, and what is not built yet.",
 };
 
 type RedteamTest = { id: string; group: string; title: string; status: string };
@@ -89,6 +89,9 @@ const NOT_BUILT: { item: string; today: string }[] = [
   { item: "Attested servers", today: "Planned. Until then Relay itself can technically read tokens and data." },
   { item: "Reproducible container builds", today: "You cannot yet rebuild the deployed image and compare it bit for bit." },
   { item: "Outside security review", today: "Not done. This deployment is a first version." },
+  { item: "Use by customers", today: "None yet. The idea of one hub for a company's agents is untested with companies." },
+  { item: "Connectors on real accounts", today: "Not run yet. Every connector is tested against stand-ins only." },
+  { item: "Billing", today: "Not built. Hosted prices are not set." },
   { item: "Email receipts", today: "People reach their receipts through the private link shown after approval." },
   { item: "OAuth sign-in for MCP", today: "Agents use a bearer token bound to one grant." },
   { item: "Published log heads", today: "The log's latest hash is not yet published outside Relay's database." },
@@ -97,7 +100,7 @@ const NOT_BUILT: { item: string; today: string }[] = [
 const NEVER: { item: string; text: string }[] = [
   { item: "Zero disclosure", text: "Every answer reveals a little. The budget limits how much." },
   { item: "Immunity to hidden instructions", text: "Text in a person's data can still nudge a ranking inside the allowed outputs." },
-  { item: "Protection across apps", text: "The budget does not span apps. Two apps that pool results learn more." },
+  { item: "Protection across apps and agents", text: "The budget does not span them. Two agents that pool results learn more." },
   { item: "Control after release", text: "What an app does with a result afterwards is outside Relay." },
   { item: "A legal shield", text: "Data protection law still applies, and your responsibility does not move to Relay." },
   { item: "A log nobody can roll back", text: "Someone with database access and an old copy could restore it unnoticed." },
@@ -120,12 +123,12 @@ export default async function TrustPage() {
     <Site active="/trust">
       <header className="page-head">
         <h1>What Relay protects, and what not</h1>
-        <p className="lede">One small, fixed pipeline sits between private data and every app or agent.</p>
+        <p className="lede">One small, fixed pipeline sits between a company&apos;s tools and every agent that asks.</p>
         <div className="notice">
           <Icon name="alert" />
           <p>
-            <b>Where it stands.</b> The code is open and the limits are enforced in code. This is a first version: no outside security review, and Relay itself can technically read
-            tokens and data.
+            <b>Where it stands.</b> The code is open and the limits are enforced in code. This is a first version: no outside security review, no customer has used it yet, and
+            Relay itself can technically read tokens and data.
           </p>
         </div>
       </header>

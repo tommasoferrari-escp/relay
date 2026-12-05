@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 };
 
 const TOC: [string, string][] = [
-  ["start", "Start here"],
+  ["quickstart-company", "Start: a company and its agents"],
+  ["start", "Personal quickstart"],
   ["concepts", "Terms and secrets"],
-  ["quickstart-company", "Company quickstart"],
   ["api", "API reference"],
   ["sdk", "Browser SDK"],
   ["branding", "Branding"],
@@ -459,7 +459,7 @@ export default function DocsPage() {
     <Site active="/docs">
       <header className="page-head">
         <h1>Developer docs</h1>
-        <p className="lede">Relay answers fixed questions about private data, so your app never holds the data.</p>
+        <p className="lede">Relay sits between a company&apos;s tools and its AI agents. Agents get checked answers, never the records.</p>
         <p className="small muted">
           In snippets, <code>https://YOUR-RELAY</code> is your Relay deployment and <code>rk_...</code> is your app's API key.
         </p>
@@ -474,10 +474,50 @@ export default function DocsPage() {
         </nav>
 
         <div className="read">
-          {/* ---------- start here (the personal-mode quickstart) ---------- */}
+          {/* ---------- quickstart company ---------- */}
+          <section className="flow" id="quickstart-company">
+            <h2>Start here: a company and its agents</h2>
+            <p className="lede">Connect your tools once, then decide which questions each AI agent may ask.</p>
+
+            <ol className="numbered procedure">
+              <li className="flow">
+                <h3>Create a company app</h3>
+                <p>In <Link href="/console">the console</Link>, choose "Your company decides". Copy the API key.</p>
+              </li>
+              <li className="flow">
+                <h3>Connect your data</h3>
+                <p>Data tab: add a database, an API, an MCP server or a <a href="#connectors">tool from the list</a>. Or skip this and use the built-in <code>sample</code> connector.</p>
+              </li>
+              <li className="flow">
+                <h3>Register checks and totals</h3>
+                <p>Questions tab: paste the <a href="#config">definitions</a> or load the example, then "Save questions". Or send them from your server.</p>
+                <Code>{S.putConfig}</Code>
+              </li>
+              <li className="flow">
+                <h3>Create a permission</h3>
+                <p>Access tab: a name, the kinds of question, and 1 to 365 days (default 90), then "Create permission".</p>
+                <p className="small muted">It covers every check and total registered at that moment, pinned by hash. Changed a definition? Create a new permission.</p>
+              </li>
+              <li className="flow">
+                <h3>Ask a check</h3>
+                <Code>{S.check}</Code>
+                <Code>{S.checkRes}</Code>
+              </li>
+              <li className="flow">
+                <h3>Give an agent a token</h3>
+                <p>Press "Get agent token" next to the permission, or call the API. A new token retires the old one.</p>
+                <Code>{S.agentToken}</Code>
+                <p className="label">Add it to Claude Code</p>
+                <Code>{S.claude}</Code>
+              </li>
+            </ol>
+            <p className="small muted">The agent gets one tool per operation in the grant. It cannot read the records. "End access" in the console stops the permission and its token.</p>
+          </section>
+
+          {/* ---------- the personal-mode quickstart ---------- */}
           <section className="flow" id="start">
-            <h2>Start here</h2>
-            <p className="lede">Four steps to a first answer. No account? Try the <Link href="/playground">playground</Link>.</p>
+            <h2>Personal quickstart</h2>
+            <p className="lede">A person approves your app in a window. No account? Try the <Link href="/playground">playground</Link>.</p>
 
             <ol className="numbered procedure" id="quickstart-personal">
               <li className="flow">
@@ -523,7 +563,7 @@ export default function DocsPage() {
           <section className="flow" id="concepts">
             <h2>Terms and secrets</h2>
             <dl className="terms">
-              <div><dt>App</dt><dd>Your product in the console. One API key, one mode: personal or company.</dd></div>
+              <div><dt>App</dt><dd>A company&apos;s hub, or a product that asks people. One API key, one mode: company or personal.</dd></div>
               <div><dt>Operation</dt><dd>One of five fixed kinds of question. The console calls it a question.</dd></div>
               <div><dt>Contract</dt><dd>An operation's public rules: input, output, limits. See <Link href="/contracts">Contracts</Link>.</dd></div>
               <div><dt>Definition</dt><dd>What you register in advance: a candidate set, check, total or profile form.</dd></div>
@@ -543,46 +583,6 @@ export default function DocsPage() {
                 </tbody>
               </table>
             </div>
-          </section>
-
-          {/* ---------- quickstart company ---------- */}
-          <section className="flow" id="quickstart-company">
-            <h2>Company quickstart</h2>
-            <p className="lede">Your company keeps its data and decides which questions agents may ask.</p>
-
-            <ol className="numbered procedure">
-              <li className="flow">
-                <h3>Create a company app</h3>
-                <p>In <Link href="/console">the console</Link>, choose "Your company decides". Copy the API key.</p>
-              </li>
-              <li className="flow">
-                <h3>Connect your data</h3>
-                <p>Data tab: add a Postgres database or a REST API. Or skip this and use the built-in <code>sample</code> connector.</p>
-              </li>
-              <li className="flow">
-                <h3>Register checks and totals</h3>
-                <p>Questions tab: paste the <a href="#config">definitions</a> or load the example, then "Save questions". Or send them from your server.</p>
-                <Code>{S.putConfig}</Code>
-              </li>
-              <li className="flow">
-                <h3>Create a permission</h3>
-                <p>Access tab: a name, the kinds of question, and 1 to 365 days (default 90), then "Create permission".</p>
-                <p className="small muted">It covers every check and total registered at that moment, pinned by hash. Changed a definition? Create a new permission.</p>
-              </li>
-              <li className="flow">
-                <h3>Ask a check</h3>
-                <Code>{S.check}</Code>
-                <Code>{S.checkRes}</Code>
-              </li>
-              <li className="flow">
-                <h3>Give an agent a token</h3>
-                <p>Press "Get agent token" next to the permission, or call the API. A new token retires the old one.</p>
-                <Code>{S.agentToken}</Code>
-                <p className="label">Add it to Claude Code</p>
-                <Code>{S.claude}</Code>
-              </li>
-            </ol>
-            <p className="small muted">The agent gets one tool per operation in the grant. It cannot read the records. "End access" in the console stops the permission and its token.</p>
           </section>
 
           {/* ---------- API ---------- */}
