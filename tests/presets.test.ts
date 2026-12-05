@@ -56,6 +56,7 @@ describe("The preset list", () => {
       expect(p.id).toMatch(/^[a-z0-9-]{2,30}$/);
       expect(() => assertPublicHostname(hostFor(p))).not.toThrow();
       expect(p.docs).toMatch(/^https:\/\//);
+      if (p.spec) expect(p.spec).toMatch(/^https:\/\//);
       expect(p.auth.length).toBeGreaterThan(0);
       expect(p.auth.some((h) => h.value.includes("{token}")) || !!p.exchange).toBe(true);
       expect(!!p.account).toBe(p.host.includes("{account}"));
@@ -122,14 +123,24 @@ describe("Presets through a check", () => {
   const DAY = 86_400_000;
 
   it("Zendesk: answers yes or no about one ticket, with the agent's email and token as Basic auth", async () => {
-    const ask = await company({ preset: "zendesk", account: "acme", user: USER }, { path: "/tickets/{id}.json", params: ID, conditions: [{ field: "status", op: "in", value: ["solved", "closed"], fail: "still_open" }] });
-    serve((c) => (c.url.hostname === "acme.zendesk.com" ? reply({ ticket: { id: 35436, status: c.url.pathname.endsWith("/1.json") ? "solved" : "open", subject: "Refund for Jane Doe" } }) : undefined));
+    const ask = await company({ preset: "zendesk", account: "acme", user: USER }, { path: "/tickets/{id}", params: ID, conditions: [{ field: "status", op: "in", value: ["solved", "closed"], fail: "still_open" }] });
+    serve((c) => (c.url.hostname === "acme.zendesk.com" ? reply({ ticket: { id: 35436, status: c.url.pathname.endsWith("/1") ? "solved" : "open", subject: "Refund for Jane Doe" } }) : undefined));
     const yes = await ask({ id: "1" });
     expect(yes.result).toEqual({ answer: true, reason: "ok" });
     expect((await ask({ id: "2" })).result).toEqual({ answer: false, reason: "still_open" });
     expect(JSON.stringify(yes)).not.toContain("Jane");
-    expect(calls[0].url.pathname).toBe("/api/v2/tickets/1.json");
+    expect(calls[0].url.pathname).toBe("/api/v2/tickets/1");
     expect(Buffer.from(calls[0].headers.authorization.slice(6), "base64").toString()).toBe(`${USER}/token:${TOKEN}`);
+  });
+
+  it("turns exactly the time fields the tools' own descriptions list as unix seconds", () => {
+    const seconds = (id: string) => PRESETS.find((p) => p.id === id)!.seconds!;
+    // Chargebee marks these as unix-time on subscriptions, customers and invoices; billing_date is a day of the month.
+    for (const k of ["created_at", "current_term_end", "trial_start", "start_date", "pause_date", "resume_date", "due_since", "apply_till", "date", "due_date", "expected_payment_date", "txn_date", "cn_date", "date_from", "date_to", "vat_number_validated_time"]) expect(seconds("chargebee").test(k), k).toBe(true);
+    for (const k of ["billing_date", "due_invoices_count", "resource_version", "net_term_days", "amount_to_collect"]) expect(seconds("chargebee").test(k), k).toBe(false);
+    for (const k of ["created_at", "waiting_since", "due_at"]) expect(seconds("front").test(k), k).toBe(true);
+    expect(seconds("zendesk").test("generated_timestamp")).toBe(true);
+    expect(seconds("zendesk").test("created_at")).toBe(false);
   });
 
   it("Chargebee: reads times given in seconds, so date conditions work", async () => {
@@ -257,7 +268,7 @@ describe("Presets through a check", () => {
 
   it("sends a key exactly as it was given, whatever characters it has", async () => {
     const odd = "sk$&-$'-{user}-$1-" + "z".repeat(12);
-    const ask = await company({ preset: "zendesk", account: "acme", user: USER, token: odd }, { path: "/users/{id}.json", params: ID, conditions: [{ field: "suspended", op: "is_false", fail: "suspended" }] });
+    const ask = await company({ preset: "zendesk", account: "acme", user: USER, token: odd }, { path: "/users/{id}", params: ID, conditions: [{ field: "suspended", op: "is_false", fail: "suspended" }] });
     serve(() => reply({ user: { id: 1, suspended: false } }));
     expect((await ask({ id: "1" })).result).toEqual({ answer: true, reason: "ok" });
     expect(Buffer.from(calls[0].headers.authorization.slice(6), "base64").toString()).toBe(`${USER}/token:${odd}`);

@@ -1033,10 +1033,10 @@ export default function DocsPage() {
               </div>
             </Fold>
             <Fold title="Tools on the list">
-              <p>Each tool was written from its public API reference. "Confirmed" means the live service refused a made-up key at this address on 12 November 2026, so the address and the way the key is sent are right. No tool on this list has been run with a real account yet.</p>
+              <p>Each tool was written from its public API reference. "Confirmed" means the live service refused a made-up key at this address on 12 November 2026, so the address and the way the key is sent are right. "Matches the description" means the paths, the way the key is sent and the place of the record agree with the API description the tool itself publishes, compared on 12 November 2026. No tool on this list has been run with a real account yet.</p>
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Tool</th><th>Records a check can read</th><th>Needs</th><th>Address and key format</th></tr></thead>
+                  <thead><tr><th>Tool</th><th>Records a check can read</th><th>Needs</th><th>Address and key format</th><th>Record shape</th></tr></thead>
                   <tbody>
                     {presetCards().map((p) => (
                       <tr key={p.id}>
@@ -1044,6 +1044,7 @@ export default function DocsPage() {
                         <td>{p.paths.map((path) => <div key={path}><code>{path}</code></div>)}</td>
                         <td>{[p.account?.label, p.user?.label, p.credential].filter(Boolean).join(", ")}</td>
                         <td>{p.proof === "docs" ? "From the reference" : p.proof === "wire" ? "Confirmed" : "Run live"}</td>
+                        <td>{p.spec ? <a href={p.spec}>Matches the description</a> : "Not compared"}</td>
                       </tr>
                     ))}
                   </tbody>

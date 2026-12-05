@@ -11,7 +11,7 @@ import { addConnectorAction, createPolicyGrantAction, deleteConnectorAction, min
 import { Icon, type IconName } from "../../../components/Icon";
 import { ActionForm, ConfigEditor, TryIt } from "../../Forms";
 import { PresetFields } from "../../Presets";
-import { PROOF_TEXT, presetCards } from "@/lib/sources/presets";
+import { PROOF_TEXT, SPEC_TEXT, presetCards } from "@/lib/sources/presets";
 
 const EVENT_TONE: Record<string, string> = { "operation.released": "ok", "grant.approved": "ok", "operation.refused": "bad", "operation.blocked": "bad", "grant.declined": "bad", "grant.revoked": "bad" };
 /** Plain names for what the log records. The recorded name stays next to it in small type. */
@@ -261,7 +261,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 </div>
                 <div className="stack"><h3>Add a tool from the list</h3>
                   <ActionForm action={addConnectorAction} submit="Add tool" tone="plain" hidden={{ ...hidden, type: "preset" }} result="connector">
-                    <PresetFields presets={presetCards()} proof={PROOF_TEXT} />
+                    <PresetFields presets={presetCards()} proof={PROOF_TEXT} spec={SPEC_TEXT} />
                   </ActionForm>
                 </div>
                 <div className="stack"><h3>Add an MCP server</h3>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PresetCard, Proof } from "@/lib/sources/presets";
 
 /** The fields for one tool from the preset list. Which extra fields show depends on the tool: some need an account name, some a second credential. */
-export function PresetFields({ presets, proof }: { presets: PresetCard[]; proof: Record<Proof, string> }) {
+export function PresetFields({ presets, proof, spec }: { presets: PresetCard[]; proof: Record<Proof, string>; spec: string }) {
   const first = presets[0]?.id ?? "";
   const [id, setId] = useState(first);
   const select = useRef<HTMLSelectElement>(null);
@@ -31,6 +31,7 @@ export function PresetFields({ presets, proof }: { presets: PresetCard[]; proof:
       <p className="small muted">
         A check reads one record, for example <code>{p.example}</code>.{" "}
         {proof[p.proof]}{" "}
+        {p.spec && <>{spec}{" "}</>}
         <a href={p.docs} target="_blank" rel="noreferrer">API reference</a>
       </p>
     </>

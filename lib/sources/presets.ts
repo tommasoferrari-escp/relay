@@ -57,6 +57,12 @@ export type Preset = {
    * address and understood how the key is sent (it refused a made-up key). "live": a check ran against the real service.
    */
   proof?: Proof;
+  /**
+   * The tool's own published API description (OpenAPI) that this entry was compared with: the path exists and is read with GET,
+   * the description declares the way the key is sent, and the record sits where `at` and `lift` say. It proves the entry agrees
+   * with what the tool publishes, not that a real account answers that way.
+   */
+  spec?: string;
 };
 export type Proof = "docs" | "wire" | "live";
 
@@ -176,9 +182,9 @@ export async function presetRecord(secret: PresetSecret, registered: string, pat
 }
 
 /** What the console and the docs show about a preset. No function or pattern in it, so it can be handed to the browser. */
-export type PresetCard = { id: string; name: string; group: PresetGroup; account?: Preset["account"]; user?: Preset["user"]; credential: string; example: string; paths: string[]; docs: string; proof: Proof };
+export type PresetCard = { id: string; name: string; group: PresetGroup; account?: Preset["account"]; user?: Preset["user"]; credential: string; example: string; paths: string[]; docs: string; proof: Proof; spec?: string };
 export const presetCards = (): PresetCard[] =>
-  PRESETS.map((p) => ({ id: p.id, name: p.name, group: p.group, account: p.account, user: p.user, credential: p.credential, example: p.objects[0].path, paths: p.objects.map((o) => o.path), docs: p.docs, proof: p.proof ?? "docs" }));
+  PRESETS.map((p) => ({ id: p.id, name: p.name, group: p.group, account: p.account, user: p.user, credential: p.credential, example: p.objects[0].path, paths: p.objects.map((o) => o.path), docs: p.docs, proof: p.proof ?? "docs", spec: p.spec }));
 /** How many different tools the list covers. A tool with one entry per region counts once. */
 export const presetToolCount = (): number => new Set(PRESETS.map((p) => p.name.replace(/ \((US|EU)\)$/, ""))).size;
 export const PROOF_TEXT: Record<Proof, string> = {
@@ -186,3 +192,4 @@ export const PROOF_TEXT: Record<Proof, string> = {
   wire: "The live service answered at this address and refused a made-up key, so the address and key format are right. Not yet run with a real key.",
   live: "Run against the live service.",
 };
+export const SPEC_TEXT = "Its address, key format and record shape match the API description the tool publishes.";
