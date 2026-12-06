@@ -83,7 +83,7 @@ export default function Home() {
           <div className="d-who" data-reveal="group">
             <Link href="/demo/support"><Icon name="database" /><h3>I run operations or IT</h3><p>Your agents work without reading your records.</p><span>See the agent demo<Icon name="arrow" className="s" /></span></Link>
             <Link href="/docs"><Icon name="key" /><h3>I build agents</h3><p>One address and token over MCP.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
-            <Link href="/demo"><Icon name="person" /><h3>It&apos;s my own data</h3><p>Approve each app yourself, and stop any time.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/use-cases#people"><Icon name="person" /><h3>It&apos;s my own data</h3><p>Approve each app yourself, and stop any time.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
           </div>
         </section>
 

@@ -7,7 +7,7 @@ import { UseCases } from "./UseCases";
 import "../home.css";
 import "../motion.css";
 
-export const metadata: Metadata = { title: "Use cases", description: "Where one answer is enough: uses for Relay, from AI support, sales and HR agents to renting and scheduling." };
+export const metadata: Metadata = { title: "Use cases", description: "Six uses for Relay, one per team: what each AI agent learns from your tools, and what stays inside." };
 
 export default function Page() {
   return (
@@ -15,9 +15,9 @@ export default function Page() {
       <div className="d-shell">
         <header className="d-hero">
           <h1>Where one answer<br />is enough</h1>
-          <p className="d-sub">What each AI agent needs to know about your records, and nothing more.</p>
+          <p className="d-sub">Six teams, the tools they use, and the one answer each agent needs.</p>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo/support" className="btn primary big">Try the agent demo</Link>
+            <Link href="/demo/support" className="btn primary big">Try the live demo</Link>
             <Link href="/playground" className="btn big">Open the playground</Link>
           </div>
         </header>
@@ -52,19 +52,26 @@ export default function Page() {
         </section>
 
         <section className="d-sec" id="list">
-          <h2 className="d-two">The uses. <span>Company names are examples, not customers.</span></h2>
+          <h2 className="d-two">One use per team. <span>Tool names are examples, not partners.</span></h2>
           <UseCases />
+          <p className="small muted">The answers shown are examples. None of this is validated with customers yet.</p>
         </section>
 
-        <section className="d-sec">
+        <section className="d-sec" id="people">
           <h2 className="d-two">People can approve too. <span>One approval lasts up to 90 days. Stop any time.</span></h2>
           <div className="d-tray"><Lasting /></div>
+          <div className="row" style={{ justifyContent: "center" }}>
+            <Link href="/demo/rent" className="btn">Renting demo</Link>
+            <Link href="/demo/loan" className="btn">Loan demo</Link>
+            <Link href="/demo/insurance" className="btn">Insurance demo</Link>
+            <Link href="/demo/booking" className="btn">Booking demo</Link>
+          </div>
         </section>
 
         <section className="d-end">
-          <h2>Have a use we missed?</h2>
+          <h2>Want to try your own tools?</h2>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/playground" className="btn primary big">Try it in the playground</Link>
+            <Link href="/console" className="btn primary big">Open the console</Link>
             <Link href="/docs" className="btn big">Read the docs</Link>
           </div>
         </section>
