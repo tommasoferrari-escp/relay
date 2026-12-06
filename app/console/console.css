@@ -77,7 +77,7 @@ pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .c-meter > span { display: block; height: 100%; background: var(--color-ok); }
 @media (min-width: 60rem) {
   .c-layout { grid-template-columns: 12.5rem minmax(0, 1fr); }
-  .c-tabs { flex-direction: column; overflow: visible; border-bottom: 0; padding: 0; margin: 0; position: sticky; top: var(--space-lg); }
+  .c-tabs { flex-direction: column; overflow: visible; border-bottom: 0; padding: 0; margin: 0; position: sticky; top: calc(var(--bar-h) + var(--space-lg)); }
   .c-tabs > a.c-tabs-progress { display: grid; gap: var(--space-xs); min-height: 0; margin-top: var(--space-md); padding: var(--space-md) var(--space-sm) var(--space-sm); border-top: 1px solid var(--color-rule); border-radius: 0; font-size: var(--text-sm); font-weight: 400; white-space: normal; }
   .c-tabs > a.c-tabs-progress:hover { background: none; }
 }

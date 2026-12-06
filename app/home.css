@@ -56,9 +56,9 @@
 .d-hero > :nth-child(2) { animation-delay: 80ms; } .d-hero > :nth-child(3) { animation-delay: 160ms; } .d-hero > :nth-child(4) { animation-delay: 240ms; } .d-hero > :nth-child(5) { animation-delay: 320ms; }
 .d-new { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); color: var(--color-ink-2); padding: 4px 12px 4px 4px; border: 1px solid var(--color-rule); border-radius: 999px; }
 .d-new b { font-weight: 500; font-size: var(--text-xs); padding: 1px 8px; border-radius: 999px; background: var(--color-paper-3); color: var(--color-ink); }
-.d-hero h1 { font-size: clamp(2.5rem, 5.2vw + 0.6rem, 5.25rem); line-height: 1.02; max-width: none; }
+.d-hero h1 { font-size: clamp(2.5rem, 5.2vw + 0.6rem, 5.25rem); line-height: 1.16; max-width: none; }
 .d-sub { font-size: clamp(1.0625rem, 0.4vw + 1rem, 1.3125rem); color: var(--color-muted); max-width: 36ch; line-height: 1.45; }
-.d-rot { --rot-bg: var(--color-accent-soft); --rot-fg: var(--color-accent-text); display: inline-grid; justify-items: start; vertical-align: baseline; box-sizing: border-box; padding: 0.02em 0.25em 0.08em; border-radius: 0.24em; background: var(--rot-bg); overflow: hidden; transition: width 520ms var(--ease-out), background-color 520ms var(--ease-out); }
+.d-rot { --rot-bg: var(--color-accent-soft); --rot-fg: var(--color-accent-text); display: inline-grid; justify-items: start; vertical-align: baseline; box-sizing: border-box; padding: 0 0.25em 0.04em; border-radius: 0.24em; line-height: 1.08; background: var(--rot-bg); overflow: hidden; transition: width 520ms var(--ease-out), background-color 520ms var(--ease-out); }
 .d-rot.tone-blue { --rot-bg: var(--color-cool-soft); --rot-fg: var(--color-cool); }
 .d-rot.tone-green { --rot-bg: var(--color-ok-soft); --rot-fg: var(--color-ok); }
 .d-rot.tone-violet { --rot-bg: var(--color-violet-soft); --rot-fg: var(--color-violet); }
@@ -146,7 +146,7 @@
 .d-who a > span { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 0.9375rem; color: var(--color-ink); margin-top: 8px; }
 
 .d-end { text-align: center; display: grid; gap: var(--space-lg); justify-items: center; padding: clamp(80px, 11vw, 150px) 0; }
-.d-end h2 { font-size: clamp(2.25rem, 4vw + 0.6rem, 4.25rem); max-width: 16ch; line-height: 1.02; }
+.d-end h2 { font-size: clamp(2.25rem, 4vw + 0.6rem, 4.25rem); max-width: 16ch; line-height: 1.1; }
 @media (prefers-reduced-motion: reduce) { .d-hero > *, .d-hero-tray, .d-msg, .d-step-bar { animation: none; } .d-step-bar { display: none; } }
 
 /* Promises, developers, pricing */
