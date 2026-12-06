@@ -9,6 +9,8 @@ export const SCHEMA: string[] = [
      config jsonb not null default '{}'::jsonb, created_at double precision not null)`,
   `create index if not exists apps_key on apps (key_hash)`,
   `alter table apps add column if not exists branding jsonb not null default '{}'::jsonb`,
+  // A company's own switch for field lookups. Off unless the company turns it on in the console.
+  `alter table apps add column if not exists allow_fields boolean not null default false`,
   `create table if not exists subjects (
      id text primary key, app_id text not null, external_ref text not null, receipt_hash text not null,
      created_at double precision not null, unique (app_id, external_ref))`,

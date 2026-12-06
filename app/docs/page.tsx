@@ -230,6 +230,22 @@ const S = {
     }
   }
 }`,
+  lookupCall: String.raw`// input: the lookup and its parameters. There is no way to name a field.
+{ "lookup": "order-status", "params": { "order_id": "NW-1001" } }
+// result: always the registered fields. A value that does not fit its type is null.
+{ "found": true, "fields": { "delivery_date": "2026-11-30", "status": "delivered" } }`,
+  lookupDef: String.raw`"lookups": {
+  "order-status": {
+    "title": "Order status and delivery date",
+    "connector": "sample",
+    "query": "select status, delivered_at from demo_orders where order_id = $1",
+    "params": { "order_id": { "pattern": "NW-[0-9]{4}" } },
+    "fields": {
+      "status": { "from": "status", "type": "enum", "values": ["processing", "shipped", "delivered", "returned"] },
+      "delivery_date": { "from": "delivered_at", "type": "date" }
+    }
+  }
+}`,
   checkCall: String.raw`// input
 { "check": "order-refundable", "params": { "order_id": "NW-1001", "customer_id": "C-204" } }
 // result when every condition passes
@@ -378,6 +394,8 @@ const ERRORS: { group: string; rows: [string, string, string][] }[] = [
       ["unknown_aggregate", "404", "aggregate: total not registered."],
       ["unknown_profile", "404", "profile: form not registered."],
       ["unknown_check", "404", "check: check not registered."],
+      ["unknown_lookup", "404", "lookup: lookup not registered."],
+      ["fields_off", "403", "lookup: the company has not switched on field lookups, or switched them off."],
       ["no_source", "409", "The person has not connected the kind of source needed."],
       ["source_unavailable", "400 or 502", "A live source could not be read: access to a calendar, bank or Stripe account ended, or the company database, API or MCP server failed."],
       ["feed_unreachable", "400", "A live calendar address could not be read or returned no calendar."],
@@ -576,7 +594,7 @@ export default function DocsPage() {
             <h2>Terms and secrets</h2>
             <dl className="terms">
               <div><dt>App</dt><dd>A company&apos;s hub, or a product that asks people. One API key, one mode: company or personal.</dd></div>
-              <div><dt>Operation</dt><dd>One of five fixed kinds of question. The console calls it a question.</dd></div>
+              <div><dt>Operation</dt><dd>One of six fixed kinds of question. The console calls it a question.</dd></div>
               <div><dt>Contract</dt><dd>An operation's public rules: input, output, limits. See <Link href="/contracts">Contracts</Link>.</dd></div>
               <div><dt>Definition</dt><dd>What you register in advance: a candidate set, check, total or profile form.</dd></div>
               <div><dt>Grant</dt><dd>Permission to run named operations: a person's approval, or what a company allows one agent.</dd></div>
@@ -842,7 +860,7 @@ export default function DocsPage() {
           {/* ---------- config ---------- */}
           <section className="flow" id="config">
             <h2>Configuration</h2>
-            <p>Four sections, each mapping an ID to a definition. Register them in the console or with <code>PUT /api/v1/config</code>.</p>
+            <p>Five sections, each mapping an ID to a definition. Register them in the console or with <code>PUT /api/v1/config</code>.</p>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Section</th><th>Operation</th><th>Mode</th><th>Size</th></tr></thead>
@@ -851,6 +869,7 @@ export default function DocsPage() {
                   <tr><td><a href="#config-check"><code>checks</code></a></td><td><code>check</code></td><td>Company</td><td>1 to 15 conditions, up to 4 parameters</td></tr>
                   <tr><td><a href="#config-personal-total"><code>aggregates</code></a></td><td><code>aggregate</code></td><td>Personal or <a href="#config-company-total">company</a></td><td>2 to 7 boundaries</td></tr>
                   <tr><td><a href="#config-profile"><code>profiles</code></a></td><td><code>profile</code></td><td>Personal</td><td>1 to 8 attributes, 2 to 12 options each</td></tr>
+                  <tr><td><a href="#config-lookup"><code>lookups</code></a></td><td><code>lookup</code></td><td>Company, off by default</td><td>1 to 5 fields, up to 4 parameters</td></tr>
                 </tbody>
               </table>
             </div>
@@ -913,6 +932,35 @@ export default function DocsPage() {
                   </tbody>
                 </table>
               </div>
+            </Fold>
+
+            <h3 id="config-lookup">Lookup (off by default)</h3>
+            <p>Returns a short, fixed list of fields from one record. Switch it on per company under Settings in the console.</p>
+            <p className="small muted">New, and not yet reviewed by a second person. With it on, an agent receives field values, not only yes or no.</p>
+            <Code>{S.lookupCall}</Code>
+            <Fold title="Definition and rules">
+              <Code>{S.lookupDef}</Code>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>connector</code>, <code>query</code>, <code>path</code>, <code>tool</code>, <code>params</code></td><td>As for a <a href="#config-check">check</a>.</td></tr>
+                    <tr><td><code>fields</code></td><td>1 to 5. The name is what the agent sees; <code>from</code> is the column or dotted path in the record.</td></tr>
+                    <tr><td><code>type: "enum"</code></td><td>2 to 16 <code>values</code> you list. A record value that is not one of them is released as <code>null</code>.</td></tr>
+                    <tr><td><code>type: "boolean"</code></td><td><code>true</code> or <code>false</code>.</td></tr>
+                    <tr><td><code>type: "date"</code></td><td>The day only, as <code>YYYY-MM-DD</code> (UTC), from 1970 to 2099.</td></tr>
+                    <tr><td><code>type: "number"</code></td><td>Needs <code>min</code>, <code>max</code> and <code>step</code>, at most 65,535 possible values. Rounded to the step; outside the range is <code>null</code>.</td></tr>
+                    <tr><td>Width</td><td>One answer may carry 64 bits. A wider definition is refused with <code>invalid_config</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul>
+                <li>There is no text type. Text, objects and lists in a record are never released.</li>
+                <li>A request cannot name fields. The list is fixed when you save the definition.</li>
+                <li>Each answer is charged at its full width to the agent's lookup budget, and logged with the values released.</li>
+                <li>The switch is in the console only. An API key cannot turn it on. Off stops every lookup at once.</li>
+                <li>An agent gets a lookup only when you tick it for that agent.</li>
+              </ul>
             </Fold>
 
             <h3 id="config-personal-total">Personal total</h3>

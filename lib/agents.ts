@@ -20,7 +20,7 @@ import { remaining } from "./ledger";
  */
 export const MAX_AGENTS = 10;
 const PERIOD = 30 * DAY_MS;
-const AGENT_OPS = ["check", "aggregate"] as const;
+const AGENT_OPS = ["check", "aggregate", "lookup"] as const;
 
 export type Budget = { bits_left: number; calls_left: number; resets_at: string };
 export type Agent = {
@@ -29,6 +29,8 @@ export type Agent = {
   /** The grant it asks under now, or its last one. */
   grant: Grant | null;
   checks: string[]; aggregates: string[];
+  /** Field lists it may read from one record. Empty unless the company switched lookups on and ticked one. */
+  lookups: string[];
   /** Questions that changed after this agent was given them. They are refused until its questions are saved again. */
   stale: string[];
   has_token: boolean; address: string; ended_at: number | null;
@@ -50,16 +52,17 @@ function view(row: Row, grants: GrantRow[], app: App, now: number): Agent {
   const mine = grants.filter((g) => g.subject_id === row.id).sort((a, b) => b.created_at - a.created_at);
   const live = mine.find((g) => !g.revoked_at && g.expires_at > now);
   const latest = live ?? mine[0] ?? null;
-  const checks = Object.keys(latest?.params.checks ?? {}), aggregates = Object.keys(latest?.params.aggregates ?? {});
+  const checks = Object.keys(latest?.params.checks ?? {}), aggregates = Object.keys(latest?.params.aggregates ?? {}), lookups = Object.keys(latest?.params.lookups ?? {});
   const stale = [
     ...checks.filter((id) => !app.config.checks?.[id] || defHash(app.config.checks[id]) !== latest!.params.checks![id]),
     ...aggregates.filter((id) => !app.config.aggregates?.[id] || defHash(app.config.aggregates[id]) !== latest!.params.aggregates![id]),
+    ...lookups.filter((id) => !app.config.lookups?.[id] || defHash(app.config.lookups[id]) !== latest!.params.lookups![id]),
   ];
   const slug = row.external_ref.slice("agent:".length);
   const { has_token, ...grant } = latest ?? ({ has_token: false } as GrantRow);
   return {
     id: row.id, slug, name: latest?.label || slug, created_at: row.created_at, status: live ? "active" : "removed",
-    grant: latest ? (grant as Grant) : null, checks, aggregates, stale, has_token: !!live && has_token, address: agentAddress(row.id),
+    grant: latest ? (grant as Grant) : null, checks, aggregates, lookups, stale, has_token: !!live && has_token, address: agentAddress(row.id),
     ended_at: live ? null : mine.reduce<number | null>((m, g) => Math.max(m ?? 0, g.revoked_at ?? g.expires_at), null),
   };
 }
@@ -85,27 +88,30 @@ export async function agentBudget(agent: Pick<Agent, "id" | "created_at">): Prom
   return out;
 }
 
-type Selection = { checks?: unknown; aggregates?: unknown; days?: number };
+type Selection = { checks?: unknown; aggregates?: unknown; lookups?: unknown; days?: number };
 const idList = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.map(String))] : []);
 
 /**
  * The questions are named one by one. Nothing is granted by default: an agent with no question named gets no grant at all,
  * and a question that is not registered is refused before anything is stored.
  */
-function chosen(app: App, sel: Selection): { checks: string[]; aggregates: string[] } {
-  const checks = idList(sel.checks), aggregates = idList(sel.aggregates);
-  if (!checks.length && !aggregates.length) throw bad("no_questions", "Choose at least one question this agent may ask");
+function chosen(app: App, sel: Selection): { checks: string[]; aggregates: string[]; lookups: string[] } {
+  const checks = idList(sel.checks), aggregates = idList(sel.aggregates), lookups = idList(sel.lookups);
+  if (!checks.length && !aggregates.length && !lookups.length) throw bad("no_questions", "Choose at least one question this agent may ask");
   for (const id of checks) if (!app.config.checks?.[id]) throw bad("unknown_id", `checks "${id}" is not registered`);
   for (const id of aggregates) {
     if (!app.config.aggregates?.[id]) throw bad("unknown_id", `aggregates "${id}" is not registered`);
     if (app.config.aggregates[id].kind !== "company") throw bad("unknown_id", `aggregates "${id}" is not a company total`);
   }
-  return { checks, aggregates };
+  // Field lists need the company's own switch. While it is off, none can be given to an agent.
+  if (lookups.length && app.allow_fields !== true) throw denied("fields_off", "Switch on field lookups in Settings first");
+  for (const id of lookups) if (!app.config.lookups?.[id]) throw bad("unknown_id", `lookups "${id}" is not registered`);
+  return { checks, aggregates, lookups };
 }
 async function grantFor(app: App, agent: { id: string }, name: string, sel: Selection): Promise<Grant> {
-  const { checks, aggregates } = chosen(app, sel);
-  const operations = [...(checks.length ? ["check"] : []), ...(aggregates.length ? ["aggregate"] : [])];
-  return createPolicyGrant(app, { label: name, operations, ...(checks.length ? { checks } : {}), ...(aggregates.length ? { aggregates } : {}), days: sel.days ?? 90 }, { id: agent.id });
+  const { checks, aggregates, lookups } = chosen(app, sel);
+  const operations = [...(checks.length ? ["check"] : []), ...(aggregates.length ? ["aggregate"] : []), ...(lookups.length ? ["lookup"] : [])];
+  return createPolicyGrant(app, { label: name, operations, ...(checks.length ? { checks } : {}), ...(aggregates.length ? { aggregates } : {}), ...(lookups.length ? { lookups } : {}), days: sel.days ?? 90 }, { id: agent.id });
 }
 
 /** An identity counts while it is active, and for one budget period after it was removed. */

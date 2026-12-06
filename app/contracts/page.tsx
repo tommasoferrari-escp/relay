@@ -36,6 +36,7 @@ const COST: Record<string, string> = {
   rank_options: "The cost is the number of bits needed to name an ordered pick of top_k options out of the registered set. The top 3 of 8 options cost 8.4 bits. The top 3 of 20 cost 12.74 bits.",
   check: "The cost depends on how many different answers the check can give: ok, not_found, and one code per registered failure. A check with three failure codes has five possible answers and costs 2.33 bits.",
   aggregate: "The cost depends on how many ranges the total has. Four boundaries make five ranges, which cost 2.33 bits. In company mode the extra answer \"too few to show\" counts as one more possibility.",
+  lookup: "The cost is charged at the widest the registered fields can be, whatever the record holds: one bit for found or not, plus each field's possible values and \"nothing\". A status with four words and a day cost 18.86 bits. A definition wider than the limit for one answer cannot be saved. Off for every company until that company switches it on.",
   profile: "The cost adds up every question on the form, counting each option plus \"not shared\". The cost is charged for the whole form, whatever the person ticked.",
 };
 

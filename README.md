@@ -51,7 +51,7 @@ Locally Relay uses an embedded database in `./.relay-data` and a fixed developme
 
 For production set `RELAY_MASTER_KEY` (required), `DATABASE_URL` (Postgres), `APP_URL` and `SIGNUP_CODE`. See `.env.example` and the self-hosting section of the docs.
 
-## The five operations
+## The operations
 
 Each operation is held to a public contract in `contracts/`. The contract fixes the input, the only shape a result may have, and how much a result can reveal.
 
@@ -61,6 +61,7 @@ Each operation is held to a public contract in `contracts/`. The contract fixes 
 | `rank_options` | The top 1 to 3 IDs from a list of options the app registered in advance. No scores, no reasons | Personal | An isolated AI model, then a check. Rules when no model key is set |
 | `check` | Yes or no to a registered question about a record, plus a reason code | Company | Rules |
 | `aggregate` | One registered total as a coarse range | Personal and company | Rules |
+| `lookup` | Up to five listed fields of one record: a day, a number, yes or no, or a word the company listed. No free text. **Off by default**; each company switches it on for itself | Company | Rules |
 | `profile` | Facts the person reviewed and ticked one by one, each a choice from a registered list | Personal | A suggestion by AI or rules, then the person decides |
 
 Bounded disclosure: each answer is charged in bits to a 30-day budget, per person, per app and per operation. The numbers are in the contracts and on the `/contracts` page.
@@ -128,7 +129,7 @@ app/                 pages and API routes (Next.js App Router)
   console/           the developer console
   demo/              the five demo apps
   contracts/ trust/ docs/   public pages
-contracts/           the five operation contracts as JSON
+contracts/           the six operation contracts as JSON
 lib/
   engine.ts          the pipeline: check, budget, fetch, compute, release, record
   contracts.ts       loads the contracts and validates inputs and outputs
@@ -164,6 +165,7 @@ What does not hold, stated plainly:
 - Hidden instructions in data can still nudge a ranking inside the allowed outputs.
 - Two apps or two agents that pool their results can learn more than either alone.
 - Each agent has its own budget, so a company with several agents can learn more in total than one agent alone. The number of agents is capped at 10 per company, and a removed agent keeps its place for 30 days. Agents are managed in the console only; there is no REST route to add one.
+- Field lookups (`lookup`) change what "answers, not access" means: with the switch on, an agent receives field values, and the log stores them. The switch is off by default and console-only. The rule and its limits (64 bits per answer, 2,000 calls and 40,000 bits per agent per 30 days) have not been reviewed by a second person, and there is no text type on purpose.
 - A standing permission created before agents existed (the support demo uses one) still has a budget of its own.
 - Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address, token or session id, and GitHub stores no token at all. How far the live connectors are proven: the MCP connector listed tools on four public MCP servers and read a result from one (12 November 2026). 36 of the 50 listed tools refused a made-up key at the address and in the key format Relay uses, which confirms those two things and nothing more. 36 of the 50 were also compared with the API description the tool itself publishes (OpenAPI): the paths, the way the key is sent and the place of the record agree. Nine tools publish no such description, and five did not match in full or come from a source that could not be confirmed as the vendor's. No connector has been run with a real account yet; all are tested against stand-ins that answer in the documented shape. The list is in `lib/sources/preset-list.ts`, with a `proof` mark and, where compared, a `spec` link on each tool.
 - AI operations call the configured model provider and send the person's document text in that call. Without a key they run on rules.

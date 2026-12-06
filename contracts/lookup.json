@@ -1,0 +1,36 @@
+{
+  "operation": "lookup",
+  "version": "1.0.0",
+  "title": "Lookup",
+  "summary": "Returns a short, fixed list of fields from one record the company holds. The company chooses the fields when it registers the lookup; a request cannot add any. Off for every company until that company switches it on.",
+  "modes": ["company"],
+  "compute": "rules",
+  "source": "company",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["lookup", "params"],
+    "properties": {
+      "lookup": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" },
+      "params": { "type": "object", "maxProperties": 4, "additionalProperties": { "type": "string", "maxLength": 64 } }
+    }
+  },
+  "fixed": { "max_fields": 5, "field_types": ["enum", "boolean", "date", "number"], "max_enum_values": 16, "max_number_values": 65535 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["found", "fields"],
+    "properties": {
+      "found": { "type": "boolean" },
+      "fields": {
+        "type": "object",
+        "maxProperties": 5,
+        "propertyNames": { "pattern": "^[a-z0-9_]{1,40}$" },
+        "additionalProperties": { "type": ["string", "number", "boolean", "null"], "maxLength": 32 }
+      }
+    }
+  },
+  "disclosure": { "max_bits_per_call": 64, "calls_per_30_days": 2000, "bits_per_30_days": 40000, "cache_hours": 1 },
+  "never_released": ["any field the company did not list", "free text from the record", "names, emails, addresses", "nested or list values"],
+  "consent": { "gets": "Up to five listed fields of one record: a date, a number, yes or no, or a word the company listed", "never_sees": "Any other field of the record, and any free text in it" }
+}

@@ -89,6 +89,7 @@ const NOT_BUILT: { item: string; today: string }[] = [
   { item: "Attested servers", today: "Planned. Until then Relay itself can technically read tokens and data." },
   { item: "Reproducible container builds", today: "You cannot yet rebuild the deployed image and compare it bit for bit." },
   { item: "Outside security review", today: "Not done. This deployment is a first version." },
+  { item: "Review of field lookups", today: "Not done. Off for every company unless it switches them on." },
   { item: "Use by customers", today: "None yet. The idea of one hub for a company's agents is untested with companies." },
   { item: "Connectors on real accounts", today: "Not run yet. Every connector is tested against stand-ins only." },
   { item: "Billing", today: "Not built. Hosted prices are not set." },
@@ -187,6 +188,7 @@ export default async function TrustPage() {
                 cutting entries off the end.
               </p>
               <p>Recorded: approvals, declined requests, source changes, releases, refused requests on a grant, blocked results, revocations and issued agent tokens. In company mode each entry names the agent that asked.</p>
+              <p className="small muted">Field lookups are off by default. If a company switches them on, an agent can receive up to five listed fields of one record, and the log holds those values.</p>
               <p>A receipt holds the operation, contract version and hash, hash of the output, bits charged, and its position in the chain.</p>
               <p>
                 In personal mode the person gets a private receipts page. It lists every operation with what was released, re-checks the chain each time it loads, and has buttons

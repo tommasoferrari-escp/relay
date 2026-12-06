@@ -18,6 +18,7 @@ async function toolsFor(grant: Grant) {
     if (op === "aggregate") scope.push(`aggregate is one of: ${Object.keys(grant.params.aggregates ?? {}).join(", ")}`);
     if (op === "profile") scope.push(`profile is one of: ${Object.keys(grant.params.profiles ?? {}).join(", ")}`);
     if (op === "check") scope.push(...Object.keys(grant.params.checks ?? {}).map((id) => `check "${id}": ${app?.config.checks?.[id]?.title ?? ""} (params: ${Object.keys(app?.config.checks?.[id]?.params ?? {}).join(", ") || "none"})`));
+    if (op === "lookup") scope.push(...Object.keys(grant.params.lookups ?? {}).map((id) => `lookup "${id}": ${app?.config.lookups?.[id]?.title ?? ""} (params: ${Object.keys(app?.config.lookups?.[id]?.params ?? {}).join(", ") || "none"}; returns: ${Object.keys(app?.config.lookups?.[id]?.fields ?? {}).join(", ")})`));
     return {
       name: op,
       title: c.title,

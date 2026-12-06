@@ -4,6 +4,7 @@ import rankOptions from "@/contracts/rank_options.json";
 import check from "@/contracts/check.json";
 import aggregate from "@/contracts/aggregate.json";
 import profile from "@/contracts/profile.json";
+import lookup from "@/contracts/lookup.json";
 import { canonical, sha256 } from "./crypto";
 
 export type Mode = "personal" | "company";
@@ -15,7 +16,7 @@ export type Contract = {
   never_released: string[]; consent: { gets: string; never_sees: string };
 };
 
-const ALL = [findSlots, rankOptions, check, aggregate, profile] as unknown as Contract[];
+const ALL = [findSlots, rankOptions, check, aggregate, profile, lookup] as unknown as Contract[];
 export const CONTRACTS: Record<string, Contract> = Object.fromEntries(ALL.map((c) => [c.operation, c]));
 export const OPERATIONS = ALL.map((c) => c.operation);
 

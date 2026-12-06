@@ -8,12 +8,22 @@ export type CheckDef = { title: string; connector: string; query?: string; path?
 export type AggregateDef =
   | { title: string; kind: "personal"; direction: "spend" | "income"; category: string; months: number; metric: "monthly_average" | "total"; buckets: number[] }
   | { title: string; kind: "company"; connector: string; query: string; buckets: number[]; min_group?: number };
+/** One field a lookup may release. Four closed types: there is no free-text type, so text from a record can never be released. */
+export type FieldDef =
+  | { from: string; type: "enum"; values: string[] }
+  | { from: string; type: "boolean" }
+  | { from: string; type: "date" }
+  | { from: string; type: "number"; min: number; max: number; step: number };
+export type LookupDef = { title: string; connector: string; query?: string; path?: string; tool?: string; params: Record<string, { pattern: string }>; fields: Record<string, FieldDef> };
+export const MAX_LOOKUP_FIELDS = 5;
 export type ProfileDef = { title: string; attributes: { key: string; label: string; options: { id: string; label: string; hints?: string[] }[] }[] };
 export type AppConfig = {
   candidate_sets?: Record<string, CandidateSet>;
   checks?: Record<string, CheckDef>;
   aggregates?: Record<string, AggregateDef>;
   profiles?: Record<string, ProfileDef>;
+  /** Field lists a company may let an agent read from one record. Usable only while the company's switch is on. */
+  lookups?: Record<string, LookupDef>;
   /** Extra live sources this app offers people in the approval window. A bank or a calendar fits any app; these fit only some. */
   sources?: OptInSource[];
 };
@@ -25,6 +35,7 @@ export const CONDITION_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in", "not_i
 const ID = /^[a-z0-9_-]{1,40}$/;
 const CODE = /^[a-z0-9_]{1,40}$/;
 const FIELD = /^[A-Za-z_][A-Za-z0-9_.]{0,60}$/;
+const ENUM_VALUE = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/;
 
 export const defHash = (def: unknown) => sha256(canonical(def)).slice(0, 16);
 
@@ -158,6 +169,42 @@ export function validateConfig(input: unknown): AppConfig {
       return { key: a.key, label: str(a.label, 60, "attribute label"), options };
     });
     return { title: str(v.title ?? id, 80, "title"), attributes };
+  });
+
+  out.lookups = each("lookups", (id, v) => {
+    const connector = str(v?.connector, 60, `lookup ${id}: connector`);
+    const params: Record<string, { pattern: string }> = {};
+    for (const [k, p] of Object.entries(v?.params ?? {})) {
+      if (!FIELD.test(k)) throw bad("invalid_config", `lookup ${id}: bad parameter name`);
+      const pattern = str((p as any)?.pattern, 120, `lookup ${id}: pattern`);
+      assertSafePattern(pattern, `lookup ${id}`);
+      params[k] = { pattern };
+    }
+    if (Object.keys(params).length > 4) throw bad("invalid_config", `lookup ${id}: at most 4 parameters`);
+    if (!v?.fields || typeof v.fields !== "object" || Array.isArray(v.fields)) throw bad("invalid_config", `lookup ${id}: fields must be an object`);
+    const names = Object.keys(v.fields);
+    if (!names.length || names.length > MAX_LOOKUP_FIELDS) throw bad("invalid_config", `lookup ${id}: 1 to ${MAX_LOOKUP_FIELDS} fields`);
+    const fields: Record<string, FieldDef> = {};
+    for (const name of names) {
+      const f = v.fields[name];
+      if (!CODE.test(name) || !FIELD.test(f?.from ?? "")) throw bad("invalid_config", `lookup ${id}: each field needs a simple name and a "from" column or path`);
+      if (f.type === "enum") {
+        if (!Array.isArray(f.values) || f.values.length < 2 || f.values.length > 16 || new Set(f.values).size !== f.values.length || f.values.some((x: unknown) => typeof x !== "string" || !ENUM_VALUE.test(x)))
+          throw bad("invalid_config", `lookup ${id}: field ${name} needs 2 to 16 different values of letters, digits, space, - and _ (at most 32 characters)`);
+        fields[name] = { from: f.from, type: "enum", values: [...f.values] };
+      } else if (f.type === "boolean" || f.type === "date") fields[name] = { from: f.from, type: f.type };
+      else if (f.type === "number") {
+        const ok = [f.min, f.max, f.step].every((x) => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= 1e12) && f.step > 0 && f.max > f.min;
+        if (!ok || (f.max - f.min) / f.step > 65534) throw bad("invalid_config", `lookup ${id}: field ${name} needs min, max and step with at most 65,535 possible values`);
+        fields[name] = { from: f.from, type: "number", min: f.min, max: f.max, step: f.step };
+      } else throw bad("invalid_config", `lookup ${id}: field ${name} must be of type enum, boolean, date or number`);
+    }
+    const def: LookupDef = { title: str(v.title ?? id, 80, "title"), connector, params, fields };
+    if (typeof v.query === "string") { assertSafeSelect(v.query, connector === "sample"); def.query = v.query.trim(); }
+    else if (typeof v.path === "string" && /^\/[A-Za-z0-9_\-./{}]{0,200}$/.test(v.path)) def.path = v.path;
+    else if (typeof v.tool === "string" && /^[A-Za-z0-9_.\/-]{1,80}$/.test(v.tool)) def.tool = v.tool;
+    else throw bad("invalid_config", `lookup ${id}: needs a query (database), a path (REST, Stripe, HubSpot) or a tool (MCP server)`);
+    return def;
   });
 
   if (c.sources !== undefined) {
