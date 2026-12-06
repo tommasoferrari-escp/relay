@@ -28,6 +28,10 @@ const EXPECTED = [
   ["17", "Company agents", "an agent can ask only the questions the company ticked for it"],
   ["18", "Company agents", "an agent, its token and its address reach only its own company"],
   ["19", "Company agents", "a new token, new questions or re-adding an agent never resets its budget"],
+  ["20", "Field lookups", "lookups are off until the company switches them on, and off stops them at once"],
+  ["21", "Field lookups", "the field list is fixed at registration; a request cannot widen it"],
+  ["22", "Field lookups", "nested, oversized, off-list and instruction-carrying values are never released"],
+  ["23", "Field lookups", "every answer is charged at its full width and logged; the budget cannot be bypassed"],
 ];
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), "relay-redteam-"));
