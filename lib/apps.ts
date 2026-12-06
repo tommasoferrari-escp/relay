@@ -225,8 +225,12 @@ async function insertGrant(g: { app_id: string; subject_id: string | null; kind:
     [id, g.app_id, g.subject_id, g.kind, g.label, JSON.stringify(g.operations), JSON.stringify(g.params), expires_at, created_at]);
   return { id, app_id: g.app_id, subject_id: g.subject_id, kind: g.kind, label: g.label, operations: g.operations, params: g.params, expires_at, revoked_at: null, created_at };
 }
-/** Company mode: the company, not a person, sets what an agent may run. */
-export async function createPolicyGrant(app: App, input: { label: string; operations: unknown; checks?: unknown; aggregates?: unknown; days?: number }): Promise<Grant> {
+/**
+ * Company mode: the company, not a person, sets what an agent may run.
+ * With `agent`, the grant belongs to a named agent of this company (see lib/agents.ts). Its disclosure budget and stored answers
+ * are then counted against the agent, not against this one grant, so replacing or re-creating the grant never resets them.
+ */
+export async function createPolicyGrant(app: App, input: { label: string; operations: unknown; checks?: unknown; aggregates?: unknown; days?: number }, agent?: { id: string }): Promise<Grant> {
   if (app.mode !== "company") throw bad("wrong_mode", "Policy grants are for company-mode apps");
   const operations = Array.isArray(input.operations) ? [...new Set(input.operations.map(String))] : [];
   if (!operations.length) throw bad("invalid_operations", "Choose at least one operation");
@@ -240,20 +244,21 @@ export async function createPolicyGrant(app: App, input: { label: string; operat
     pins[section] = Object.fromEntries(ids.map((id: string) => [id, defHash((app.config[section] as any)[id])]));
   }
   const days = Math.min(365, Math.max(1, Math.floor(input.days ?? 90)));
-  const grant = await insertGrant({ app_id: app.id, subject_id: null, kind: "policy", label: String(input.label ?? "").slice(0, 60) || "Agent", operations, params: pins, days });
-  await appendEvent({ chain: appChain(app.id), type: "grant.policy_created", app_id: app.id, grant_id: grant.id, detail: { operations, scope: pins, days } });
+  const grant = await insertGrant({ app_id: app.id, subject_id: agent?.id ?? null, kind: "policy", label: String(input.label ?? "").slice(0, 60) || "Agent", operations, params: pins, days });
+  await appendEvent({ chain: appChain(app.id), type: "grant.policy_created", app_id: app.id, grant_id: grant.id, detail: { operations, scope: pins, days, ...(agent ? { agent: agent.id, name: grant.label } : {}) } });
   return grant;
 }
 const GRANT_COLS = "id, app_id, subject_id, kind, label, operations, params, expires_at, revoked_at, created_at";
 export const getGrant = (id: string) => one<Grant>(`select ${GRANT_COLS} from grants where id = $1`, [id]);
 export const listGrants = (appId: string) => q<Grant>(`select ${GRANT_COLS} from grants where app_id = $1 order by created_at desc limit 200`, [appId]);
 export const listSubjectGrants = (subjectId: string) => q<Grant>(`select ${GRANT_COLS} from grants where subject_id = $1 order by created_at desc`, [subjectId]);
-/** What the disclosure budget is counted against: the person (per app) for personal grants, the grant itself for company policies. */
+/** What the disclosure budget is counted against: the person (per app) for personal grants, the agent for a company's agents, the grant itself for other company policies. */
 export async function meterOf(g: Grant): Promise<{ id: string; created_at: number }> {
   const subject = g.subject_id ? await getSubject(g.subject_id) : null;
   return subject ? { id: `sub:${subject.id}`, created_at: subject.created_at } : { id: g.id, created_at: g.created_at };
 }
-export const chainOfGrant = (g: Pick<Grant, "subject_id" | "app_id">) => (g.subject_id ? subjectChain(g.subject_id) : appChain(g.app_id));
+/** A person's grants are logged in that person's chain. Everything a company allows, for every one of its agents, is logged in the company's one chain. */
+export const chainOfGrant = (g: Pick<Grant, "subject_id" | "app_id" | "kind">) => (g.subject_id && g.kind !== "policy" ? subjectChain(g.subject_id) : appChain(g.app_id));
 export async function revokeGrant(grant: Grant, by: "person" | "app" | "console"): Promise<void> {
   const rows = await q("update grants set revoked_at = $1, agent_hash = null where id = $2 and revoked_at is null returning id", [Date.now(), grant.id]);
   if (rows.length) await appendEvent({ chain: chainOfGrant(grant), type: "grant.revoked", app_id: grant.app_id, grant_id: grant.id, detail: { by } });

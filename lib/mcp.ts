@@ -1,7 +1,7 @@
 import { type Grant, getApp, grantFromAgentToken } from "./apps";
 import { CONTRACTS } from "./contracts";
 import { runForGrant } from "./engine";
-import { RelayError } from "./errors";
+import { RelayError, unauthorized } from "./errors";
 
 const PROTOCOL = "2025-06-18";
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any };
@@ -29,10 +29,15 @@ async function toolsFor(grant: Grant) {
   });
 }
 
-/** Stateless MCP over HTTP. The bearer token must be an agent token minted for one grant; nothing else is accepted. */
-export async function handleMcp(token: string | null, msg: Rpc): Promise<object | null> {
+/**
+ * Stateless MCP over HTTP. The bearer token must be an agent token minted for one grant; nothing else is accepted.
+ * `agent` is set on an agent's own address (/api/mcp/<agent id>): there the token must belong to that agent. A token of
+ * another agent, of another company or of a person's grant gets the same answer as an unknown token.
+ */
+export async function handleMcp(token: string | null, msg: Rpc, agent?: string): Promise<object | null> {
   if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return fail(msg?.id, -32600, "Invalid request");
   const grant = await grantFromAgentToken(token); // throws 401 for API keys, provider tokens, revoked or unknown tokens
+  if (agent !== undefined && (grant.kind !== "policy" || !grant.subject_id || grant.subject_id !== agent)) throw unauthorized("Unknown or revoked agent token");
   switch (msg.method) {
     case "initialize":
       return ok(msg.id, { protocolVersion: typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : PROTOCOL, capabilities: { tools: { listChanged: false } }, serverInfo: { name: "relay", title: "Relay", version: "0.1.0" }, instructions: "Relay runs approved operations on private data and returns only the result. You cannot read the underlying records." });
