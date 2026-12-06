@@ -30,11 +30,11 @@ export default function Home() {
       <Reveal />
       <div className="d-shell">
         <section className="d-hero" aria-labelledby="top">
-          <span className="d-new"><b>New</b>One hub for your AI agents</span>
-          <h1 id="top">Agents get answers,<br />not your <RotatingWord words={[{ text: "customer data", icon: "database", tone: "amber" }, { text: "CRM", icon: "person", tone: "blue" }, { text: "payroll", icon: "file", tone: "green" }, { text: "order history", icon: "calendar", tone: "violet" }]} /></h1>
-          <p className="d-sub">Connect your tools once and decide what each AI agent may learn.</p>
+          <span className="d-new"><b>New</b>For AI tools on your data</span>
+          <h1 id="top">AI tools get answers,<br />not your <RotatingWord words={[{ text: "customer data", icon: "database", tone: "amber" }, { text: "CRM", icon: "person", tone: "blue" }, { text: "payroll", icon: "file", tone: "green" }, { text: "order history", icon: "calendar", tone: "violet" }]} /></h1>
+          <p className="d-sub">Relay sits between your data and your AI tools, and passes on only what is needed.</p>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo/support" className="btn primary big">Try the agent demo</Link>
+            <Link href="/demo/support" className="btn primary big">Try the demo</Link>
             <Link href="#how" className="btn big">See how it works</Link>
           </div>
           <span className="small muted">Free and open source. An early version.</span>
@@ -52,11 +52,23 @@ export default function Home() {
           <Steps />
         </section>
 
+        <section className="d-sec" id="tools" data-reveal="">
+          <h2 className="d-two">Use the AI tool you choose. <span>Anything that speaks MCP can connect.</span></h2>
+          <ul className="d-chips">
+            <li className="chip">Claude</li>
+            <li className="chip">ChatGPT</li>
+            <li className="chip">Codex</li>
+            <li className="chip">Grok</li>
+            <li className="chip">Your own MCP client</li>
+          </ul>
+          <p className="small muted">Names are examples, not partners or tested integrations.</p>
+        </section>
+
         <section className="d-sec">
           <h2 className="d-two" data-reveal="">One place decides. <span>Try the buttons.</span></h2>
           <div className="d-bento" data-reveal="group">
             <div className="d-tile w2">
-              <div className="d-tile-head"><h3>AI agents can ask, not read</h3><p>Off-list questions are refused.</p></div>
+              <div className="d-tile-head"><h3>AI tools can ask, not read</h3><p>Off-list questions are refused.</p></div>
               <AgentTile />
             </div>
             <div className="d-tile">
@@ -79,11 +91,11 @@ export default function Home() {
         </section>
 
         <section className="d-sec" id="business" data-reveal="">
-          <h2 className="d-two">Who it&apos;s for. <span>Pick yours.</span></h2>
+          <h2 className="d-two">One layer, many uses. <span>Pick yours.</span></h2>
           <div className="d-who" data-reveal="group">
-            <Link href="/demo/support"><Icon name="database" /><h3>I run operations or IT</h3><p>Your agents work without reading your records.</p><span>See the agent demo<Icon name="arrow" className="s" /></span></Link>
-            <Link href="/docs"><Icon name="key" /><h3>I build agents</h3><p>One address and token over MCP.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
-            <Link href="/use-cases#people"><Icon name="person" /><h3>It&apos;s my own data</h3><p>Approve each app yourself, and stop any time.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/demo/support"><Icon name="database" /><h3>AI tools on company data</h3><p>Your AI tools work without reading your records.</p><span>See the demo<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/use-cases#people"><Icon name="person" /><h3>Apps that ask people</h3><p>Renting, loans, insurance, booking. The person approves.</p><span>See the four demos<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/docs"><Icon name="key" /><h3>I build on Relay</h3><p>One address and token over MCP, or the API.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
           </div>
         </section>
 
@@ -93,8 +105,8 @@ export default function Home() {
             <div>
               <h3>Today</h3>
               <ul className="marks muted">
-                <li><Icon name="check" className="s ok" />Agents get answers, not your records</li>
-                <li><Icon name="check" className="s ok" />A monthly limit per agent</li>
+                <li><Icon name="check" className="s ok" />AI tools get answers, not records</li>
+                <li><Icon name="check" className="s ok" />A monthly limit per AI tool</li>
                 <li><Icon name="check" className="s ok" />Every answer logged; stop any time</li>
               </ul>
             </div>
@@ -110,7 +122,7 @@ export default function Home() {
               <h3>Never</h3>
               <ul className="marks muted">
                 <li><Icon name="x" className="s bad" />That an answer reveals nothing</li>
-                <li><Icon name="x" className="s bad" />That two agents can&apos;t combine answers</li>
+                <li><Icon name="x" className="s bad" />That two tools can&apos;t combine answers</li>
                 <li><Icon name="x" className="s bad" />That your legal duties move to us</li>
               </ul>
             </div>
@@ -137,19 +149,20 @@ export default function Home() {
         </section>
 
         <section className="d-sec" data-reveal="">
-          <h2 className="d-two">Pricing. <span>Free to run yourself. Hosted prices are not set.</span></h2>
+          <h2 className="d-two">Pricing. <span>Planned prices. You pay per answer.</span></h2>
           <ul className="d-plans">
-            <li><h3>Open source</h3><span className="muted">Self-host everything.</span><span className="price">€0</span></li>
-            <li><h3>Hosted</h3><span className="muted">One monthly plan per company, by tools and agents.</span><span className="muted">Not set yet</span></li>
+            <li><h3>Pay as you go</h3><span className="muted">First 100 answers a month free.</span><span className="price">€0.10 an answer</span></li>
+            <li><h3>Business</h3><span className="muted">10,000 answers included, then €0.04 each.</span><span className="price">€499 a month</span></li>
+            <li><h3>Enterprise</h3><span className="muted">Free 8-week pilot, then a yearly contract.</span><span className="muted">On request</span></li>
           </ul>
-          <p className="small muted">Billing is not built.</p>
+          <p className="small muted">Billing is not built yet, so nobody is charged. The code is open source.</p>
         </section>
 
         <section className="d-end" data-reveal="">
           <h2>See it work in two minutes.</h2>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo/support" className="btn primary big">Try the agent demo</Link>
-            <Link href="/docs" className="btn big">Connect an agent</Link>
+            <Link href="/demo/support" className="btn primary big">Try the demo</Link>
+            <Link href="/docs" className="btn big">Connect an AI tool</Link>
           </div>
         </section>
       </div>

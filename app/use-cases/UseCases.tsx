@@ -34,10 +34,24 @@ const STATUS: Record<Case["status"], string> = {
   sample: "Works on sample tables",
 };
 
-export function UseCases() {
+/**
+ * The four uses where a person approves an app themselves. Each has a live demo on sample data.
+ */
+const PEOPLE: Case[] = [
+  { team: "Renting", tools: "The person approves", icon: "bank", tone: "green", question: "Is income at least three times the rent?", answer: "Yes.",
+    stays: ["Payslips", "Bank statements", "The exact income"], status: "live", demo: "/demo/rent" },
+  { team: "Loans", tools: "The person approves", icon: "file", tone: "violet", question: "Does this borrower pre-qualify?", answer: "Permanent job, one existing loan.",
+    stays: ["Payslips and work contract", "Facts the person declined", "Everything else in the documents"], status: "live", demo: "/demo/loan" },
+  { team: "Insurance", tools: "The person approves", icon: "person", tone: "rose", question: "Which three tariffs fit best?", answer: "Three tariff IDs.",
+    stays: ["Diagnoses", "Health notes", "Why each tariff fits"], status: "live", demo: "/demo/insurance" },
+  { team: "Booking", tools: "The person approves", icon: "calendar", tone: "amber", question: "When is this student free?", answer: "Three free time slots.",
+    stays: ["Other appointments", "Titles and guests", "The rest of the calendar"], status: "live", demo: "/demo/booking" },
+];
+
+export function UseCases({ people = false }: { people?: boolean }) {
   return (
     <ul className="uc-grid">
-      {CASES.map((c) => (
+      {(people ? PEOPLE : CASES).map((c) => (
         <li key={c.team} className={`uc tone-${c.tone}`}>
           <div className="uc-head">
             <span className="uc-ico"><Icon name={c.icon} /></span>
@@ -45,7 +59,7 @@ export function UseCases() {
           </div>
           <p className="uc-q">&ldquo;{c.question}&rdquo;</p>
           <dl className="uc-swap">
-            <div className="now"><dt>Agent gets</dt><dd><Icon name="check" className="s ok" />{c.answer}</dd></div>
+            <div className="now"><dt>{people ? "App gets" : "AI tool gets"}</dt><dd><Icon name="check" className="s ok" />{c.answer}</dd></div>
           </dl>
           <div className="stack s">
             <span className="label">Stays inside</span>

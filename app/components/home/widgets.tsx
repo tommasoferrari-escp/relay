@@ -48,9 +48,9 @@ export function Steps() {
   }, [at]);
   const pick = (i: number) => { manual.current = true; setAt(i); };
   const items = [
-    ["Connect your tools once", "A database, an API or an MCP server."],
-    ["Tick what each agent may ask", "Short, fixed questions. Nothing else gets through."],
-    ["Agents get only answers", "Each one is logged. Stop any time."],
+    ["Connect your data and tools", "A database, an API or an MCP server."],
+    ["Tick what each AI tool may ask", "Short, fixed questions. Nothing else gets through."],
+    ["AI tools get only answers", "Each one is logged. Stop any time."],
   ];
   return (
     <div className="d-steps">

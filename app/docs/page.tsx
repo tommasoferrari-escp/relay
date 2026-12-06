@@ -593,7 +593,7 @@ export default function DocsPage() {
           <section className="flow" id="concepts">
             <h2>Terms and secrets</h2>
             <dl className="terms">
-              <div><dt>App</dt><dd>A company&apos;s hub, or a product that asks people. One API key, one mode: company or personal.</dd></div>
+              <div><dt>App</dt><dd>A company&apos;s setup in Relay, or a product that asks people. One API key, one mode: company or personal.</dd></div>
               <div><dt>Operation</dt><dd>One of six fixed kinds of question. The console calls it a question.</dd></div>
               <div><dt>Contract</dt><dd>An operation's public rules: input, output, limits. See <Link href="/contracts">Contracts</Link>.</dd></div>
               <div><dt>Definition</dt><dd>What you register in advance: a candidate set, check, total or profile form.</dd></div>

@@ -1,11 +1,11 @@
 # Relay
 
-**Give AI agents and apps answers, not access.**
+**Give AI tools and apps answers, not access.**
 
-Relay is one hub between a company's tools and its AI agents. The company connects its tools, databases, APIs and MCP servers once, and plugs in its agents (Claude and others). Relay decides which agent may ask which registered question, releases only the minimum necessary, and keeps a log. An agent never receives the records.
+Relay is a layer between data and the software that wants to use it. It has many uses. The one we lead with: a company connects its tools, databases, APIs and MCP servers once, and plugs in the AI tools it chooses over MCP (Claude, ChatGPT, Codex, Grok or its own client; these are examples, not tested integrations). Relay decides which agent may ask which registered question, releases only the minimum necessary, and keeps a log. An agent never receives the records.
 
 ```
- THE COMPANY'S TOOLS               RELAY                            THE COMPANY'S AI AGENTS
+ THE COMPANY'S TOOLS               RELAY                            AI TOOLS AND APPS      
 
  shop, CRM, HR tool  ┐   ┌──────────────────────────────────┐   ┌  support agent  (MCP)
  database            │   │ 1 Check    grant + contract      │   │
@@ -25,7 +25,7 @@ Two modes run on the same engine:
 - **Company mode (the main one).** A company puts data it already holds behind the boundary and sets the policy itself: which questions exist, and which agent may ask. Its AI agents, vendors and its customers' assistants get only results.
 - **Personal mode.** A person connects their own calendar, bank or documents and approves each app in a consent window. They need no Relay account. They get a private receipts page that shows every operation and lets them revoke.
 
-**Who it is for.** Small and mid-size companies that already run two or more AI agents on their SaaS tools. The buyer is the operations or IT lead, and adoption is meant to be self-serve. Teams that build agents are a channel, not the customer. People who connect their own data are supported from day one, as a second use.
+**Who it is for.** First, companies that put AI tools on their own data and want to control what is passed on. The buyer is the operations or IT lead, and adoption is meant to be self-serve. The other uses stay fully supported: apps that ask people for their own data (booking, loans, renting, insurance), and vendors or partners that need one answer from a company.
 
 **What Relay sells.** Control, not saved integration time: one place that decides what each agent may learn. Connecting tools once for many agents is not new; existing integration hubs do it. Releasing only the minimum necessary is what Relay adds.
 
@@ -43,7 +43,7 @@ npm run dev                  # http://localhost:3210
 
 Then:
 
-1. Open `http://localhost:3210/demo/support` for a company's AI agent, then the four personal demos at `/demo`. Sample data is built in.
+1. Open `http://localhost:3210/demo/support` for a company's AI agent, then the four personal demos at `/use-cases`. Sample data is built in.
 2. Open `http://localhost:3210/console`, create an account with the sign-up code `relay-dev`, and create an app ("Your company decides" for a company and its agents).
 3. Follow the quickstarts at `http://localhost:3210/docs`.
 
@@ -148,7 +148,11 @@ tests/               tests; tests/attacks holds the attack tests
 
 ## Status and limits
 
-This is a first version. It has had no outside security review. Billing is not built in, and hosted prices are not set. No customer has used it: the focus on companies that run several AI agents was decided in December 2026 and is not validated yet.
+This is a first version. It has had no outside security review. Billing is not built in. No customer has used it: leading with AI tools on company data was decided in December 2026 and is not validated yet.
+
+Planned prices (nobody is charged yet): pay as you go at EUR 0.10 an answer with the first 100 a month free; Business at EUR 499 a month with 10,000 answers included and EUR 0.04 per extra answer; Enterprise with a free 8-week pilot, then a yearly contract.
+
+Ideas for later, not built: actions by AI tools within fixed limits, and access set per employee inside a company.
 
 What holds today:
 

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Relay: answers, not access", template: "%s · Relay" },
-  description: "One hub for a company's tools and its AI agents. Each agent gets the answer it needs, not the records. Free and open source.",
+  description: "A layer between your data and the software that uses it. Connect your tools, plug in any AI tool over MCP, and pass on only what is needed. Free and open source.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "light", themeColor: "#ffffff" };
 
