@@ -63,7 +63,7 @@ const BOUNDS: { name: string; short: string; text: string }[] = [
   { name: "A fixed shape", short: "Each answer has one schema, with no free text field.", text: "Each operation has one output schema. A result is up to three time slots, a few option IDs, a yes/no with a reason code, a range, or ticked facts. There is no free text field for data to leave through." },
   { name: "Shaped questions", short: "Inputs are short lists of allowed values, never a query.", text: "Inputs are short lists of allowed values: a window of 3, 7 or 14 days, a registered ID, a parameter that must match a registered pattern. An app cannot write its own query." },
   { name: "Same question, same answer", short: "Asking again inside the time window reveals nothing new.", text: "Similar requests are brought to one canonical form. Inside one time window the same question returns the stored answer, so asking again reveals nothing new." },
-  { name: "A budget", short: "Every answer is charged in bits to a 30-day budget.", text: "Each answer is charged in bits to a 30-day budget, per person, per app and per operation (per policy grant in company mode). When the budget or the call count is used up, new questions are refused until the period ends. The budget follows the person for one app, so approving the same app again does not reset it. In company mode it belongs to the policy grant, so it limits the agent as a whole, across all records." },
+  { name: "A budget", short: "Every answer is charged in bits to a 30-day budget.", text: "Each answer is charged in bits to a 30-day budget, per person, per app and per operation (per agent in company mode, also after it is removed and added again). When the budget or the call count is used up, new questions are refused until the period ends. The budget follows the person for one app, so approving the same app again does not reset it. In company mode it belongs to the policy grant, so it limits the agent as a whole, across all records." },
   { name: "Pinned definitions", short: "Change a definition and old grants stop until a new approval.", text: "Option lists, totals, profile forms and checks are hashed when the grant is created. If the app changes a definition afterwards, requests under the old grant are refused until there is a new approval." },
 ];
 
@@ -186,7 +186,7 @@ export default async function TrustPage() {
                 not in the database. The newest position is kept in a separately sealed record. An edited, removed, reordered or re-sealed entry breaks the chain, and so does
                 cutting entries off the end.
               </p>
-              <p>Recorded: approvals, declined requests, source changes, releases, refused requests on a grant, blocked results, revocations and issued agent tokens.</p>
+              <p>Recorded: approvals, declined requests, source changes, releases, refused requests on a grant, blocked results, revocations and issued agent tokens. In company mode each entry names the agent that asked.</p>
               <p>A receipt holds the operation, contract version and hash, hash of the output, bits charged, and its position in the chain.</p>
               <p>
                 In personal mode the person gets a private receipts page. It lists every operation with what was released, re-checks the chain each time it loads, and has buttons

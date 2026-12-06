@@ -49,7 +49,7 @@ export function Steps() {
   const pick = (i: number) => { manual.current = true; setAt(i); };
   const items = [
     ["Connect your tools once", "A database, an API or an MCP server."],
-    ["List what agents may ask", "Short, fixed questions. Nothing else gets through."],
+    ["Tick what each agent may ask", "Short, fixed questions. Nothing else gets through."],
     ["Agents get only answers", "Each one is logged. Stop any time."],
   ];
   return (
@@ -80,10 +80,10 @@ export function Steps() {
         ) : at === 1 ? (
           <div className="d-phone">
             <span className="d-brand"><Mark />Relay</span>
-            <h3>Northwind&apos;s agents may ask</h3>
+            <h3>The support agent may ask</h3>
             <ul className="marks">
               <li><Icon name="check" className="s ok" />Can this order be refunded?</li>
-              <li><Icon name="check" className="s ok" />Is this account at risk?</li>
+              <li><Icon name="x" className="s bad" />Is this account at risk?</li>
               <li><Icon name="x" className="s bad" />Anything not on the list</li>
             </ul>
           </div>

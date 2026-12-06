@@ -101,7 +101,7 @@ Company connectors, added in the console:
 
 - **REST API** under `/api/v1` for your server
 - **Browser SDK** at `/sdk/relay.js`: `Relay.open({ linkToken })` opens the consent window
-- **MCP server** at `/api/mcp` for AI agents, with a bearer token bound to one grant
+- **MCP server** at `/api/mcp` for AI agents, with a bearer token bound to one grant. Each company agent also has its own address, `/api/mcp/<agent id>`
 - **Console** at `/console` for developers
 - **Demos** at `/demo`
 
@@ -138,6 +138,7 @@ lib/
   ledger.ts          the disclosure budget and stored answers
   audit.ts           the hash-chained log
   apps.ts            accounts, apps, link tokens, grants, agent tokens
+  agents.ts          a company's agents: questions, address, token, budget identity
   mcp.ts             the MCP server
   crypto.ts          hashing and envelope encryption
 public/sdk/relay.js  the browser SDK (Apache-2.0)
@@ -151,7 +152,8 @@ This is a first version. It has had no outside security review. Billing is not b
 What holds today:
 
 - Answers, not access: apps and agents get results in a fixed shape.
-- A company can register checks and totals, connect its tools, and give an agent a permission with a token for MCP. Each permission has its own budget and its entries in the log.
+- A company can register checks and totals, connect its tools, and add up to 10 AI agents. For each agent it ticks the questions that agent may ask; the agent gets its own MCP address and token. One log shows which agent asked what and what was released.
+- An agent's budget is counted per agent. New questions, a new token, or removing and adding the agent again do not reset it.
 - Bounded disclosure: each app can learn only this much, per person, per 30 days. The budget is counted per person, per app and per operation, so approving again does not reset it.
 - Your app never holds raw data, tokens or credentials.
 - The code is open. Every release and refusal is written to a hash-chained log, and each result has a receipt.
@@ -161,7 +163,8 @@ What does not hold, stated plainly:
 - Relay itself can technically read tokens and data until it runs on attested servers. Attested servers are planned, not built.
 - Hidden instructions in data can still nudge a ranking inside the allowed outputs.
 - Two apps or two agents that pool their results can learn more than either alone.
-- In company mode the budget belongs to one permission. A permission covers every check and total registered when it was created; choosing questions agent by agent is not in the console yet. Creating a new permission starts a new budget.
+- Each agent has its own budget, so a company with several agents can learn more in total than one agent alone. The number of agents is capped at 10 per company, and a removed agent keeps its place for 30 days. Agents are managed in the console only; there is no REST route to add one.
+- A standing permission created before agents existed (the support demo uses one) still has a budget of its own.
 - Uploaded files (calendar, documents, bank exports) are stored encrypted after being reduced to what operations need. Calendars are reduced to timing, bank exports to date, amount and category. Document text is kept, because ranking needs it. Live sources store only an encrypted address, token or session id, and GitHub stores no token at all. How far the live connectors are proven: the MCP connector listed tools on four public MCP servers and read a result from one (12 November 2026). 36 of the 50 listed tools refused a made-up key at the address and in the key format Relay uses, which confirms those two things and nothing more. 36 of the 50 were also compared with the API description the tool itself publishes (OpenAPI): the paths, the way the key is sent and the place of the record agree. Nine tools publish no such description, and five did not match in full or come from a source that could not be confirmed as the vendor's. No connector has been run with a real account yet; all are tested against stand-ins that answer in the documented shape. The list is in `lib/sources/preset-list.ts`, with a `proof` mark and, where compared, a `spec` link on each tool.
 - AI operations call the configured model provider and send the person's document text in that call. Without a key they run on rules.
 - Reproducible container builds, email receipts and OAuth sign-in for MCP are not built. Agents use a bearer token bound to one grant.

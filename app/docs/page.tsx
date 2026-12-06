@@ -117,10 +117,10 @@ const S = {
 }`,
   agentToken: String.raw`curl -X POST https://YOUR-RELAY/api/v1/grants/gr_.../agent-token \
   -H "Authorization: Bearer rk_..."`,
-  agentTokenRes: String.raw`{ "agent_token": "rg_...", "mcp_url": "https://YOUR-RELAY/api/mcp" }`,
-  claude: String.raw`claude mcp add --transport http relay https://YOUR-RELAY/api/mcp \
+  agentTokenRes: String.raw`{ "agent_token": "rg_...", "mcp_url": "https://YOUR-RELAY/api/mcp/agt_..." }`,
+  claude: String.raw`claude mcp add --transport http relay-support-agent https://YOUR-RELAY/api/mcp/agt_... \
   --header "Authorization: Bearer rg_..."`,
-  mcpCall: String.raw`curl -X POST https://YOUR-RELAY/api/mcp \
+  mcpCall: String.raw`curl -X POST https://YOUR-RELAY/api/mcp/agt_... \
   -H "Authorization: Bearer rg_..." \
   -H "content-type: application/json" \
   -d '{
@@ -390,12 +390,12 @@ const ERRORS: { group: string; rows: [string, string, string][] }[] = [
   {
     group: "Link tokens and configuration",
     rows: [
-      ["invalid_operations", "400", "The operation list is empty or names an operation the mode does not allow. Also for permissions."],
+      ["invalid_operations", "400", "The operation list is empty or names an operation the mode does not allow. Also for agents."],
       ["invalid_origin", "400", "origin is not a web address."],
       ["origin_not_registered", "403", "origin is not a registered origin of the app."],
       ["invalid_return_url", "400", "return_url is not a web address, is on another origin, or exceeds 500 characters."],
       ["invalid_subject", "400", "subject is empty or longer than 120 characters."],
-      ["missing_scope", "400", "A list of IDs is missing: 1 to 5 per link token. For a permission: no checks or totals are registered."],
+      ["missing_scope", "400", "A list of IDs is missing: 1 to 5 per link token. For an agent: no checks or totals are registered."],
       ["unknown_id", "400", "An ID in the scope list is not registered for this app."],
       ["invalid_config", "400", "A definition is not valid. The message says which and why."],
     ],
@@ -486,7 +486,7 @@ export default function DocsPage() {
               </li>
               <li className="flow">
                 <h3>Connect your data</h3>
-                <p>Data tab: add a database, an API, an MCP server or a <a href="#connectors">tool from the list</a>. Or skip this and use the built-in <code>sample</code> connector.</p>
+                <p>Tools tab: add a database, an API, an MCP server or a <a href="#connectors">tool from the list</a>. Or skip this and use the built-in <code>sample</code> connector.</p>
               </li>
               <li className="flow">
                 <h3>Register checks and totals</h3>
@@ -494,24 +494,36 @@ export default function DocsPage() {
                 <Code>{S.putConfig}</Code>
               </li>
               <li className="flow">
-                <h3>Create a permission</h3>
-                <p>Access tab: a name, the kinds of question, and 1 to 365 days (default 90), then "Create permission".</p>
-                <p className="small muted">It covers every check and total registered at that moment, pinned by hash. Changed a definition? Create a new permission.</p>
+                <h3>Add an agent</h3>
+                <p>Agents tab: a name, the questions it may ask, and 1 to 365 days (default 90), then "Add agent".</p>
+                <p className="small muted">Nothing is ticked for you. Each question is pinned by hash; if you change one, save the agent's questions again.</p>
               </li>
               <li className="flow">
-                <h3>Ask a check</h3>
-                <Code>{S.check}</Code>
-                <Code>{S.checkRes}</Code>
-              </li>
-              <li className="flow">
-                <h3>Give an agent a token</h3>
-                <p>Press "Get agent token" next to the permission, or call the API. A new token retires the old one.</p>
-                <Code>{S.agentToken}</Code>
+                <h3>Connect the agent</h3>
+                <p>The console shows the agent's own address and a token once, with set-up steps to copy.</p>
                 <p className="label">Add it to Claude Code</p>
                 <Code>{S.claude}</Code>
               </li>
+              <li className="flow">
+                <h3>Ask as the agent</h3>
+                <Code>{S.mcpCall}</Code>
+                <Code>{S.mcpRes}</Code>
+              </li>
+              <li className="flow">
+                <h3>Read the log</h3>
+                <p>Activity tab: which agent asked which question, and what was released or refused.</p>
+              </li>
             </ol>
-            <p className="small muted">The agent gets one tool per operation in the grant. It cannot read the records. "End access" in the console stops the permission and its token.</p>
+            <p className="small muted">Add up to 10 agents the same way. An agent cannot read the records. "Remove" stops it and its token.</p>
+            <Fold title="How agents and their limits work">
+              <ul>
+                <li>The limit is counted per agent. New questions, a new token, or removing and adding it again do not reset it.</li>
+                <li>The same name is the same agent. A removed agent keeps its place for 30 days.</li>
+                <li>A token works at its own agent's address and at <code>/api/mcp</code>. At another agent's address it is refused.</li>
+                <li>Changing an agent's questions keeps its address and token.</li>
+                <li>Agents are managed in the console. There is no REST route to add one yet.</li>
+              </ul>
+            </Fold>
           </section>
 
           {/* ---------- the personal-mode quickstart ---------- */}
@@ -567,7 +579,7 @@ export default function DocsPage() {
               <div><dt>Operation</dt><dd>One of five fixed kinds of question. The console calls it a question.</dd></div>
               <div><dt>Contract</dt><dd>An operation's public rules: input, output, limits. See <Link href="/contracts">Contracts</Link>.</dd></div>
               <div><dt>Definition</dt><dd>What you register in advance: a candidate set, check, total or profile form.</dd></div>
-              <div><dt>Grant</dt><dd>Permission to run named operations: a person's approval, or a company's permission.</dd></div>
+              <div><dt>Grant</dt><dd>Permission to run named operations: a person's approval, or what a company allows one agent.</dd></div>
               <div><dt>Budget</dt><dd>How much a grant may learn per operation in 30 days, in bits.</dd></div>
               <div><dt>Receipt</dt><dd>The log entry of one released answer. Every result carries its ID.</dd></div>
             </dl>
@@ -607,11 +619,12 @@ export default function DocsPage() {
                   <tr><td><code>GET /api/v1/contracts</code></td><td>None</td><td>The contract catalogue, with hashes.</td></tr>
                   <tr><td><code>GET /api/health</code></td><td>None</td><td>Liveness check.</td></tr>
                   <tr><td><code>POST /api/mcp</code></td><td>Agent token</td><td>The <a href="#mcp">MCP server</a>.</td></tr>
+                  <tr><td><code>POST /api/mcp/{"{agent id}"}</code></td><td>That agent's token</td><td>One company agent's own address.</td></tr>
                 </tbody>
               </table>
             </div>
             <p className="small muted">
-              API key: <code>Authorization: Bearer rk_...</code>, from your server. Accounts, apps, connectors, permissions and branding are managed in the console only.
+              API key: <code>Authorization: Bearer rk_...</code>, from your server. Accounts, apps, connectors, agents and branding are managed in the console only.
             </p>
 
             <Fold title="Parameters, bodies and errors">
@@ -789,6 +802,7 @@ export default function DocsPage() {
           <section className="flow" id="mcp">
             <h2>MCP for agents</h2>
             <p><code>POST /api/mcp</code> speaks MCP as JSON-RPC 2.0 over HTTP, with an agent token (<code>rg_...</code>) bound to one grant.</p>
+            <p>A company's agent also has its own address, <code>POST /api/mcp/{"{agent id}"}</code>. Only that agent's token works there.</p>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Method</th><th>Result</th></tr></thead>
@@ -809,7 +823,7 @@ export default function DocsPage() {
                   <thead><tr><th>Case</th><th>What the agent gets</th></tr></thead>
                   <tbody>
                     <tr><td>An operation is refused (for example <code>budget_exhausted</code>)</td><td>A normal tool result with <code>isError: true</code> and the text <code>code: message</code>.</td></tr>
-                    <tr><td>Missing, unknown or revoked token</td><td>HTTP 401 and JSON-RPC error <code>-32001</code>.</td></tr>
+                    <tr><td>Missing, unknown or revoked token, or a token at another agent's address</td><td>HTTP 401 and JSON-RPC error <code>-32001</code>.</td></tr>
                     <tr><td>A tool name that is not in the grant</td><td>JSON-RPC error <code>-32602</code>.</td></tr>
                     <tr><td>Unknown method</td><td>JSON-RPC error <code>-32601</code>.</td></tr>
                     <tr><td>Body is not JSON, or is a batch</td><td>HTTP 400 with <code>-32700</code> or <code>-32600</code>.</td></tr>
@@ -931,7 +945,7 @@ export default function DocsPage() {
                   <tbody>
                     <tr><td><code>query</code></td><td>No parameters. Must start with <code>SELECT count(</code> and return one number in the first column of the first row. The query rules of checks apply.</td></tr>
                     <tr><td><code>min_group</code></td><td>Default 10, and not below 10. A number below it gives "too few to show" (<code>bucket</code> is -1).</td></tr>
-                    <tr><td><code>kind</code></td><td><code>personal</code> needs a person's grant, <code>company</code> a permission. Otherwise the call fails with <code>wrong_mode</code>.</td></tr>
+                    <tr><td><code>kind</code></td><td><code>personal</code> needs a person's grant, <code>company</code> an agent's grant. Otherwise the call fails with <code>wrong_mode</code>.</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1070,7 +1084,7 @@ export default function DocsPage() {
               </Fold>
             ))}
             <p className="small muted">
-              These need a new approval or permission: <code>grant_revoked</code>, <code>grant_expired</code>, <code>not_in_grant</code>, <code>definition_changed</code>,{" "}
+              These need a new approval, or the agent's questions saved again: <code>grant_revoked</code>, <code>grant_expired</code>, <code>not_in_grant</code>, <code>definition_changed</code>,{" "}
               <code>operation_not_granted</code>. Console forms show the message only.
             </p>
           </section>
@@ -1099,7 +1113,7 @@ export default function DocsPage() {
               <ul>
                 <li>Per person, per app and per operation. A new approval by the same person does not reset them.</li>
                 <li>The 30-day period starts when the person first appears for the app.</li>
-                <li>In company mode the budget is per permission.</li>
+                <li>In company mode the budget is per agent, and survives new questions, a new token and removing and adding the agent.</li>
                 <li>Charged before data is read. A request that then fails in fetch or compute still counts.</li>
                 <li>The same question inside the contract's time window returns the stored answer and uses no budget.</li>
                 <li>Time windows follow the UTC clock: a 24-hour window is one UTC day, a 1-hour window is one clock hour.</li>
