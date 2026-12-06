@@ -9,26 +9,27 @@ export type Question = { id: string; title: string };
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "Europe/Berlin" });
 
 /** The registered questions as tick boxes. Nothing is ticked for a new agent: it may ask only what is chosen for it. */
-function Choices({ checks, totals, picked, questionsHref }: { checks: Question[]; totals: Question[]; picked?: Agent; questionsHref: string }) {
-  if (checks.length + totals.length === 0) return <p className="notice"><Icon name="info" /><span>No questions yet. <Link href={questionsHref}>Register questions</Link> first.</span></p>;
+function Choices({ checks, totals, lookups, picked, questionsHref }: { checks: Question[]; totals: Question[]; lookups: Question[]; picked?: Agent; questionsHref: string }) {
+  if (checks.length + totals.length + lookups.length === 0) return <p className="notice"><Icon name="info" /><span>No questions yet. <Link href={questionsHref}>Register questions</Link> first.</span></p>;
   return (
     <fieldset className="c-fieldset">
       <legend>Questions it may ask</legend>
       <div className="c-picks">
         {checks.map((c) => <label key={`c${c.id}`} className="choice"><input type="checkbox" name="checks" value={c.id} defaultChecked={picked?.checks.includes(c.id)} /><span>{c.title}<span className="small muted"> Yes or no</span></span></label>)}
         {totals.map((t) => <label key={`t${t.id}`} className="choice"><input type="checkbox" name="aggregates" value={t.id} defaultChecked={picked?.aggregates.includes(t.id)} /><span>{t.title}<span className="small muted"> A range</span></span></label>)}
+        {lookups.map((l) => <label key={`l${l.id}`} className="choice"><input type="checkbox" name="lookups" value={l.id} defaultChecked={picked?.lookups.includes(l.id)} /><span>{l.title}<span className="small muted"> Listed fields</span></span></label>)}
       </div>
     </fieldset>
   );
 }
 
 /** A company's agents: who may ask what, each one's own address, token and what is left of its monthly limit. */
-export function Agents({ appId, agents, budgets, legacy, checks, totals, questionsHref }: { appId: string; agents: Agent[]; budgets: Record<string, Record<string, Budget>>; legacy: Grant[]; checks: Question[]; totals: Question[]; questionsHref: string }) {
+export function Agents({ appId, agents, budgets, legacy, checks, totals, lookups, questionsHref }: { appId: string; agents: Agent[]; budgets: Record<string, Record<string, Budget>>; legacy: Grant[]; checks: Question[]; totals: Question[]; lookups: Question[]; questionsHref: string }) {
   const hidden = { app_id: appId };
   const now = Date.now();
   const active = agents.filter((a) => a.status === "active");
   const removed = agents.filter((a) => a.status === "removed" && (a.ended_at ?? 0) > now - 30 * 86_400_000);
-  const all = checks.length + totals.length;
+  const all = checks.length + totals.length + lookups.length;
   return (
     <section className="stack l" aria-labelledby="access">
       <div className="c-head">
@@ -42,7 +43,7 @@ export function Agents({ appId, agents, budgets, legacy, checks, totals, questio
         <ul className="ruled c-agents">
           {active.map((a) => {
             const b = budgets[a.id] ?? {};
-            const left = [a.checks.length && b.check ? `${b.check.calls_left} checks` : "", a.aggregates.length && b.aggregate ? `${b.aggregate.calls_left} totals` : ""].filter(Boolean).join(", ");
+            const left = [a.checks.length && b.check ? `${b.check.calls_left} checks` : "", a.aggregates.length && b.aggregate ? `${b.aggregate.calls_left} totals` : "", a.lookups.length && b.lookup ? `${b.lookup.calls_left} lookups` : ""].filter(Boolean).join(", ");
             return (
               <li key={a.id}>
                 <div className="c-agent-head">
@@ -54,7 +55,7 @@ export function Agents({ appId, agents, budgets, legacy, checks, totals, questio
                 </div>
                 <dl className="kv">
                   <dt>Address</dt><dd><code className="instrument">{a.address}</code></dd>
-                  <dt>May ask</dt><dd><span className="measured">{a.checks.length + a.aggregates.length}</span> of <span className="measured">{all}</span> questions</dd>
+                  <dt>May ask</dt><dd><span className="measured">{a.checks.length + a.aggregates.length + a.lookups.length}</span> of <span className="measured">{all}</span> questions</dd>
                   <dt>Left this period</dt><dd><span className="measured instrument">{left || "nothing"}</span>{b.check ? <span className="small muted"> until {day(Date.parse(b.check.resets_at))}</span> : null}</dd>
                   <dt>Valid until</dt><dd>{a.grant ? day(a.grant.expires_at) : ""}</dd>
                 </dl>
@@ -62,7 +63,7 @@ export function Agents({ appId, agents, budgets, legacy, checks, totals, questio
                 <details className="fold">
                   <summary>Change its questions</summary>
                   <ActionForm action={saveAgentQuestionsAction} submit="Save questions" hidden={{ ...hidden, agent_id: a.id }} okText="Saved. Same address, token and limit." small wide>
-                    <Choices checks={checks} totals={totals} picked={a} questionsHref={questionsHref} />
+                    <Choices checks={checks} totals={totals} lookups={lookups} picked={a} questionsHref={questionsHref} />
                   </ActionForm>
                 </details>
               </li>
@@ -76,7 +77,7 @@ export function Agents({ appId, agents, budgets, legacy, checks, totals, questio
         <p className="small muted">Up to <span className="measured">{MAX_AGENTS}</span> agents. The same name is the same agent, with its used limit.</p>
         <ActionForm action={addAgentAction} submit="Add agent" hidden={hidden} result="setup" wide>
           <label className="field c-narrow"><span>Name</span><input type="text" name="name" maxLength={60} placeholder="Support agent" required /></label>
-          <Choices checks={checks} totals={totals} questionsHref={questionsHref} />
+          <Choices checks={checks} totals={totals} lookups={lookups} questionsHref={questionsHref} />
           <label className="field c-narrow"><span>Valid for (days)</span><input type="number" name="days" defaultValue={90} min={1} max={365} /></label>
         </ActionForm>
       </div>

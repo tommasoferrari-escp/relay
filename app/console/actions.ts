@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { addAgent, issueAgentToken, removeAgent, setAgentQuestions } from "@/lib/agents";
-import { addConnection, createAccount, createApp, createLinkToken, deleteConnection, getGrant, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setConfig, setOrigins } from "@/lib/apps";
+import { addConnection, createAccount, createApp, createLinkToken, deleteConnection, getGrant, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setAllowFields, setConfig, setOrigins } from "@/lib/apps";
 import { verifyChain } from "@/lib/audit";
 import { logoFromSite, setBranding } from "@/lib/branding";
 import { runOperation } from "@/lib/engine";
@@ -96,7 +96,7 @@ export async function deleteConnectorAction(fd: FormData): Promise<void> {
 export async function addAgentAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
-    const { agent } = await addAgent(app, { name: s(fd, "name"), checks: fd.getAll("checks").map(String), aggregates: fd.getAll("aggregates").map(String), days: Number(s(fd, "days")) || 90 });
+    const { agent } = await addAgent(app, { name: s(fd, "name"), checks: fd.getAll("checks").map(String), aggregates: fd.getAll("aggregates").map(String), lookups: fd.getAll("lookups").map(String), days: Number(s(fd, "days")) || 90 });
     const t = await issueAgentToken(app, agent.id);
     revalidatePath(`/console/apps/${app.id}`);
     return { ok: true, data: { name: agent.name, slug: agent.slug, agent_token: t.agent_token, mcp_url: t.mcp_url } };
@@ -105,7 +105,7 @@ export async function addAgentAction(_p: ActionState, fd: FormData): Promise<Act
 export async function saveAgentQuestionsAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
-    await setAgentQuestions(app, s(fd, "agent_id"), { checks: fd.getAll("checks").map(String), aggregates: fd.getAll("aggregates").map(String) });
+    await setAgentQuestions(app, s(fd, "agent_id"), { checks: fd.getAll("checks").map(String), aggregates: fd.getAll("aggregates").map(String), lookups: fd.getAll("lookups").map(String) });
     revalidatePath(`/console/apps/${app.id}`);
     return { ok: true };
   });
@@ -157,6 +157,17 @@ export async function verifyLogAction(_p: ActionState, fd: FormData): Promise<Ac
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
     return { ok: true, data: await verifyChain(`a:${app.id}`) };
+  });
+}
+
+/** A company's switch for field lookups. Off by default; only a signed-in owner can change it, here. */
+export async function setAllowFieldsAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    if (app.mode !== "company") throw bad("wrong_mode", "Field lookups are for company-mode apps");
+    await setAllowFields(app.id, s(fd, "on") === "true");
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true };
   });
 }
 

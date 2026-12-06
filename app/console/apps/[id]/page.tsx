@@ -9,7 +9,7 @@ import { defHash } from "@/lib/config";
 import { CONTRACTS } from "@/lib/contracts";
 import { appUrl } from "@/lib/env";
 import { requireApp } from "@/lib/session";
-import { addConnectorAction, deleteConnectorAction, mintAgentTokenAction, revokeGrantAction, rotateKeyAction, runAction, saveConfigAction, saveOriginsAction, testLinkAction, verifyLogAction } from "../../actions";
+import { addConnectorAction, deleteConnectorAction, mintAgentTokenAction, revokeGrantAction, rotateKeyAction, runAction, saveConfigAction, saveOriginsAction, setAllowFieldsAction, testLinkAction, verifyLogAction } from "../../actions";
 import { Icon, type IconName } from "../../../components/Icon";
 import { ActionForm, ConfigEditor, TryIt } from "../../Forms";
 import { PresetFields } from "../../Presets";
@@ -22,7 +22,7 @@ const EVENT_LABEL: Record<string, string> = {
   "grant.approved": "Access approved", "grant.declined": "Access declined", "grant.revoked": "Access ended", "grant.policy_created": "Questions set", "grant.agent_token_issued": "Agent token issued",
   "app.created": "App created", "app.config_changed": "Questions changed", "app.key_rotated": "API key replaced",
 };
-const KIND_LABEL: Record<string, string> = { candidate_sets: "List to rank", aggregates: "Total, as a range", profiles: "Profile form", checks: "Yes or no check" };
+const KIND_LABEL: Record<string, string> = { candidate_sets: "List to rank", aggregates: "Total, as a range", profiles: "Profile form", checks: "Yes or no check", lookups: "Listed fields of one record" };
 const when = (ms: number) => new Date(ms).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" });
 
 const PERSONAL_EXAMPLE = {
@@ -287,7 +287,8 @@ export default async function AppPage({ params, searchParams }: { params: Promis
           {tab === "access" && !personal && (
             <Agents appId={app.id} agents={agents} budgets={budgets} legacy={legacy} questionsHref={href("questions")}
               checks={Object.entries(app.config.checks ?? {}).map(([id, d]) => ({ id, title: d.title }))}
-              totals={Object.entries(app.config.aggregates ?? {}).filter(([, d]) => d.kind === "company").map(([id, d]) => ({ id, title: d.title }))} />
+              totals={Object.entries(app.config.aggregates ?? {}).filter(([, d]) => d.kind === "company").map(([id, d]) => ({ id, title: d.title }))}
+              lookups={app.allow_fields ? Object.entries(app.config.lookups ?? {}).map(([id, d]) => ({ id, title: d.title })) : []} />
           )}
 
           {tab === "access" && personal && (
@@ -364,16 +365,16 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <div className="table-wrap"><table><thead><tr><th>When</th><th>{personal ? "Under" : "Agent"}</th><th>Event</th><th>Question</th><th>{personal ? "Detail" : "Released"}</th></tr></thead><tbody>
                   {events.map((e) => {
                     const who = e.grant_id ? names.get(e.grant_id) : undefined;
-                    const asked = e.detail.input?.check ?? e.detail.input?.aggregate;
+                    const asked = e.detail.input?.check ?? e.detail.input?.aggregate ?? e.detail.input?.lookup;
                     return (
                       <tr key={e.id}>
                         <td className="small muted nowrap">{when(e.ts)}</td>
                         <td>{who ? <>{who.name}<br /></> : null}{e.grant_id ? <code className="instrument">{who?.agent_id ?? e.grant_id}</code> : ""}</td>
                         <td><span className={EVENT_TONE[e.type] ? `chip ${EVENT_TONE[e.type]}` : "chip"}>{EVENT_LABEL[e.type] ?? e.type}</span>{EVENT_LABEL[e.type] ? <><br /><span className="measured small muted">{e.type}</span></> : null}</td>
-                        <td>{e.operation ? <>{typeof asked === "string" ? (app.config.checks?.[asked]?.title ?? app.config.aggregates?.[asked]?.title ?? opTitle(e.operation)) : opTitle(e.operation)}<br /><span className="measured small muted">{e.operation}{typeof asked === "string" ? ` ${asked}` : ""}</span></> : ""}</td>
+                        <td>{e.operation ? <>{typeof asked === "string" ? (app.config.checks?.[asked]?.title ?? app.config.aggregates?.[asked]?.title ?? app.config.lookups?.[asked]?.title ?? opTitle(e.operation)) : opTitle(e.operation)}<br /><span className="measured small muted">{e.operation}{typeof asked === "string" ? ` ${asked}` : ""}</span></> : ""}</td>
                         <td className="small muted">{e.type === "operation.released"
                           ? <>{!personal && e.detail.output !== undefined ? <><span className="measured instrument">{JSON.stringify(e.detail.output)}</span><br /></> : null}{e.detail.bits} bits, {e.detail.channel}, receipt <span className="measured instrument">{e.id}</span></>
-                          : e.detail.code ? <><span className="measured">{e.detail.code}</span>{e.detail.channel ? `, ${e.detail.channel}` : ""}</> : e.type === "grant.policy_created" && e.detail.scope ? <span className="measured">{[...Object.keys(e.detail.scope.checks ?? {}), ...Object.keys(e.detail.scope.aggregates ?? {})].join(", ")}</span> : e.detail.reason ?? ""}</td>
+                          : e.detail.code ? <><span className="measured">{e.detail.code}</span>{e.detail.channel ? `, ${e.detail.channel}` : ""}</> : e.type === "grant.policy_created" && e.detail.scope ? <span className="measured">{[...Object.keys(e.detail.scope.checks ?? {}), ...Object.keys(e.detail.scope.aggregates ?? {}), ...Object.keys(e.detail.scope.lookups ?? {})].join(", ")}</span> : e.detail.reason ?? ""}</td>
                       </tr>
                     );
                   })}
@@ -411,6 +412,14 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                   <ActionForm action={saveOriginsAction} submit="Save addresses" hidden={hidden} small>
                     <label className="field"><span>Addresses, separated by spaces</span><input type="text" name="origins" defaultValue={app.origins.join(" ")} placeholder="https://app.example.com" /></label>
                   </ActionForm>
+                </div>
+              )}
+              {!personal && (
+                <div className="stack">
+                  <h3>Field lookups</h3>
+                  <p>{app.allow_fields ? <span className="chip ok">on</span> : <span className="chip">off</span>} Lets an agent read a few listed fields of one record.</p>
+                  <p className="small muted">Off by default. An early feature: only dates, numbers, yes or no and words you list. No free text.</p>
+                  <ActionForm action={setAllowFieldsAction} submit={app.allow_fields ? "Switch off" : "Switch on"} hidden={{ ...hidden, on: app.allow_fields ? "false" : "true" }} okText="Saved." small tone={app.allow_fields ? "danger" : undefined} />
                 </div>
               )}
               <div className="stack">
