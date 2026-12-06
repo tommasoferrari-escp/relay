@@ -123,3 +123,12 @@ details.fold > .c-questions > li:last-child { border-bottom: 0; }
 .console .table-wrap { position: relative; }
 .c-signout { max-width: calc(100vw - 2 * var(--gutter)); gap: 0.3em; }
 .c-signout > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* A company's agents: one row each, with its address, limit and questions. */
+.c-agents > li { display: grid; gap: var(--space-md); padding-block: var(--space-lg); }
+.c-agent-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
+.c-agents code, .c-setup-steps pre { overflow-wrap: anywhere; }
+.c-picks { display: grid; gap: 0 var(--gap-columns); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 46rem) { .c-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.c-setup-steps { display: grid; gap: var(--space-md); min-width: 0; }
+.c-setup-steps pre { white-space: pre-wrap; }

@@ -24,7 +24,7 @@ export function Secret({ label, value, note }: { label: string; value: string; n
 }
 
 /** A form bound to a server action, with pending, error and success states. `result` renders whatever the action returned. */
-export type ResultKind = "app" | "key" | "agent" | "link" | "run" | "verify" | "connector" | "grant";
+export type ResultKind = "app" | "key" | "agent" | "setup" | "link" | "run" | "verify" | "connector" | "grant";
 type Tone = "primary" | "plain" | "danger";
 export function ActionForm({ action, children, submit, hidden, result, okText, small, tone, wide, inline }: { action: Action; children?: React.ReactNode; submit: string; hidden?: Record<string, string>; result?: ResultKind; okText?: string; small?: boolean; tone?: Tone; wide?: boolean; inline?: boolean }) {
   const [state, run, pending] = useActionState(action, null);
@@ -52,6 +52,33 @@ function KeyResult(d: Record<string, any>) {
 }
 function AgentTokenResult(d: Record<string, any>) {
   return <><Secret label="Agent token." note="For this grant only. A new one retires it." value={d.agent_token} /><Secret label="Add it to Claude Code" value={`claude mcp add --transport http relay ${d.mcp_url} --header "Authorization: Bearer ${d.agent_token}"`} /></>;
+}
+/** Something to copy and paste, shown as plain steps. */
+function Snippet({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="stack s">
+      <p className="label">{label}</p>
+      <pre>{value}</pre>
+      <div><Copy text={value} /></div>
+    </div>
+  );
+}
+/** A new agent token with the steps to plug the agent into an MCP client. The token is in the steps, so they work as pasted. */
+function AgentSetupResult(d: Record<string, any>) {
+  const name = `relay-${d.slug}`;
+  const config = JSON.stringify({ mcpServers: { [name]: { type: "http", url: d.mcp_url, headers: { Authorization: `Bearer ${d.agent_token}` } } } }, null, 2);
+  const test = `curl -s ${d.mcp_url} \\\n  -H "Authorization: Bearer ${d.agent_token}" \\\n  -H "content-type: application/json" \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`;
+  return (
+    <>
+      <Secret label={`Token for ${d.name}.`} note="Shown once. A new one retires it." value={d.agent_token} />
+      <div className="c-setup-steps">
+        <Snippet label="1. Claude Code: run this once" value={`claude mcp add --transport http ${name} ${d.mcp_url} --header "Authorization: Bearer ${d.agent_token}"`} />
+        <Snippet label="2. Or another MCP client: add this server" value={config} />
+        <Snippet label="3. Check it: list what this agent may ask" value={test} />
+        <p className="small muted">Clients that need OAuth sign-in cannot connect yet.</p>
+      </div>
+    </>
+  );
 }
 function LinkResult(d: Record<string, any>) {
   return (
@@ -92,7 +119,7 @@ function VerifyResult(d: Record<string, any>) {
     : <p className="notice bad"><Icon name="alert" /><span>Log failed its integrity check at entry {d.broken_at}.</span></p>;
 }
 const RESULTS: Record<ResultKind, (d: Record<string, any>) => React.ReactNode> = {
-  app: NewAppResult, key: KeyResult, agent: AgentTokenResult, link: LinkResult, run: RunResult, verify: VerifyResult,
+  app: NewAppResult, key: KeyResult, agent: AgentTokenResult, setup: AgentSetupResult, link: LinkResult, run: RunResult, verify: VerifyResult,
   connector: (d) => <p className="okmsg">Added. Connector id: <code>{d.connector_id}</code></p>,
   grant: (d) => <p className="okmsg">Created: <code>{d.grant_id}</code></p>,
 };

@@ -15,7 +15,7 @@ export default async function ConsoleHome() {
     <>
       <header className="page-head">
         <h1>{first ? "Welcome to Relay" : "Your apps"}</h1>
-        <p className="lede">An app is one product or AI agent that gets answers through Relay.</p>
+        <p className="lede">An app is one company with its tools and agents, or one product that asks people.</p>
       </header>
 
       {first ? null : (
@@ -44,17 +44,17 @@ export default async function ConsoleHome() {
         </div>
         <div className="c-create">
           <ActionForm action={createAppAction} submit="Create app" result="app" wide>
-            <label className="field c-narrow"><span>Name</span><input type="text" name="name" maxLength={60} required /><small>Shown in the approval window.</small></label>
+            <label className="field c-narrow"><span>Name</span><input type="text" name="name" maxLength={60} required /><small>Your company or product. People see it when they approve.</small></label>
             <fieldset className="c-fieldset">
               <legend>Who decides?</legend>
               <div className="c-options">
                 <label className="c-option">
-                  <input type="radio" name="mode" value="personal" defaultChecked />
-                  <span><b>People approve</b><span className="small muted">Users approve each question about their own data.</span><span className="measured small muted">personal mode</span></span>
+                  <input type="radio" name="mode" value="company" defaultChecked />
+                  <span><b>Your company decides</b><span className="small muted">Connect your tools once. Say what each AI agent may ask.</span><span className="measured small muted">company mode</span></span>
                 </label>
                 <label className="c-option">
-                  <input type="radio" name="mode" value="company" />
-                  <span><b>Your company decides</b><span className="small muted">You set the rules for data you already hold.</span><span className="measured small muted">company mode</span></span>
+                  <input type="radio" name="mode" value="personal" />
+                  <span><b>People approve</b><span className="small muted">Users approve each question about their own data.</span><span className="measured small muted">personal mode</span></span>
                 </label>
               </div>
               <p className="small muted">The kind cannot be changed later.</p>

@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { addConnection, createAccount, createApp, createLinkToken, createPolicyGrant, deleteConnection, getGrant, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setConfig, setOrigins } from "@/lib/apps";
+import { addAgent, issueAgentToken, removeAgent, setAgentQuestions } from "@/lib/agents";
+import { addConnection, createAccount, createApp, createLinkToken, deleteConnection, getGrant, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setConfig, setOrigins } from "@/lib/apps";
 import { verifyChain } from "@/lib/audit";
 import { logoFromSite, setBranding } from "@/lib/branding";
 import { runOperation } from "@/lib/engine";
@@ -91,13 +92,36 @@ export async function deleteConnectorAction(fd: FormData): Promise<void> {
   await deleteConnection(ownerOfApp(app.id), s(fd, "connector_id"));
   revalidatePath(`/console/apps/${app.id}`);
 }
-export async function createPolicyGrantAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+/** A company's agents: add one with the questions it may ask, change those questions, hand out its token, remove it. */
+export async function addAgentAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
-    const grant = await createPolicyGrant(app, { label: s(fd, "label"), operations: fd.getAll("operations").map(String), days: Number(s(fd, "days")) || 90 });
+    const { agent } = await addAgent(app, { name: s(fd, "name"), checks: fd.getAll("checks").map(String), aggregates: fd.getAll("aggregates").map(String), days: Number(s(fd, "days")) || 90 });
+    const t = await issueAgentToken(app, agent.id);
     revalidatePath(`/console/apps/${app.id}`);
-    return { ok: true, data: { grant_id: grant.id } };
+    return { ok: true, data: { name: agent.name, slug: agent.slug, agent_token: t.agent_token, mcp_url: t.mcp_url } };
   });
+}
+export async function saveAgentQuestionsAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    await setAgentQuestions(app, s(fd, "agent_id"), { checks: fd.getAll("checks").map(String), aggregates: fd.getAll("aggregates").map(String) });
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true };
+  });
+}
+export async function agentTokenAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const t = await issueAgentToken(app, s(fd, "agent_id"));
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true, data: { name: t.agent.name, slug: t.agent.slug, agent_token: t.agent_token, mcp_url: t.mcp_url } };
+  });
+}
+export async function removeAgentAction(fd: FormData): Promise<void> {
+  const { app } = await requireApp(s(fd, "app_id"));
+  await removeAgent(app, s(fd, "agent_id")).catch((e) => { if (!(e instanceof RelayError)) throw e; });
+  revalidatePath(`/console/apps/${app.id}`);
 }
 export async function testLinkAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return guard(async () => {

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getBranding } from "@/lib/branding";
+import { agentBudget, agentNames, listAgents } from "@/lib/agents";
+import { Agents } from "../../Agents";
 import { Branding } from "../../Branding";
 import { listConnections, listGrants, ownerOfApp } from "@/lib/apps";
 import { listAppEvents, usageSummary } from "@/lib/audit";
@@ -7,7 +9,7 @@ import { defHash } from "@/lib/config";
 import { CONTRACTS } from "@/lib/contracts";
 import { appUrl } from "@/lib/env";
 import { requireApp } from "@/lib/session";
-import { addConnectorAction, createPolicyGrantAction, deleteConnectorAction, mintAgentTokenAction, revokeGrantAction, rotateKeyAction, runAction, saveConfigAction, saveOriginsAction, testLinkAction, verifyLogAction } from "../../actions";
+import { addConnectorAction, deleteConnectorAction, mintAgentTokenAction, revokeGrantAction, rotateKeyAction, runAction, saveConfigAction, saveOriginsAction, testLinkAction, verifyLogAction } from "../../actions";
 import { Icon, type IconName } from "../../../components/Icon";
 import { ActionForm, ConfigEditor, TryIt } from "../../Forms";
 import { PresetFields } from "../../Presets";
@@ -17,7 +19,7 @@ const EVENT_TONE: Record<string, string> = { "operation.released": "ok", "grant.
 /** Plain names for what the log records. The recorded name stays next to it in small type. */
 const EVENT_LABEL: Record<string, string> = {
   "operation.released": "Answer released", "operation.refused": "Request refused", "operation.blocked": "Request blocked",
-  "grant.approved": "Access approved", "grant.declined": "Access declined", "grant.revoked": "Access ended", "grant.policy_created": "Permission created", "grant.agent_token_issued": "Agent token issued",
+  "grant.approved": "Access approved", "grant.declined": "Access declined", "grant.revoked": "Access ended", "grant.policy_created": "Questions set", "grant.agent_token_issued": "Agent token issued",
   "app.created": "App created", "app.config_changed": "Questions changed", "app.key_rotated": "API key replaced",
 };
 const KIND_LABEL: Record<string, string> = { candidate_sets: "List to rank", aggregates: "Total, as a range", profiles: "Profile form", checks: "Yes or no check" };
@@ -48,12 +50,18 @@ export default async function AppPage({ params, searchParams }: { params: Promis
   const [grants, connectors, events, usage] = await Promise.all([listGrants(app.id), listConnections(ownerOfApp(app.id)), listAppEvents(app.id, 60), usageSummary(app.id)]);
   const branding = await getBranding(app.id);
   const now = Date.now();
+  const personal = app.mode === "personal";
+  // A company's agents, what each has left of its limits, and the name behind every permission in the log.
+  const agents = personal ? [] : await listAgents(app);
+  const budgets = Object.fromEntries(await Promise.all(agents.map(async (a) => [a.id, await agentBudget(a)] as const)));
+  const names = personal ? new Map<string, { agent_id: string | null; name: string }>() : await agentNames(app.id);
+  const activeAgents = agents.filter((a) => a.status === "active");
+  const legacy = grants.filter((g) => g.kind === "policy" && !g.subject_id);
   const active = grants.filter((g) => !g.revoked_at && g.expires_at > now);
   const ops = Object.values(CONTRACTS).filter((c) => c.modes.includes(app.mode));
   const base = appUrl();
   const defs = Object.entries(app.config).flatMap(([section, entries]) => Object.entries(entries ?? {}).map(([id, def]) => ({ section, id, title: (def as { title: string }).title, hash: defHash(def) })));
   const hidden = { app_id: app.id };
-  const personal = app.mode === "personal";
   const href = (tab: string) => `/console/apps/${app.id}?tab=${tab}`;
   const opTitle = (operation: string) => CONTRACTS[operation]?.title ?? operation;
   const released = usage.reduce((n, u) => n + u.released, 0);
@@ -73,8 +81,8 @@ export default async function AppPage({ params, searchParams }: { params: Promis
   const tabs: Tab[] = [
     { id: "overview", label: "Overview", icon: "info" },
     { id: "questions", label: "Questions", icon: "file" },
-    ...(personal ? [] : [{ id: "data", label: "Data", icon: "database" } as Tab]),
-    { id: "access", label: "Access", icon: "person" },
+    ...(personal ? [] : [{ id: "data", label: "Tools", icon: "database" } as Tab]),
+    { id: "access", label: personal ? "Access" : "Agents", icon: "person" },
     { id: "try", label: "Try it", icon: "arrow" },
     { id: "activity", label: "Activity", icon: "calendar" },
     ...(personal ? [{ id: "branding", label: "Branding", icon: "copy" } as Tab] : []),
@@ -90,8 +98,8 @@ export default async function AppPage({ params, searchParams }: { params: Promis
     { title: "See a first answer", text: answered ? "Released. See Activity." : "Run a question and see what your app receives.", done: answered, tab: "try", go: "Try it" },
   ] : [
     { title: "Register questions", text: defs.length > 0 ? `${defs.length} registered.` : "Yes or no checks and totals. Start from the example.", done: defs.length > 0, tab: "questions", go: "Open questions" },
-    { title: "Connect your data", text: connectors.length > 0 ? `${connectors.length} connected.` : "Sample tables work now. Add a database or API later.", done: connectors.length > 0, optional: true, tab: "data", go: "Open data" },
-    { title: "Give an agent permission", text: grants.length > 0 ? `${active.length} active.` : "Choose which questions an agent may ask, and how long.", done: grants.length > 0, tab: "access", go: "Open access" },
+    { title: "Connect your tools", text: connectors.length > 0 ? `${connectors.length} connected.` : "Sample tables work now. Add your tools later.", done: connectors.length > 0, optional: true, tab: "data", go: "Open tools" },
+    { title: "Add your agents", text: grants.length > 0 ? `${activeAgents.length} active.` : "Tick what each agent may ask. Each gets a token.", done: grants.length > 0, tab: "access", go: "Open agents" },
     { title: "See a first answer", text: answered ? "Released. See Activity." : "Run a question and see what the agent receives.", done: answered, tab: "try", go: "Try it" },
   ];
   const doneCount = steps.filter((s) => s.done).length;
@@ -149,7 +157,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                     ["The person approves", "Yes or no, in a small window."],
                     ["You get the answer", "Only the answer. Their data stays with them."],
                   ] : [
-                    ["An agent asks", "One of the questions registered here."],
+                    ["An agent asks", "One of the questions you ticked for it."],
                     ["Relay checks your data", "It reads one record with your rule."],
                     ["The agent gets the answer", "Yes, no or a range. Never the record."],
                   ]).map(([t, d], i) => <li key={t}><span className="c-n">{i + 1}</span><h3>{t}</h3><p className="small muted">{d}</p></li>)}
@@ -160,8 +168,8 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <h2>At a glance</h2>
                 <dl className="kv c-glance">
                   <dt>Questions</dt><dd><span className="measured">{defs.length}</span> <Link href={href("questions")} className="small">See questions</Link></dd>
-                  {!personal && <><dt>Data sources</dt><dd>Sample tables{connectors.length > 0 ? <> and <span className="measured">{connectors.length}</span> of your own</> : " only"} <Link href={href("data")} className="small">See data</Link></dd></>}
-                  <dt>{personal ? "Active approvals" : "Active permissions"}</dt><dd><span className="measured">{active.length}</span> <Link href={href("access")} className="small">See access</Link></dd>
+                  {!personal && <><dt>Tools</dt><dd>Sample tables{connectors.length > 0 ? <> and <span className="measured">{connectors.length}</span> of your own</> : " only"} <Link href={href("data")} className="small">See tools</Link></dd></>}
+                  <dt>{personal ? "Active approvals" : "Active agents"}</dt><dd><span className="measured">{personal ? active.length : activeAgents.length}</span> <Link href={href("access")} className="small">{personal ? "See access" : "See agents"}</Link></dd>
                   <dt>Answers, last 30 days</dt><dd><span className="measured">{released}</span> <Link href={href("activity")} className="small">See activity</Link></dd>
                 </dl>
               </div>
@@ -185,7 +193,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <h2 id="questions">Questions this app may ask</h2>
                 <p className="muted">{personal
                   ? "People approve these exact questions. Change one and they must approve again."
-                  : "A permission pins these exact questions. After a change, create a new one."}</p>
+                  : "Each agent is pinned to the exact questions you ticked. After a change, save its questions again."}</p>
               </div>
 
               {defs.length === 0 ? (
@@ -209,7 +217,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <ConfigEditor action={saveConfigAction} appId={app.id} initial={JSON.stringify(app.config, null, 2)} empty={defs.length === 0}
                   example={JSON.stringify(personal ? PERSONAL_EXAMPLE : COMPANY_EXAMPLE, null, 2)}
                   exampleNote={personal ? "Courses to rank, a groceries total, a profile form. Replaces the editor." : "A refund check and a customer count on sample tables. Replaces the editor."}
-                  okText={personal ? "Saved. People must approve changed questions again." : "Saved. Create a new permission after a change."} />
+                  okText={personal ? "Saved. People must approve changed questions again." : "Saved. Agents need their changed questions saved again."} />
               </details>
 
               <details className="fold">
@@ -225,8 +233,8 @@ export default async function AppPage({ params, searchParams }: { params: Promis
           {tab === "data" && !personal && (
             <section className="stack l" aria-labelledby="data">
               <div className="c-head">
-                <h2 id="data">Your data</h2>
-                <p className="muted">Relay reads one record per check. Use a read-only user or key.</p>
+                <h2 id="data">Your tools</h2>
+                <p className="muted">Connect each tool once, for every agent. Use a read-only user or key.</p>
               </div>
               <div className="table-wrap"><table><thead><tr><th>Source</th><th>Type</th><th>Id</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
                 <tr><td>Sample tables<br /><span className="small muted">Demo orders and customers</span></td><td className="muted">built in</td><td><code>sample</code></td><td></td></tr>
@@ -276,13 +284,17 @@ export default async function AppPage({ params, searchParams }: { params: Promis
             </section>
           )}
 
-          {tab === "access" && (
+          {tab === "access" && !personal && (
+            <Agents appId={app.id} agents={agents} budgets={budgets} legacy={legacy} questionsHref={href("questions")}
+              checks={Object.entries(app.config.checks ?? {}).map(([id, d]) => ({ id, title: d.title }))}
+              totals={Object.entries(app.config.aggregates ?? {}).filter(([, d]) => d.kind === "company").map(([id, d]) => ({ id, title: d.title }))} />
+          )}
+
+          {tab === "access" && personal && (
             <section className="stack l" aria-labelledby="access">
               <div className="c-head">
-                <h2 id="access">{personal ? "Who has approved" : "Who may ask"}</h2>
-                <p className="muted">{personal
-                  ? "One line (a grant) per approval. You can end any of them."
-                  : "A permission (a policy grant) lets an agent ask until a date you choose."}</p>
+                <h2 id="access">Who has approved</h2>
+                <p className="muted">One line (a grant) per approval. You can end any of them.</p>
               </div>
               <div className="table-wrap"><table><thead><tr><th>Who</th><th>May ask</th><th>Status</th><th>Ends</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
                 {grants.map((g) => {
@@ -294,8 +306,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
               </tbody></table></div>
               {grants.length > 0 && <p className="small muted">An agent token lets an AI agent ask under that line. End access stops both at once.</p>}
 
-              {personal ? (
-                <>
+              <>
                   <div className="panel stack"><h3>Try the approval window</h3><p>A one-time link opens the window your users see.</p>
                     <ActionForm action={testLinkAction} submit="Create test link" hidden={hidden} result="link">
                       <fieldset className="c-fieldset"><legend>Questions</legend><div className="choices">{ops.map((o) => <label key={o.operation} className="choice"><input type="checkbox" name="operations" value={o.operation} defaultChecked={o.operation === "find_slots"} /><span>{o.title}</span></label>)}</div></fieldset>
@@ -312,15 +323,6 @@ export default async function AppPage({ params, searchParams }: { params: Promis
        "origin":"${app.origins[0] ?? "https://your-site.example"}"}'`}</pre>
                   </details>
                 </>
-              ) : (
-                <div className="panel stack"><h3>Create a permission</h3><p>Covers every check and total registered now{defs.length === 0 ? <>, so <Link href={href("questions")}>register your questions</Link> first</> : null}.</p>
-                  <ActionForm action={createPolicyGrantAction} submit="Create permission" hidden={hidden} result="grant">
-                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="Support agent" required /><small>So you recognise it later.</small></label>
-                    <fieldset className="c-fieldset"><legend>Kinds allowed</legend><div className="choices">{ops.map((o) => <label key={o.operation} className="choice"><input type="checkbox" name="operations" value={o.operation} defaultChecked /><span>{o.title}</span></label>)}</div></fieldset>
-                    <label className="field"><span>Valid for (days)</span><input type="number" name="days" defaultValue={90} min={1} max={365} /></label>
-                  </ActionForm>
-                </div>
-              )}
             </section>
           )}
 
@@ -331,7 +333,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <p className="muted">A real call: logged and counted towards the limits.</p>
               </div>
               {active.length === 0 ? (
-                <div className="notice"><Icon name="info" /><div className="stack s"><p>{personal ? "A question needs an approval first." : "A question needs a permission first."}</p><div><Link href={href("access")} className="btn small primary">{personal ? "Get an approval" : "Create a permission"}</Link></div></div></div>
+                <div className="notice"><Icon name="info" /><div className="stack s"><p>{personal ? "A question needs an approval first." : "A question needs an agent first."}</p><div><Link href={href("access")} className="btn small primary">{personal ? "Get an approval" : "Add an agent"}</Link></div></div></div>
               ) : (
                 <div className="panel">
                   <TryIt action={runAction} appId={app.id}
@@ -347,7 +349,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
             <section className="stack l" aria-labelledby="activity">
               <div className="c-head">
                 <h2 id="activity">Activity</h2>
-                <p className="muted">Every request is recorded, refused ones too, in a sealed chain.</p>
+                <p className="muted">{personal ? "Every request is recorded, refused ones too, in a sealed chain." : "One sealed log: which agent asked what, and what was released."}</p>
               </div>
               <div className="stack">
                 <h3>Last 30 days</h3>
@@ -359,8 +361,22 @@ export default async function AppPage({ params, searchParams }: { params: Promis
               </div>
               <div className="stack">
                 <h3>Latest events</h3>
-                <div className="table-wrap"><table><thead><tr><th>When</th><th>Event</th><th>Question</th><th>Under</th><th>Detail</th></tr></thead><tbody>
-                  {events.map((e) => <tr key={e.id}><td className="small muted nowrap">{when(e.ts)}</td><td><span className={EVENT_TONE[e.type] ? `chip ${EVENT_TONE[e.type]}` : "chip"}>{EVENT_LABEL[e.type] ?? e.type}</span>{EVENT_LABEL[e.type] ? <><br /><span className="measured small muted">{e.type}</span></> : null}</td><td>{e.operation ? <>{opTitle(e.operation)}<br /><span className="measured small muted">{e.operation}</span></> : ""}</td><td>{e.grant_id ? <code className="instrument">{e.grant_id}</code> : ""}</td><td className="small muted">{e.type === "operation.released" ? <>{e.detail.bits} bits, {e.detail.channel}, receipt <span className="measured instrument">{e.id}</span></> : e.detail.code ? <><span className="measured">{e.detail.code}</span>{e.detail.channel ? `, ${e.detail.channel}` : ""}</> : e.detail.reason ?? ""}</td></tr>)}
+                <div className="table-wrap"><table><thead><tr><th>When</th><th>{personal ? "Under" : "Agent"}</th><th>Event</th><th>Question</th><th>{personal ? "Detail" : "Released"}</th></tr></thead><tbody>
+                  {events.map((e) => {
+                    const who = e.grant_id ? names.get(e.grant_id) : undefined;
+                    const asked = e.detail.input?.check ?? e.detail.input?.aggregate;
+                    return (
+                      <tr key={e.id}>
+                        <td className="small muted nowrap">{when(e.ts)}</td>
+                        <td>{who ? <>{who.name}<br /></> : null}{e.grant_id ? <code className="instrument">{who?.agent_id ?? e.grant_id}</code> : ""}</td>
+                        <td><span className={EVENT_TONE[e.type] ? `chip ${EVENT_TONE[e.type]}` : "chip"}>{EVENT_LABEL[e.type] ?? e.type}</span>{EVENT_LABEL[e.type] ? <><br /><span className="measured small muted">{e.type}</span></> : null}</td>
+                        <td>{e.operation ? <>{typeof asked === "string" ? (app.config.checks?.[asked]?.title ?? app.config.aggregates?.[asked]?.title ?? opTitle(e.operation)) : opTitle(e.operation)}<br /><span className="measured small muted">{e.operation}{typeof asked === "string" ? ` ${asked}` : ""}</span></> : ""}</td>
+                        <td className="small muted">{e.type === "operation.released"
+                          ? <>{!personal && e.detail.output !== undefined ? <><span className="measured instrument">{JSON.stringify(e.detail.output)}</span><br /></> : null}{e.detail.bits} bits, {e.detail.channel}, receipt <span className="measured instrument">{e.id}</span></>
+                          : e.detail.code ? <><span className="measured">{e.detail.code}</span>{e.detail.channel ? `, ${e.detail.channel}` : ""}</> : e.type === "grant.policy_created" && e.detail.scope ? <span className="measured">{[...Object.keys(e.detail.scope.checks ?? {}), ...Object.keys(e.detail.scope.aggregates ?? {})].join(", ")}</span> : e.detail.reason ?? ""}</td>
+                      </tr>
+                    );
+                  })}
                   {events.length === 0 && <tr><td colSpan={5} className="muted">No activity yet.</td></tr>}
                 </tbody></table></div>
               </div>
