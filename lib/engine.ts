@@ -7,11 +7,12 @@ import { getAnswer, putAnswer, remaining, reserve } from "./ledger";
 import { aggregate } from "./ops/aggregate";
 import { check } from "./ops/check";
 import { findSlots } from "./ops/find_slots";
+import { lookup } from "./ops/lookup";
 import { profile } from "./ops/profile";
 import { rankOptions } from "./ops/rank_options";
 import type { OpDef } from "./ops/types";
 
-const OPS: Record<string, OpDef> = { find_slots: findSlots, rank_options: rankOptions, check, aggregate, profile };
+const OPS: Record<string, OpDef> = { find_slots: findSlots, rank_options: rankOptions, check, aggregate, profile, lookup };
 export type Channel = "api" | "mcp" | "console";
 export type RunResult = { result: unknown; receipt_id: string; cached: boolean; contract: { operation: string; version: string; hash: string }; budget: { bits_left: number; calls_left: number; resets_at: string } };
 
