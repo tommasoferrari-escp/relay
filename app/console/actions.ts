@@ -2,12 +2,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { addAgent, issueAgentToken, removeAgent, setAgentQuestions } from "@/lib/agents";
-import { addConnection, createAccount, createApp, createLinkToken, deleteConnection, getGrant, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setAllowFields, setConfig, setOrigins } from "@/lib/apps";
+import { addConnection, createAccount, createApp, createLinkToken, deleteConnection, getGrant, listConnections, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setAllowFields, setConfig, setOrigins } from "@/lib/apps";
 import { verifyChain } from "@/lib/audit";
 import { logoFromSite, setBranding } from "@/lib/branding";
 import { runOperation } from "@/lib/engine";
 import { appUrl } from "@/lib/env";
 import { RelayError, bad } from "@/lib/errors";
+import { addPack, packFor } from "@/lib/packs";
 import { clearSession, requireAccount, requireApp, setSession } from "@/lib/session";
 import { connectorName, connectorType, testCompanySecret, validateCompanySecret } from "@/lib/sources/company";
 
@@ -85,6 +86,20 @@ export async function addConnectorAction(_p: ActionState, fd: FormData): Promise
     const con = await addConnection(ownerOfApp(app.id), `company_${secret.type}`, s(fd, "label") || connectorName(secret), JSON.stringify(secret), { type: connectorType(secret) });
     revalidatePath(`/console/apps/${app.id}`);
     return { ok: true, data: { connector_id: con.id } };
+  });
+}
+/** Add ticked ready-made questions for one connected tool. They become ordinary registered questions; no agent gets them by this. */
+export async function addPackAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const con = (await listConnections(ownerOfApp(app.id))).find((c) => c.id === s(fd, "connector_id"));
+    const pack = con && packFor(String(con.meta?.type ?? ""));
+    if (!con || !pack) throw bad("unknown_pack", "There are no ready-made questions for that tool");
+    const { config, added } = addPack(app.config, pack, con.id, fd.getAll("q").map(String));
+    if (!added) throw bad("nothing_to_add", "Tick at least one question you do not have yet");
+    await setConfig(app.id, config);
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true };
   });
 }
 export async function deleteConnectorAction(fd: FormData): Promise<void> {

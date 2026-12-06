@@ -8,8 +8,9 @@ import { listAppEvents, usageSummary } from "@/lib/audit";
 import { defHash } from "@/lib/config";
 import { CONTRACTS } from "@/lib/contracts";
 import { appUrl } from "@/lib/env";
+import { packFor, packId } from "@/lib/packs";
 import { requireApp } from "@/lib/session";
-import { addConnectorAction, deleteConnectorAction, mintAgentTokenAction, revokeGrantAction, rotateKeyAction, runAction, saveConfigAction, saveOriginsAction, setAllowFieldsAction, testLinkAction, verifyLogAction } from "../../actions";
+import { addConnectorAction, addPackAction, deleteConnectorAction, mintAgentTokenAction, revokeGrantAction, rotateKeyAction, runAction, saveConfigAction, saveOriginsAction, setAllowFieldsAction, testLinkAction, verifyLogAction } from "../../actions";
 import { Icon, type IconName } from "../../../components/Icon";
 import { ActionForm, ConfigEditor, TryIt } from "../../Forms";
 import { PresetFields } from "../../Presets";
@@ -78,14 +79,21 @@ export default async function AppPage({ params, searchParams }: { params: Promis
     ...(firstCheck ? { check: { check: firstCheck, params: Object.fromEntries(Object.keys(app.config.checks?.[firstCheck]?.params ?? {}).map((k) => [k, k === "order_id" ? "NW-1001" : ""])) } } : {}),
   };
 
-  const tabs: Tab[] = [
+  const tabs: Tab[] = personal ? [
     { id: "overview", label: "Overview", icon: "info" },
     { id: "questions", label: "Questions", icon: "file" },
-    ...(personal ? [] : [{ id: "data", label: "Tools", icon: "database" } as Tab]),
-    { id: "access", label: personal ? "Access" : "Agents", icon: "person" },
+    { id: "access", label: "Access", icon: "person" },
     { id: "try", label: "Try it", icon: "arrow" },
     { id: "activity", label: "Activity", icon: "calendar" },
-    ...(personal ? [{ id: "branding", label: "Branding", icon: "copy" } as Tab] : []),
+    { id: "branding", label: "Branding", icon: "copy" },
+    { id: "settings", label: "Settings", icon: "key" },
+  ] : [
+    { id: "overview", label: "Overview", icon: "info" },
+    { id: "data", label: "Tools", icon: "database" },
+    { id: "access", label: "Agents", icon: "person" },
+    { id: "questions", label: "Answers", icon: "file" },
+    { id: "try", label: "Try it", icon: "arrow" },
+    { id: "activity", label: "Log", icon: "calendar" },
     { id: "settings", label: "Settings", icon: "key" },
   ];
   const asked = (await searchParams).tab;
@@ -97,10 +105,10 @@ export default async function AppPage({ params, searchParams }: { params: Promis
     { title: "Get a first approval", text: grants.length > 0 ? `${active.length} active.` : "Open the approval window with a test link.", done: grants.length > 0, tab: "access", go: "Open access" },
     { title: "See a first answer", text: answered ? "Released. See Activity." : "Run a question and see what your app receives.", done: answered, tab: "try", go: "Try it" },
   ] : [
-    { title: "Register questions", text: defs.length > 0 ? `${defs.length} registered.` : "Yes or no checks and totals. Start from the example.", done: defs.length > 0, tab: "questions", go: "Open questions" },
     { title: "Connect your tools", text: connectors.length > 0 ? `${connectors.length} connected.` : "Sample tables work now. Add your tools later.", done: connectors.length > 0, optional: true, tab: "data", go: "Open tools" },
+    { title: "Choose the answers", text: defs.length > 0 ? `${defs.length} registered.` : "Yes or no checks and totals. Start from the example.", done: defs.length > 0, tab: "questions", go: "Open answers" },
     { title: "Add your agents", text: grants.length > 0 ? `${activeAgents.length} active.` : "Tick what each agent may ask. Each gets a token.", done: grants.length > 0, tab: "access", go: "Open agents" },
-    { title: "See a first answer", text: answered ? "Released. See Activity." : "Run a question and see what the agent receives.", done: answered, tab: "try", go: "Try it" },
+    { title: "See a first answer", text: answered ? "Released. See the log." : "Run a question and see what the agent receives.", done: answered, tab: "try", go: "Try it" },
   ];
   const doneCount = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done && !s.optional);
@@ -190,7 +198,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
           {tab === "questions" && (
             <section className="stack l" aria-labelledby="questions">
               <div className="c-head">
-                <h2 id="questions">Questions this app may ask</h2>
+                <h2 id="questions">{personal ? "Questions this app may ask" : "What agents may learn"}</h2>
                 <p className="muted">{personal
                   ? "People approve these exact questions. Change one and they must approve again."
                   : "Each agent is pinned to the exact questions you ticked. After a change, save its questions again."}</p>
@@ -236,51 +244,103 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <h2 id="data">Your tools</h2>
                 <p className="muted">Connect each tool once, for every agent. Use a read-only user or key.</p>
               </div>
-              <div className="table-wrap"><table><thead><tr><th>Source</th><th>Type</th><th>Id</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
+              <div className="table-wrap"><table><thead><tr><th>Tool</th><th>Type</th><th>Id</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
                 <tr><td>Sample tables<br /><span className="small muted">Demo orders and customers</span></td><td className="muted">built in</td><td><code>sample</code></td><td></td></tr>
                 {connectors.map((c) => <tr key={c.id}><td>{c.label}</td><td className="muted">{String(c.meta.type)}</td><td><code className="instrument">{c.id}</code></td><td className="actions-cell"><form action={deleteConnectorAction}><input type="hidden" name="app_id" value={app.id} /><input type="hidden" name="connector_id" value={c.id} /><button className="btn small danger"><Icon name="trash" className="s" />Remove</button></form></td></tr>)}
               </tbody></table></div>
+
+              {connectors.filter((c) => packFor(String(c.meta.type))).map((c) => {
+                const pack = packFor(String(c.meta.type))!;
+                const have = (q: (typeof pack.questions)[number]) => Boolean(app.config.checks?.[packId(pack, q)] ?? app.config.lookups?.[packId(pack, q)]);
+                return (
+                  <div key={c.id} className="stack c-pack">
+                    <div className="stack s">
+                      <h3>Ready-made questions for {c.label}</h3>
+                      <p className="small muted">Written from the {pack.name} API reference. Not run with a real account yet.</p>
+                    </div>
+                    <ActionForm action={addPackAction} submit="Add ticked questions" tone="plain" hidden={{ ...hidden, connector_id: c.id }} okText="Added. Now tick them for an agent." wide>
+                      <div className="c-picks">
+                        {pack.questions.map((q) => (
+                          <label key={q.id} className="choice">
+                            <input type="checkbox" name="q" value={q.id} defaultChecked={!have(q)} disabled={have(q)} />
+                            <span>{q.def.title}<span className="small muted"> {q.team}, {q.kind === "check" ? "yes or no" : "listed fields"}{have(q) ? ", added" : ""}</span></span>
+                          </label>
+                        ))}
+                      </div>
+                    </ActionForm>
+                  </div>
+                );
+              })}
+
+              <div className="c-head">
+                <h2>Add a tool</h2>
+                <p className="muted">Keys are stored encrypted. Agents never see them.</p>
+              </div>
               <div className="panels c2">
-                <div className="stack"><h3>Add a Postgres database</h3>
-                  <ActionForm action={addConnectorAction} submit="Add database" tone="plain" hidden={{ ...hidden, type: "postgres" }} result="connector">
-                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="Orders database" /></label>
-                    <label className="field"><span>Connection string (stored encrypted)</span><input type="password" name="url" placeholder="postgres://readonly_user:…@db.example.com:5432/shop" autoComplete="off" required /></label>
-                  </ActionForm>
-                </div>
-                <div className="stack"><h3>Add a REST API</h3>
-                  <ActionForm action={addConnectorAction} submit="Add API" tone="plain" hidden={{ ...hidden, type: "rest" }} result="connector">
-                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="Orders API" /></label>
-                    <label className="field"><span>Base address</span><input type="url" name="base_url" placeholder="https://api.example.com/v1" required /></label>
-                    <label className="field"><span>Auth header name (optional)</span><input type="text" name="header_name" placeholder="Authorization" /></label>
-                    <label className="field"><span>Auth header value (stored encrypted)</span><input type="password" name="header_value" autoComplete="off" /></label>
-                  </ActionForm>
-                </div>
-                <div className="stack"><h3>Add Stripe</h3>
+                <div className="stack"><h3>Stripe</h3>
+                  <p className="small muted">Payments, invoices, subscriptions.</p>
                   <ActionForm action={addConnectorAction} submit="Add Stripe" tone="plain" hidden={{ ...hidden, type: "stripe" }} result="connector">
                     <label className="field"><span>Name</span><input type="text" name="label" placeholder="Stripe" /></label>
-                    <label className="field"><span>Restricted key, read-only (stored encrypted)</span><input type="password" name="key" placeholder="rk_live_…" autoComplete="off" required /></label>
+                    <label className="field"><span>Restricted key, read-only</span><input type="password" name="key" placeholder="rk_live_…" autoComplete="off" required /></label>
                   </ActionForm>
                 </div>
-                <div className="stack"><h3>Add HubSpot</h3>
+                <div className="stack"><h3>HubSpot</h3>
+                  <p className="small muted">Contacts, companies, deals, tickets.</p>
                   <ActionForm action={addConnectorAction} submit="Add HubSpot" tone="plain" hidden={{ ...hidden, type: "hubspot" }} result="connector">
                     <label className="field"><span>Name</span><input type="text" name="label" placeholder="HubSpot" /></label>
-                    <label className="field"><span>Access token with read scopes (stored encrypted)</span><input type="password" name="token" autoComplete="off" required /></label>
+                    <label className="field"><span>Access token with read scopes</span><input type="password" name="token" autoComplete="off" required /></label>
                   </ActionForm>
                 </div>
-                <div className="stack"><h3>Add a tool from the list</h3>
-                  <ActionForm action={addConnectorAction} submit="Add tool" tone="plain" hidden={{ ...hidden, type: "preset" }} result="connector">
-                    <PresetFields presets={presetCards()} proof={PROOF_TEXT} spec={SPEC_TEXT} />
+                <div className="stack"><h3>Shopify</h3>
+                  <p className="small muted">Orders, payment and shipping status.</p>
+                  <ActionForm action={addConnectorAction} submit="Add Shopify" tone="plain" hidden={{ ...hidden, type: "preset", preset: "shopify" }} result="connector">
+                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="Shopify" /></label>
+                    <label className="field"><span>Shop name</span><input type="text" name="account" placeholder="your-shop (before .myshopify.com)" autoComplete="off" required /></label>
+                    <label className="field"><span>Admin API access token with read_orders</span><input type="password" name="token" autoComplete="off" required /></label>
                   </ActionForm>
                 </div>
-                <div className="stack"><h3>Add an MCP server</h3>
-                  <ActionForm action={addConnectorAction} submit="Add server" tone="plain" hidden={{ ...hidden, type: "mcp" }} result="connector">
-                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="Orders tools" /></label>
-                    <label className="field"><span>Server address</span><input type="url" name="url" placeholder="https://mcp.example.com/mcp" required /></label>
-                    <label className="field"><span>Auth header name (optional)</span><input type="text" name="header_name" placeholder="Authorization" /></label>
-                    <label className="field"><span>Auth header value (stored encrypted)</span><input type="password" name="header_value" autoComplete="off" /></label>
+                <div className="stack"><h3>Personio</h3>
+                  <p className="small muted">People and employments.</p>
+                  <ActionForm action={addConnectorAction} submit="Add Personio" tone="plain" hidden={{ ...hidden, type: "preset", preset: "personio" }} result="connector">
+                    <label className="field"><span>Name</span><input type="text" name="label" placeholder="Personio" /></label>
+                    <label className="field"><span>Client ID</span><input type="text" name="user" placeholder="From API credentials" autoComplete="off" required /></label>
+                    <label className="field"><span>Client secret</span><input type="password" name="token" autoComplete="off" required /></label>
                   </ActionForm>
                 </div>
               </div>
+              <details className="fold">
+                <summary>More tools ({presetCards().length} in the list)</summary>
+                <ActionForm action={addConnectorAction} submit="Add tool" tone="plain" hidden={{ ...hidden, type: "preset" }} result="connector">
+                  <PresetFields presets={presetCards()} proof={PROOF_TEXT} spec={SPEC_TEXT} />
+                </ActionForm>
+              </details>
+              <details className="fold">
+                <summary>Your own database, API or MCP server</summary>
+                <div className="panels c2">
+                  <div className="stack"><h3>Postgres database</h3>
+                    <ActionForm action={addConnectorAction} submit="Add database" tone="plain" hidden={{ ...hidden, type: "postgres" }} result="connector">
+                      <label className="field"><span>Name</span><input type="text" name="label" placeholder="Orders database" /></label>
+                      <label className="field"><span>Connection string</span><input type="password" name="url" placeholder="postgres://readonly_user:…@db.example.com:5432/shop" autoComplete="off" required /></label>
+                    </ActionForm>
+                  </div>
+                  <div className="stack"><h3>REST API</h3>
+                    <ActionForm action={addConnectorAction} submit="Add API" tone="plain" hidden={{ ...hidden, type: "rest" }} result="connector">
+                      <label className="field"><span>Name</span><input type="text" name="label" placeholder="Orders API" /></label>
+                      <label className="field"><span>Base address</span><input type="url" name="base_url" placeholder="https://api.example.com/v1" required /></label>
+                      <label className="field"><span>Auth header name (optional)</span><input type="text" name="header_name" placeholder="Authorization" /></label>
+                      <label className="field"><span>Auth header value</span><input type="password" name="header_value" autoComplete="off" /></label>
+                    </ActionForm>
+                  </div>
+                  <div className="stack"><h3>MCP server</h3>
+                    <ActionForm action={addConnectorAction} submit="Add server" tone="plain" hidden={{ ...hidden, type: "mcp" }} result="connector">
+                      <label className="field"><span>Name</span><input type="text" name="label" placeholder="Orders tools" /></label>
+                      <label className="field"><span>Server address</span><input type="url" name="url" placeholder="https://mcp.example.com/mcp" required /></label>
+                      <label className="field"><span>Auth header name (optional)</span><input type="text" name="header_name" placeholder="Authorization" /></label>
+                      <label className="field"><span>Auth header value</span><input type="password" name="header_value" autoComplete="off" /></label>
+                    </ActionForm>
+                  </div>
+                </div>
+              </details>
             </section>
           )}
 
