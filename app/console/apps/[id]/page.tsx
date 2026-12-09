@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getBranding } from "@/lib/branding";
 import { agentBudget, agentNames, listAgents } from "@/lib/agents";
 import { Agents } from "../../Agents";
+import { Logo, hasLogo } from "@/app/components/Logo";
+import type { LogoName } from "@/app/components/logos";
 import { Branding } from "../../Branding";
 import { listConnections, listGrants, ownerOfApp } from "@/lib/apps";
 import { listAppEvents, usageSummary } from "@/lib/audit";
@@ -66,6 +68,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
   const href = (tab: string) => `/console/apps/${app.id}?tab=${tab}`;
   const opTitle = (operation: string) => CONTRACTS[operation]?.title ?? operation;
   const released = usage.reduce((n, u) => n + u.released, 0);
+  const refusedCount = usage.reduce((n, u) => n + (u.refused ?? 0), 0);
   const answered = released > 0 || events.some((e) => e.type === "operation.released");
 
   // The example input for each question uses what this app has registered, so it runs as it stands.
@@ -89,8 +92,8 @@ export default async function AppPage({ params, searchParams }: { params: Promis
     { id: "settings", label: "Settings", icon: "key" },
   ] : [
     { id: "overview", label: "Overview", icon: "info" },
-    { id: "data", label: "Tools", icon: "database" },
-    { id: "access", label: "Agents", icon: "person" },
+    { id: "data", label: "Sources", icon: "database" },
+    { id: "access", label: "AI tools", icon: "person" },
     { id: "questions", label: "Answers", icon: "file" },
     { id: "try", label: "Try it", icon: "arrow" },
     { id: "activity", label: "Log", icon: "calendar" },
@@ -105,10 +108,10 @@ export default async function AppPage({ params, searchParams }: { params: Promis
     { title: "Get a first approval", text: grants.length > 0 ? `${active.length} active.` : "Open the approval window with a test link.", done: grants.length > 0, tab: "access", go: "Open access" },
     { title: "See a first answer", text: answered ? "Released. See Activity." : "Run a question and see what your app receives.", done: answered, tab: "try", go: "Try it" },
   ] : [
-    { title: "Connect your tools", text: connectors.length > 0 ? `${connectors.length} connected.` : "Sample tables work now. Add your tools later.", done: connectors.length > 0, optional: true, tab: "data", go: "Open tools" },
+    { title: "Connect your sources", text: connectors.length > 0 ? `${connectors.length} connected.` : "Sample tables work now. Add your sources later.", done: connectors.length > 0, optional: true, tab: "data", go: "Open sources" },
     { title: "Choose the answers", text: defs.length > 0 ? `${defs.length} registered.` : "Yes or no checks and totals. Start from the example.", done: defs.length > 0, tab: "questions", go: "Open answers" },
-    { title: "Add your agents", text: grants.length > 0 ? `${activeAgents.length} active.` : "Tick what each agent may ask. Each gets a token.", done: grants.length > 0, tab: "access", go: "Open agents" },
-    { title: "See a first answer", text: answered ? "Released. See the log." : "Run a question and see what the agent receives.", done: answered, tab: "try", go: "Try it" },
+    { title: "Add your AI tools", text: grants.length > 0 ? `${activeAgents.length} active.` : "Tick what each AI tool may ask. Each gets a token.", done: grants.length > 0, tab: "access", go: "Open AI tools" },
+    { title: "See a first answer", text: answered ? "Released. See the log." : "Run a question and see what the AI tool receives.", done: answered, tab: "try", go: "Try it" },
   ];
   const doneCount = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done && !s.optional);
@@ -135,6 +138,32 @@ export default async function AppPage({ params, searchParams }: { params: Promis
         <div className="c-pane">
           {tab === "overview" && (
             <section className="stack xl" aria-labelledby="overview">
+              {!personal && (
+                <div className="c-flow" aria-label="What passes through Relay">
+                  <Link href={href("data")} className="c-flow-side">
+                    <span className="label">Your sources</span>
+                    <span className="c-flow-n measured">{connectors.length + 1}</span>
+                    <span className="c-flow-list">
+                      <span className="logo-name"><Icon name="database" className="s" />Sample tables</span>
+                      {connectors.slice(0, 3).map((c) => <span key={c.id} className="logo-name">{hasLogo(String(c.meta.type)) ? <Logo name={String(c.meta.type) as LogoName} /> : <Icon name="database" className="s" />}{c.label}</span>)}
+                    </span>
+                  </Link>
+                  <div className="c-flow-mid">
+                    <span className="label">Relay passed on, last 30 days</span>
+                    <span className="c-flow-big measured">{released}</span>
+                    <span className="small muted">{released === 1 ? "answer" : "answers"}, and <span className="measured">{refusedCount}</span> refused</span>
+                    <Link href={href("activity")} className="small">Open the log</Link>
+                  </div>
+                  <Link href={href("access")} className="c-flow-side">
+                    <span className="label">Your AI tools</span>
+                    <span className="c-flow-n measured">{activeAgents.length}</span>
+                    <span className="c-flow-list">
+                      {activeAgents.slice(0, 4).map((g) => <span key={g.id} className="logo-name"><Icon name="person" className="s" />{g.name}</span>)}
+                      {activeAgents.length === 0 ? <span className="small muted">None yet</span> : null}
+                    </span>
+                  </Link>
+                </div>
+              )}
               <div className="c-setup">
                 <div className="c-setup-head">
                   <div className="stack s">
@@ -165,9 +194,9 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                     ["The person approves", "Yes or no, in a small window."],
                     ["You get the answer", "Only the answer. Their data stays with them."],
                   ] : [
-                    ["An agent asks", "One of the questions you ticked for it."],
+                    ["An AI tool asks", "One of the questions you ticked for it."],
                     ["Relay checks your data", "It reads one record with your rule."],
-                    ["The agent gets the answer", "Yes, no or a range. Never the record."],
+                    ["The AI tool gets the answer", "Yes, no or a range. Never the record."],
                   ]).map(([t, d], i) => <li key={t}><span className="c-n">{i + 1}</span><h3>{t}</h3><p className="small muted">{d}</p></li>)}
                 </ol>
               </div>
@@ -176,8 +205,8 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <h2>At a glance</h2>
                 <dl className="kv c-glance">
                   <dt>Questions</dt><dd><span className="measured">{defs.length}</span> <Link href={href("questions")} className="small">See questions</Link></dd>
-                  {!personal && <><dt>Tools</dt><dd>Sample tables{connectors.length > 0 ? <> and <span className="measured">{connectors.length}</span> of your own</> : " only"} <Link href={href("data")} className="small">See tools</Link></dd></>}
-                  <dt>{personal ? "Active approvals" : "Active agents"}</dt><dd><span className="measured">{personal ? active.length : activeAgents.length}</span> <Link href={href("access")} className="small">{personal ? "See access" : "See agents"}</Link></dd>
+                  {!personal && <><dt>Sources</dt><dd>Sample tables{connectors.length > 0 ? <> and <span className="measured">{connectors.length}</span> of your own</> : " only"} <Link href={href("data")} className="small">See sources</Link></dd></>}
+                  <dt>{personal ? "Active approvals" : "Active AI tools"}</dt><dd><span className="measured">{personal ? active.length : activeAgents.length}</span> <Link href={href("access")} className="small">{personal ? "See access" : "See AI tools"}</Link></dd>
                   <dt>Answers, last 30 days</dt><dd><span className="measured">{released}</span> <Link href={href("activity")} className="small">See activity</Link></dd>
                 </dl>
               </div>
@@ -198,10 +227,10 @@ export default async function AppPage({ params, searchParams }: { params: Promis
           {tab === "questions" && (
             <section className="stack l" aria-labelledby="questions">
               <div className="c-head">
-                <h2 id="questions">{personal ? "Questions this app may ask" : "What agents may learn"}</h2>
+                <h2 id="questions">{personal ? "Questions this app may ask" : "What AI tools may learn"}</h2>
                 <p className="muted">{personal
                   ? "People approve these exact questions. Change one and they must approve again."
-                  : "Each agent is pinned to the exact questions you ticked. After a change, save its questions again."}</p>
+                  : "Each AI tool is pinned to the exact questions you ticked. After a change, save its questions again."}</p>
               </div>
 
               {defs.length === 0 ? (
@@ -225,7 +254,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <ConfigEditor action={saveConfigAction} appId={app.id} initial={JSON.stringify(app.config, null, 2)} empty={defs.length === 0}
                   example={JSON.stringify(personal ? PERSONAL_EXAMPLE : COMPANY_EXAMPLE, null, 2)}
                   exampleNote={personal ? "Courses to rank, a groceries total, a profile form. Replaces the editor." : "A refund check and a customer count on sample tables. Replaces the editor."}
-                  okText={personal ? "Saved. People must approve changed questions again." : "Saved. Agents need their changed questions saved again."} />
+                  okText={personal ? "Saved. People must approve changed questions again." : "Saved. AI tools need their changed questions saved again."} />
               </details>
 
               <details className="fold">
@@ -241,12 +270,12 @@ export default async function AppPage({ params, searchParams }: { params: Promis
           {tab === "data" && !personal && (
             <section className="stack l" aria-labelledby="data">
               <div className="c-head">
-                <h2 id="data">Your tools</h2>
-                <p className="muted">Connect each tool once, for every agent. Use a read-only user or key.</p>
+                <h2 id="data">Your sources</h2>
+                <p className="muted">Connect each source once, for every AI tool. Use a read-only user or key.</p>
               </div>
-              <div className="table-wrap"><table><thead><tr><th>Tool</th><th>Type</th><th>Id</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
+              <div className="table-wrap"><table><thead><tr><th>Source</th><th>Type</th><th>Id</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
                 <tr><td>Sample tables<br /><span className="small muted">Demo orders and customers</span></td><td className="muted">built in</td><td><code>sample</code></td><td></td></tr>
-                {connectors.map((c) => <tr key={c.id}><td>{c.label}</td><td className="muted">{String(c.meta.type)}</td><td><code className="instrument">{c.id}</code></td><td className="actions-cell"><form action={deleteConnectorAction}><input type="hidden" name="app_id" value={app.id} /><input type="hidden" name="connector_id" value={c.id} /><button className="btn small danger"><Icon name="trash" className="s" />Remove</button></form></td></tr>)}
+                {connectors.map((c) => <tr key={c.id}><td><span className="logo-name">{hasLogo(String(c.meta.type)) ? <Logo name={String(c.meta.type) as LogoName} /> : null}{c.label}</span></td><td className="muted">{String(c.meta.type)}</td><td><code className="instrument">{c.id}</code></td><td className="actions-cell"><form action={deleteConnectorAction}><input type="hidden" name="app_id" value={app.id} /><input type="hidden" name="connector_id" value={c.id} /><button className="btn small danger"><Icon name="trash" className="s" />Remove</button></form></td></tr>)}
               </tbody></table></div>
 
               {connectors.filter((c) => packFor(String(c.meta.type))).map((c) => {
@@ -258,7 +287,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                       <h3>Ready-made questions for {c.label}</h3>
                       <p className="small muted">Written from the {pack.name} API reference. Not run with a real account yet.</p>
                     </div>
-                    <ActionForm action={addPackAction} submit="Add ticked questions" tone="plain" hidden={{ ...hidden, connector_id: c.id }} okText="Added. Now tick them for an agent." wide>
+                    <ActionForm action={addPackAction} submit="Add ticked questions" tone="plain" hidden={{ ...hidden, connector_id: c.id }} okText="Added. Now tick them for an AI tool." wide>
                       <div className="c-picks">
                         {pack.questions.map((q) => (
                           <label key={q.id} className="choice">
@@ -273,25 +302,25 @@ export default async function AppPage({ params, searchParams }: { params: Promis
               })}
 
               <div className="c-head">
-                <h2>Add a tool</h2>
-                <p className="muted">Keys are stored encrypted. Agents never see them.</p>
+                <h2>Add a source</h2>
+                <p className="muted">Keys are stored encrypted. AI tools never see them.</p>
               </div>
               <div className="panels c2">
-                <div className="stack"><h3>Stripe</h3>
+                <div className="stack"><h3><Logo name="stripe" label /></h3>
                   <p className="small muted">Payments, invoices, subscriptions.</p>
                   <ActionForm action={addConnectorAction} submit="Add Stripe" tone="plain" hidden={{ ...hidden, type: "stripe" }} result="connector">
                     <label className="field"><span>Name</span><input type="text" name="label" placeholder="Stripe" /></label>
                     <label className="field"><span>Restricted key, read-only</span><input type="password" name="key" placeholder="rk_live_…" autoComplete="off" required /></label>
                   </ActionForm>
                 </div>
-                <div className="stack"><h3>HubSpot</h3>
+                <div className="stack"><h3><Logo name="hubspot" label /></h3>
                   <p className="small muted">Contacts, companies, deals, tickets.</p>
                   <ActionForm action={addConnectorAction} submit="Add HubSpot" tone="plain" hidden={{ ...hidden, type: "hubspot" }} result="connector">
                     <label className="field"><span>Name</span><input type="text" name="label" placeholder="HubSpot" /></label>
                     <label className="field"><span>Access token with read scopes</span><input type="password" name="token" autoComplete="off" required /></label>
                   </ActionForm>
                 </div>
-                <div className="stack"><h3>Shopify</h3>
+                <div className="stack"><h3><Logo name="shopify" label /></h3>
                   <p className="small muted">Orders, payment and shipping status.</p>
                   <ActionForm action={addConnectorAction} submit="Add Shopify" tone="plain" hidden={{ ...hidden, type: "preset", preset: "shopify" }} result="connector">
                     <label className="field"><span>Name</span><input type="text" name="label" placeholder="Shopify" /></label>
@@ -299,7 +328,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                     <label className="field"><span>Admin API access token with read_orders</span><input type="password" name="token" autoComplete="off" required /></label>
                   </ActionForm>
                 </div>
-                <div className="stack"><h3>Personio</h3>
+                <div className="stack"><h3><Logo name="personio" label /></h3>
                   <p className="small muted">People and employments.</p>
                   <ActionForm action={addConnectorAction} submit="Add Personio" tone="plain" hidden={{ ...hidden, type: "preset", preset: "personio" }} result="connector">
                     <label className="field"><span>Name</span><input type="text" name="label" placeholder="Personio" /></label>
@@ -309,7 +338,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 </div>
               </div>
               <details className="fold">
-                <summary>More tools ({presetCards().length} in the list)</summary>
+                <summary>More sources ({presetCards().length} in the list)</summary>
                 <ActionForm action={addConnectorAction} submit="Add tool" tone="plain" hidden={{ ...hidden, type: "preset" }} result="connector">
                   <PresetFields presets={presetCards()} proof={PROOF_TEXT} spec={SPEC_TEXT} />
                 </ActionForm>
@@ -365,7 +394,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 })}
                 {grants.length === 0 && <tr><td colSpan={5} className="muted">{personal ? "No approvals yet. Create a test link below." : "No permissions yet. Create one below."}</td></tr>}
               </tbody></table></div>
-              {grants.length > 0 && <p className="small muted">An agent token lets an AI agent ask under that line. End access stops both at once.</p>}
+              {grants.length > 0 && <p className="small muted">A token lets an AI tool ask under that line. End access stops both at once.</p>}
 
               <>
                   <div className="panel stack"><h3>Try the approval window</h3><p>A one-time link opens the window your users see.</p>
@@ -394,7 +423,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <p className="muted">A real call: logged and counted towards the limits.</p>
               </div>
               {active.length === 0 ? (
-                <div className="notice"><Icon name="info" /><div className="stack s"><p>{personal ? "A question needs an approval first." : "A question needs an agent first."}</p><div><Link href={href("access")} className="btn small primary">{personal ? "Get an approval" : "Add an agent"}</Link></div></div></div>
+                <div className="notice"><Icon name="info" /><div className="stack s"><p>{personal ? "A question needs an approval first." : "A question needs an AI tool first."}</p><div><Link href={href("access")} className="btn small primary">{personal ? "Get an approval" : "Add an AI tool"}</Link></div></div></div>
               ) : (
                 <div className="panel">
                   <TryIt action={runAction} appId={app.id}
@@ -410,7 +439,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
             <section className="stack l" aria-labelledby="activity">
               <div className="c-head">
                 <h2 id="activity">Activity</h2>
-                <p className="muted">{personal ? "Every request is recorded, refused ones too, in a sealed chain." : "One sealed log: which agent asked what, and what was released."}</p>
+                <p className="muted">{personal ? "Every request is recorded, refused ones too, in a sealed chain." : "One sealed log: which AI tool asked what, and what was released."}</p>
               </div>
               <div className="stack">
                 <h3>Last 30 days</h3>
@@ -477,7 +506,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
               {!personal && (
                 <div className="stack">
                   <h3>Field lookups</h3>
-                  <p>{app.allow_fields ? <span className="chip ok">on</span> : <span className="chip">off</span>} Lets an agent read a few listed fields of one record.</p>
+                  <p>{app.allow_fields ? <span className="chip ok">on</span> : <span className="chip">off</span>} Lets an AI tool read a few listed fields of one record.</p>
                   <p className="small muted">Off by default. An early feature: only dates, numbers, yes or no and words you list. No free text.</p>
                   <ActionForm action={setAllowFieldsAction} submit={app.allow_fields ? "Switch off" : "Switch on"} hidden={{ ...hidden, on: app.allow_fields ? "false" : "true" }} okText="Saved." small tone={app.allow_fields ? "danger" : undefined} />
                 </div>

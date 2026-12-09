@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type Agent, type Budget, MAX_AGENTS } from "@/lib/agents";
 import type { Grant } from "@/lib/apps";
 import { Icon } from "../components/Icon";
+import { Logo } from "@/app/components/Logo";
 import { addAgentAction, agentTokenAction, mintAgentTokenAction, removeAgentAction, revokeGrantAction, saveAgentQuestionsAction } from "./actions";
 import { ActionForm } from "./Forms";
 
@@ -33,12 +34,18 @@ export function Agents({ appId, agents, budgets, legacy, checks, totals, lookups
   return (
     <section className="stack l" aria-labelledby="access">
       <div className="c-head">
-        <h2 id="access">Your agents</h2>
-        <p className="muted">Each agent asks only what you tick, at its own address.</p>
+        <h2 id="access">Your AI tools</h2>
+        <p className="muted">Each AI tool asks only what you tick, at its own address.</p>
+      </div>
+      <div className="c-works">
+        <span className="small muted">Any AI tool that speaks MCP can connect, for example</span>
+        <ul>
+          <li><Logo name="claude" label /></li><li><Logo name="openai" label /></li><li><Logo name="grok" label /></li><li><Logo name="googlegemini" label /></li><li><Logo name="cursor" label /></li>
+        </ul>
       </div>
 
       {active.length === 0 ? (
-        <p className="notice"><Icon name="info" /><span>No agents yet. Add the first one below.</span></p>
+        <p className="notice"><Icon name="info" /><span>No AI tools yet. Add the first one below.</span></p>
       ) : (
         <ul className="ruled c-agents">
           {active.map((a) => {
@@ -73,9 +80,9 @@ export function Agents({ appId, agents, budgets, legacy, checks, totals, lookups
       )}
 
       <div className="panel stack">
-        <h3>Add an agent</h3>
+        <h3>Add an AI tool</h3>
         <p className="small muted">Up to <span className="measured">{MAX_AGENTS}</span> agents. The same name is the same agent, with its used limit.</p>
-        <ActionForm action={addAgentAction} submit="Add agent" hidden={hidden} result="setup" wide>
+        <ActionForm action={addAgentAction} submit="Add AI tool" hidden={hidden} result="setup" wide>
           <label className="field c-narrow"><span>Name</span><input type="text" name="name" maxLength={60} placeholder="Support agent" required /></label>
           <Choices checks={checks} totals={totals} lookups={lookups} questionsHref={questionsHref} />
           <label className="field c-narrow"><span>Valid for (days)</span><input type="number" name="days" defaultValue={90} min={1} max={365} /></label>
@@ -84,7 +91,7 @@ export function Agents({ appId, agents, budgets, legacy, checks, totals, lookups
 
       {removed.length > 0 && (
         <details className="fold">
-          <summary>Removed agents ({removed.length})</summary>
+          <summary>Removed AI tools ({removed.length})</summary>
           <ul className="ruled">
             {removed.map((a) => <li key={a.id}><div className="row between"><span>{a.name}</span><span className="small muted">Removed {day(a.ended_at ?? now)}. Counts until {day((a.ended_at ?? now) + 30 * 86_400_000)}.</span></div></li>)}
           </ul>
@@ -94,7 +101,7 @@ export function Agents({ appId, agents, budgets, legacy, checks, totals, lookups
 
       {legacy.length > 0 && (
         <details className="fold">
-          <summary>Permissions without an agent ({legacy.length})</summary>
+          <summary>Permissions without an AI tool ({legacy.length})</summary>
           <p className="small muted">Made before agents existed. Each covers every question it pinned, with its own limit.</p>
           <div className="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Ends</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
             {legacy.map((g) => {

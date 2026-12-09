@@ -15,7 +15,7 @@ export default async function ConsoleHome() {
     <>
       <header className="page-head">
         <h1>{first ? "Welcome to Relay" : "Your apps"}</h1>
-        <p className="lede">An app is one company with its tools and agents, or one product that asks people.</p>
+        <p className="lede">An app is one company with its sources and AI tools, or one product that asks people.</p>
       </header>
 
       {first ? null : (
@@ -50,7 +50,7 @@ export default async function ConsoleHome() {
               <div className="c-options">
                 <label className="c-option">
                   <input type="radio" name="mode" value="company" defaultChecked />
-                  <span><b>Your company decides</b><span className="small muted">Connect your tools once. Say what each AI agent may ask.</span><span className="measured small muted">company mode</span></span>
+                  <span><b>Your company decides</b><span className="small muted">Connect your sources once. Say what each AI agent may ask.</span><span className="measured small muted">company mode</span></span>
                 </label>
                 <label className="c-option">
                   <input type="radio" name="mode" value="personal" />

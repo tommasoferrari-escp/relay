@@ -74,7 +74,7 @@ function AgentSetupResult(d: Record<string, any>) {
       <div className="c-setup-steps">
         <Snippet label="1. Claude Code: run this once" value={`claude mcp add --transport http ${name} ${d.mcp_url} --header "Authorization: Bearer ${d.agent_token}"`} />
         <Snippet label="2. Or another MCP client: add this server" value={config} />
-        <Snippet label="3. Check it: list what this agent may ask" value={test} />
+        <Snippet label="3. Check it: list what this AI tool may ask" value={test} />
         <p className="small muted">Clients that need OAuth sign-in cannot connect yet.</p>
       </div>
     </>
