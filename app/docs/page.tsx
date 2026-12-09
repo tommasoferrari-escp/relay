@@ -504,7 +504,7 @@ export default function DocsPage() {
               </li>
               <li className="flow">
                 <h3>Connect your data</h3>
-                <p>Tools tab: add a database, an API, an MCP server or a <a href="#connectors">tool from the list</a>. Or skip this and use the built-in <code>sample</code> connector.</p>
+                <p>Sources tab: add a database, an API, an MCP server or a <a href="#connectors">tool from the list</a>. Or skip this and use the built-in <code>sample</code> connector.</p>
               </li>
               <li className="flow">
                 <h3>Register checks and totals</h3>
@@ -513,7 +513,7 @@ export default function DocsPage() {
               </li>
               <li className="flow">
                 <h3>Add an agent</h3>
-                <p>Agents tab: a name, the questions it may ask, and 1 to 365 days (default 90), then "Add agent".</p>
+                <p>AI tools tab: a name, the questions it may ask, and 1 to 365 days (default 90), then "Add AI tool".</p>
                 <p className="small muted">Nothing is ticked for you. Each question is pinned by hash; if you change one, save the agent's questions again.</p>
               </li>
               <li className="flow">
