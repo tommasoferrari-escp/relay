@@ -1,14 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { addConnection, createAccount, createApp, createLinkToken, createPolicyGrant, deleteConnection, getGrant, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setConfig, setOrigins } from "@/lib/apps";
+import { addAgent, issueAgentToken, removeAgent, setAgentQuestions } from "@/lib/agents";
+import { addConnection, createAccount, createApp, createLinkToken, deleteConnection, getGrant, listConnections, login, mintAgentToken, ownerOfApp, revokeGrant, rotateKey, setAllowFields, setConfig, setOrigins } from "@/lib/apps";
 import { verifyChain } from "@/lib/audit";
 import { logoFromSite, setBranding } from "@/lib/branding";
 import { runOperation } from "@/lib/engine";
 import { appUrl } from "@/lib/env";
 import { RelayError, bad } from "@/lib/errors";
+import { addPack, packFor } from "@/lib/packs";
 import { clearSession, requireAccount, requireApp, setSession } from "@/lib/session";
-import { validateCompanySecret } from "@/lib/sources/company";
+import { connectorName, connectorType, testCompanySecret, validateCompanySecret } from "@/lib/sources/company";
 
 export type ActionState = { ok?: boolean; error?: string; data?: Record<string, any> } | null;
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -78,10 +80,26 @@ export async function addConnectorAction(_p: ActionState, fd: FormData): Promise
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
     const type = s(fd, "type");
-    const secret = validateCompanySecret(type === "postgres" ? { type, url: s(fd, "url") } : { type, base_url: s(fd, "base_url"), header_name: s(fd, "header_name") || undefined, header_value: String(fd.get("header_value") ?? "") });
-    const con = await addConnection(ownerOfApp(app.id), `company_${secret.type}`, s(fd, "label") || (secret.type === "postgres" ? "Database" : "REST API"), JSON.stringify(secret), { type: secret.type });
+    const header = { header_name: s(fd, "header_name") || undefined, header_value: String(fd.get("header_value") ?? "") };
+    const secret = validateCompanySecret({ type, url: s(fd, "url"), base_url: s(fd, "base_url"), key: String(fd.get("key") ?? ""), token: String(fd.get("token") ?? ""), preset: s(fd, "preset"), account: s(fd, "account"), user: s(fd, "user"), ...header });
+    await testCompanySecret(secret);
+    const con = await addConnection(ownerOfApp(app.id), `company_${secret.type}`, s(fd, "label") || connectorName(secret), JSON.stringify(secret), { type: connectorType(secret) });
     revalidatePath(`/console/apps/${app.id}`);
     return { ok: true, data: { connector_id: con.id } };
+  });
+}
+/** Add ticked ready-made questions for one connected tool. They become ordinary registered questions; no agent gets them by this. */
+export async function addPackAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const con = (await listConnections(ownerOfApp(app.id))).find((c) => c.id === s(fd, "connector_id"));
+    const pack = con && packFor(String(con.meta?.type ?? ""));
+    if (!con || !pack) throw bad("unknown_pack", "There are no ready-made questions for that tool");
+    const { config, added } = addPack(app.config, pack, con.id, fd.getAll("q").map(String));
+    if (!added) throw bad("nothing_to_add", "Tick at least one question you do not have yet");
+    await setConfig(app.id, config);
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true };
   });
 }
 export async function deleteConnectorAction(fd: FormData): Promise<void> {
@@ -89,13 +107,36 @@ export async function deleteConnectorAction(fd: FormData): Promise<void> {
   await deleteConnection(ownerOfApp(app.id), s(fd, "connector_id"));
   revalidatePath(`/console/apps/${app.id}`);
 }
-export async function createPolicyGrantAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+/** A company's agents: add one with the questions it may ask, change those questions, hand out its token, remove it. */
+export async function addAgentAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
-    const grant = await createPolicyGrant(app, { label: s(fd, "label"), operations: fd.getAll("operations").map(String), days: Number(s(fd, "days")) || 90 });
+    const { agent } = await addAgent(app, { name: s(fd, "name"), checks: fd.getAll("checks").map(String), aggregates: fd.getAll("aggregates").map(String), lookups: fd.getAll("lookups").map(String), days: Number(s(fd, "days")) || 90 });
+    const t = await issueAgentToken(app, agent.id);
     revalidatePath(`/console/apps/${app.id}`);
-    return { ok: true, data: { grant_id: grant.id } };
+    return { ok: true, data: { name: agent.name, slug: agent.slug, agent_token: t.agent_token, mcp_url: t.mcp_url } };
   });
+}
+export async function saveAgentQuestionsAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    await setAgentQuestions(app, s(fd, "agent_id"), { checks: fd.getAll("checks").map(String), aggregates: fd.getAll("aggregates").map(String), lookups: fd.getAll("lookups").map(String) });
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true };
+  });
+}
+export async function agentTokenAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    const t = await issueAgentToken(app, s(fd, "agent_id"));
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true, data: { name: t.agent.name, slug: t.agent.slug, agent_token: t.agent_token, mcp_url: t.mcp_url } };
+  });
+}
+export async function removeAgentAction(fd: FormData): Promise<void> {
+  const { app } = await requireApp(s(fd, "app_id"));
+  await removeAgent(app, s(fd, "agent_id")).catch((e) => { if (!(e instanceof RelayError)) throw e; });
+  revalidatePath(`/console/apps/${app.id}`);
 }
 export async function testLinkAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return guard(async () => {
@@ -131,6 +172,17 @@ export async function verifyLogAction(_p: ActionState, fd: FormData): Promise<Ac
   return guard(async () => {
     const { app } = await requireApp(s(fd, "app_id"));
     return { ok: true, data: await verifyChain(`a:${app.id}`) };
+  });
+}
+
+/** A company's switch for field lookups. Off by default; only a signed-in owner can change it, here. */
+export async function setAllowFieldsAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const { app } = await requireApp(s(fd, "app_id"));
+    if (app.mode !== "company") throw bad("wrong_mode", "Field lookups are for company-mode apps");
+    await setAllowFields(app.id, s(fd, "on") === "true");
+    revalidatePath(`/console/apps/${app.id}`);
+    return { ok: true };
   });
 }
 

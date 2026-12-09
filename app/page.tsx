@@ -7,7 +7,8 @@ import { HeroRecord, type HeroCase } from "./components/HeroRecord";
 import { Stream } from "./components/Stream";
 import { Reveal } from "./components/Reveal";
 import { LiveCount } from "./components/LiveCount";
-import { AgentTile, LimitTile, RotatingWord, Steps, StopTile } from "./components/home/widgets";
+import { Logo } from "./components/Logo";
+import { AgentTile, LimitTile, Steps, StopTile } from "./components/home/widgets";
 import "./home.css";
 import "./motion.css";
 
@@ -20,15 +21,6 @@ const CASES: Omit<HeroCase, "never" | "perCall" | "per30" | "version" | "hash">[
   { operation: "profile", tab: "Facts", app: "A loan broker", ask: "Does this borrower pre-qualify?", result: `{ "facts": {\n  "employment": "permanent",\n  "existing-loans": "one"\n} }`, allowedBy: "The person, fact by fact", byPerson: true },
 ];
 
-const PLANS: { name: string; price: string; unit?: string; text: string }[] = [
-  { name: "Open source", price: "€0", text: "Self-host everything." },
-  { name: "Cloud Free", price: "€0", text: "For testing. Up to 25 users." },
-  { name: "Cloud Build", price: "€79", unit: "per month", text: "250 users included, then €0.40 each. AI questions €0.01." },
-  { name: "Cloud Scale", price: "€499", unit: "per month", text: "2,500 users included, then €0.20. Single sign-on, audit export." },
-  { name: "Enterprise", price: "from €15k", unit: "per year", text: "Runs in your own infrastructure." },
-  { name: "Design-partner pilot", price: "€6k to €12k", unit: "fixed", text: "8 weeks, your data, fixed price." },
-];
-
 export default function Home() {
   const cases: HeroCase[] = CASES.map((c) => {
     const k = CONTRACTS[c.operation];
@@ -39,41 +31,87 @@ export default function Home() {
       <Reveal />
       <div className="d-shell">
         <section className="d-hero" aria-labelledby="top">
-          <span className="d-new"><b>New</b>Works with AI agents</span>
-          <h1 id="top">Share the answer,<br />not your <RotatingWord words={[{ text: "user data", icon: "person", tone: "amber" }, { text: "bank account", icon: "bank", tone: "blue" }, { text: "health records", icon: "file", tone: "green" }, { text: "calendar", icon: "calendar", tone: "violet" }]} /></h1>
-          <p className="d-sub">Apps ask Relay a question. They get the answer, not your data.</p>
+          <span className="d-new"><b>New</b>For AI tools on your company&apos;s data</span>
+          <h1 id="top">Only <mark>relay</mark> the<br />necessary data</h1>
+          <p className="d-sub">Your AI tools get enough to do the job. The records stay inside.</p>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo" className="btn primary big">Try a live demo</Link>
+            <Link href="/demo/ai" className="btn primary big">Try the live demo</Link>
             <Link href="#how" className="btn big">See how it works</Link>
           </div>
-          <span className="small muted">Free and open source.</span>
+          <div className="d-logos">
+            <span className="small muted">Connect the AI tool you choose, over MCP</span>
+            <ul>
+              <li><Logo name="claude" label /></li>
+              <li><Logo name="openai" label /></li>
+              <li><Logo name="grok" label /></li>
+              <li><Logo name="googlegemini" label /></li>
+              <li><Logo name="mistralai" label /></li>
+              <li><Logo name="cursor" label /></li>
+            </ul>
+          </div>
         </section>
 
         <div className="d-tray d-hero-tray"><HeroScene count={5} /></div>
 
         <section className="d-sec" data-reveal="">
-          <h2 className="d-two">One answer out. <span>Everything else stays in. Drag the line.</span></h2>
+          <h2 className="d-two">Too much access. <span>Too little control.</span></h2>
+          <div className="d-claims">
+            <div><Icon name="alert" /><h3>Security risk</h3><p className="muted">To answer one question, an AI tool reads whole records. Nobody knows where they end up.</p></div>
+            <div><Icon name="file" /><h3>Compliance risk</h3><p className="muted">The company cannot prove what was shared.</p></div>
+            <div><Icon name="refresh" /><h3>Operational risk</h3><p className="muted">Every new AI tool needs another connection and another set-up.</p></div>
+          </div>
+        </section>
+
+        <section className="d-sec" data-reveal="">
+          <h2 className="d-two">Relay checks what leaves. <span>Drag the line.</span></h2>
           <div className="d-tray d-flush"><Stream /></div>
+          <ul className="d-checks">
+            <li><Icon name="person" className="s" />Who is asking</li>
+            <li><Icon name="key" className="s" />Are they allowed</li>
+            <li><Icon name="check" className="s" />What the AI tool needs</li>
+          </ul>
         </section>
 
         <section className="d-sec" id="how" data-reveal="">
-          <h2 className="d-two">How it works. <span>Three steps.</span></h2>
+          <h2 className="d-two">From question to answer. <span>Three steps.</span></h2>
           <Steps />
+          <div className="d-logos left">
+            <span className="small muted">Connect your sources once</span>
+            <ul>
+              <li><Logo name="stripe" label /></li>
+              <li><Logo name="hubspot" label /></li>
+              <li><Logo name="shopify" label /></li>
+              <li><Logo name="personio" label /></li>
+              <li><Logo name="postgresql" label /></li>
+              <li><Logo name="modelcontextprotocol" label /></li>
+            </ul>
+            <span className="small muted">Names on this page are examples, not partners. No connector has run with a real company account yet.</span>
+          </div>
+        </section>
+
+        <section className="d-sec" id="proof" data-reveal="">
+          <h2 className="d-two">Less data, same job. <span>Measured on our sample data.</span></h2>
+          <dl className="d-proof">
+            <div><dt>86%</dt><dd>less data per request</dd></div>
+            <div><dt>0</dt><dd>personal fields reached the AI tool</dd></div>
+            <div><dt>24 of 24</dt><dd>of our own attack tests pass</dd></div>
+          </dl>
+          <p className="small muted">Our own tests, 7 December 2026, against handing the AI tool the full record. Not a customer result. <Link href="/trust">See the limits.</Link></p>
         </section>
 
         <section className="d-sec">
-          <h2 className="d-two" data-reveal="">You stay in control. <span>Try the buttons.</span></h2>
+          <h2 className="d-two" data-reveal="">One place decides. <span>Try the buttons.</span></h2>
           <div className="d-bento" data-reveal="group">
             <div className="d-tile w2">
-              <div className="d-tile-head"><h3>AI agents can ask, not read</h3><p>Off-list questions are refused.</p></div>
+              <div className="d-tile-head"><h3>AI tools can ask, not read</h3><p>Off-list questions are refused.</p></div>
               <AgentTile />
             </div>
             <div className="d-tile">
-              <div className="d-tile-head"><h3>A monthly limit</h3><p>Only so many answers per app.</p></div>
+              <div className="d-tile-head"><h3>A monthly limit</h3><p>Only so many answers per agent.</p></div>
               <LimitTile />
             </div>
             <div className="d-tile">
-              <div className="d-tile-head"><h3>Stop any time</h3><p>One switch.</p></div>
+              <div className="d-tile-head"><h3>Stop any agent</h3><p>One switch.</p></div>
               <StopTile />
             </div>
             <div className="d-tile">
@@ -88,11 +126,11 @@ export default function Home() {
         </section>
 
         <section className="d-sec" id="business" data-reveal="">
-          <h2 className="d-two">Who it&apos;s for. <span>Pick yours.</span></h2>
+          <h2 className="d-two">One layer, many uses. <span>Pick yours.</span></h2>
           <div className="d-who" data-reveal="group">
-            <Link href="/demo/rent"><Icon name="person" /><h3>It&apos;s my data</h3><p>See what an app gets before you say yes.</p><span>Try it as a person<Icon name="arrow" className="s" /></span></Link>
-            <Link href="/demo/support"><Icon name="database" /><h3>I run a business</h3><p>AI agents use user data you never hand over.</p><span>See the support agent demo<Icon name="arrow" className="s" /></span></Link>
-            <Link href="/docs"><Icon name="key" /><h3>I build apps</h3><p>One API call. One checked answer.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/demo/ai"><Icon name="database" /><h3>AI tools on company data</h3><p>Your AI tools work without reading your records.</p><span>See the demo<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/use-cases#people"><Icon name="person" /><h3>Apps that ask people</h3><p>Renting, loans, insurance, booking. The person approves.</p><span>See the four demos<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/docs"><Icon name="key" /><h3>I build on Relay</h3><p>One address and token over MCP, or the API.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
           </div>
         </section>
 
@@ -102,9 +140,9 @@ export default function Home() {
             <div>
               <h3>Today</h3>
               <ul className="marks muted">
-                <li><Icon name="check" className="s ok" />Apps get answers, not your data</li>
-                <li><Icon name="check" className="s ok" />A monthly limit per app</li>
-                <li><Icon name="check" className="s ok" />Every answer recorded; stop any time</li>
+                <li><Icon name="check" className="s ok" />AI tools get answers, not records</li>
+                <li><Icon name="check" className="s ok" />A monthly limit per AI tool</li>
+                <li><Icon name="check" className="s ok" />Every answer logged; stop any time</li>
               </ul>
             </div>
             <div>
@@ -112,13 +150,14 @@ export default function Home() {
               <ul className="marks muted">
                 <li><Icon name="lock" className="s" />Relay itself can still read the data</li>
                 <li><Icon name="lock" className="s" />No outside security review</li>
+                <li><Icon name="lock" className="s" />No customer has tried it yet</li>
               </ul>
             </div>
             <div>
               <h3>Never</h3>
               <ul className="marks muted">
                 <li><Icon name="x" className="s bad" />That an answer reveals nothing</li>
-                <li><Icon name="x" className="s bad" />That two apps can&apos;t combine answers</li>
+                <li><Icon name="x" className="s bad" />That two tools can&apos;t combine answers</li>
                 <li><Icon name="x" className="s bad" />That your legal duties move to us</li>
               </ul>
             </div>
@@ -130,9 +169,9 @@ export default function Home() {
           <div className="d-dev">
             <div className="stack l">
               <ul className="marks">
-                <li><Icon name="check" className="s cool" /><span><b>Personal:</b> the person approves in a dialog.</span></li>
                 <li><Icon name="check" className="s cool" /><span><b>Company:</b> you set the policy; agents get a token.</span></li>
-                <li><Icon name="check" className="s cool" /><span><b>Sources:</b> calendars, documents, bank exports, Postgres, APIs.</span></li>
+                <li><Icon name="check" className="s cool" /><span><b>Sources:</b> Postgres, REST APIs, MCP servers, 50 listed tools.</span></li>
+                <li><Icon name="check" className="s cool" /><span><b>Personal:</b> the person approves in a dialog.</span></li>
               </ul>
               <div className="row">
                 <Link href="/docs" className="btn primary">Read the docs</Link>
@@ -145,23 +184,20 @@ export default function Home() {
         </section>
 
         <section className="d-sec" data-reveal="">
-          <h2 className="d-two">Pricing. <span>Free to run yourself. Plans by agreement for now.</span></h2>
+          <h2 className="d-two">Three plans. <span>Planned prices. Nobody pays yet.</span></h2>
           <ul className="d-plans">
-            {PLANS.map((p) => (
-              <li key={p.name}>
-                <h3>{p.name}</h3>
-                <span className="muted">{p.text}</span>
-                <span className="price">{p.price}{p.unit ? <span className="muted small"> {p.unit}</span> : null}</span>
-              </li>
-            ))}
+            <li><h3>Pay as you go</h3><span className="muted">First 100 requests free every month.</span><span className="price">€0.10 a request</span></li>
+            <li><h3>Business</h3><span className="muted">10,000 requests included, then €0.04 each.</span><span className="price">€499 a month</span></li>
+            <li><h3>Enterprise</h3><span className="muted">Free 8-week pilot, then a yearly contract.</span><span className="price">From €18,000 a year</span></li>
           </ul>
+          <p className="small muted">Billing is not built yet. The code stays open source.</p>
         </section>
 
         <section className="d-end" data-reveal="">
-          <h2>See it work in two minutes.</h2>
+          <h2>Putting AI on your company&apos;s data?</h2>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo" className="btn primary big">Try a live demo</Link>
-            <Link href="/docs" className="btn big">Build with Relay</Link>
+            <Link href="/join" className="btn primary big">Join the waiting list</Link>
+            <Link href="/demo/ai" className="btn big">Try the live demo</Link>
           </div>
         </section>
       </div>

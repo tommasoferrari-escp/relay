@@ -10,7 +10,7 @@
 
 .booth-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 3.5vw; align-items: center; min-height: 0; }
 .booth-copy { display: grid; gap: 3vh; align-content: center; }
-.booth-copy h1 { font-size: clamp(2.25rem, 4.3vw, 7rem); line-height: 1; max-width: 12ch; }
+.booth-copy h1 { font-size: clamp(2.25rem, 4.3vw, 7rem); line-height: 1.1; max-width: 12ch; }
 .booth-lede { font-size: clamp(1.0625rem, 1.5vw, 2.4rem); line-height: 1.35; color: var(--color-ink-2); max-width: 30ch; }
 .booth-qr { display: flex; align-items: center; gap: 1.6vw; padding: 1.2vw; border: 1px solid var(--color-rule-2); border-radius: 1vw; background: var(--color-paper-2); justify-self: start; }
 .booth-qr-code { width: clamp(7rem, 10.5vw, 16rem); aspect-ratio: 1; border-radius: 0.5vw; overflow: hidden; flex: none; }

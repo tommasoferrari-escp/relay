@@ -7,7 +7,7 @@ import { SCENES } from "./scenes";
 const CYCLE_MS = 7000;
 
 /**
- * Someone's data on the left, Relay in the middle, an app on the right that receives one answer. Cycles through everyday cases.
+ * A company's or a person's data on the left, Relay in the middle, an agent or app on the right that receives one answer. Cycles through everyday cases.
  * `count` limits how many cases show; `kiosk` keeps it cycling for an unattended screen (no pause on hover, no tabs).
  */
 export function HeroScene({ count = 3, kiosk = false }: { count?: number; kiosk?: boolean }) {
@@ -46,7 +46,7 @@ export function HeroScene({ count = 3, kiosk = false }: { count?: number; kiosk?
               <li key={k} style={{ "--i": i } as React.CSSProperties}><span className="muted">{k}</span><span>{v}</span><Icon name="lock" className="s scene-lock" /></li>
             ))}
           </ul>
-          <p className="scene-note">Stays here. Never sent to the app.</p>
+          <p className="scene-note">Stays here. Never sent on.</p>
           <span className="scene-scan" aria-hidden="true" />
         </div>
         <div className="scene-spine" aria-hidden="true">
@@ -66,7 +66,7 @@ export function HeroScene({ count = 3, kiosk = false }: { count?: number; kiosk?
       {kiosk ? (
         <div className="scene-dots" aria-hidden="true">{scenes.map((k, i) => <span key={k.tab} className={i === at ? "on" : undefined} />)}</div>
       ) : (
-        <figcaption className="small muted">Sample data from the live demos.</figcaption>
+        <figcaption className="small muted">Made-up sample data.</figcaption>
       )}
     </figure>
   );

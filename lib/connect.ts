@@ -1,13 +1,20 @@
-import { type Connection, NO_DEVICE, approveLink, deleteConnection, getApp, getLinkToken, getSubject, listConnections, listSubjectGrants, ownerOfSubject, revokeGrant, subjectFromReceipt } from "./apps";
+import { type App, type Connection, NO_DEVICE, addConnection, approveLink, deleteConnection, getApp, getLinkToken, getSubject, listConnections, listSubjectGrants, ownerOfSubject, revokeGrant, subjectFromReceipt } from "./apps";
 import { appendEvent, listEvents, subjectChain, verifyChain } from "./audit";
 import { CONTRACTS, type SourceKind } from "./contracts";
+import type { OptInSource } from "./config";
 import { getBranding } from "./branding";
 import { q } from "./db";
-import { appUrl, googleConfig } from "./env";
+import { newId, open, seal } from "./crypto";
+import { one } from "./db";
+import { appUrl, bankConfig, githubConfig, googleConfig, microsoftConfig } from "./env";
 import { bad, denied, notFound } from "./errors";
 import { proposeFacts, sanitizeFacts } from "./ops/profile";
 import { addFeed, addIcsUpload, addSampleCalendar } from "./sources/calendar";
 import { addDocument, addSampleProfile, documentsFor } from "./sources/documents";
+import { bankAuthorizeUrl, bankConnect } from "./sources/bank";
+import { githubAuthorizeUrl, githubConnect } from "./sources/github";
+import { microsoftAuthorizeUrl, microsoftExchange } from "./sources/microsoft";
+import { addStripeKey } from "./sources/stripe";
 import { addBankCsv, addSampleTransactions } from "./sources/transactions";
 import { isValidTz } from "./time";
 
@@ -41,8 +48,10 @@ export async function connectState(token: string, device: string | null) {
     },
     needed: needed.map((kind) => ({ kind, connected: cons.filter((c) => c.kind.startsWith(PREFIX[kind])).map(publicCon) })),
     google_calendar: googleConfig().enabled,
+    live: { microsoft: microsoftConfig().enabled, bank: bankConfig().enabled, github: githubConfig().enabled && offers(app, "github"), stripe: offers(app, "stripe") },
   };
 }
+const offers = (app: App, source: OptInSource) => !!app.config.sources?.includes(source);
 
 export async function addSource(token: string, b: any, device: string) {
   const lt = await getLinkToken(token);
@@ -60,10 +69,77 @@ export async function addSource(token: string, b: any, device: string) {
     case "documents_sample": con = await addSampleProfile(lt.subject_id, device); break;
     case "bank_csv": con = await addBankCsv(lt.subject_id, name, text, device); break;
     case "transactions_sample": con = await addSampleTransactions(lt.subject_id, device); break;
+    case "stripe_key":
+      if (!offers((await getApp(lt.app_id))!, "stripe") || !needs(lt.operations, "transactions")) throw bad("unknown_source", "This app does not offer that source");
+      con = await addStripeKey(lt.subject_id, String(b.key ?? ""), device);
+      break;
     default: throw bad("unknown_source", "That kind of source is not supported");
   }
   await appendEvent({ chain: subjectChain(lt.subject_id), type: "source.connected", app_id: lt.app_id, detail: { kind: con.kind, label: con.label } });
   return publicCon(con);
+}
+
+// ---------- live sources the person signs in to ----------
+type Provider = {
+  name: string; source: Exclude<SourceKind, "company">; optIn?: OptInSource; enabled: () => boolean;
+  /** Where the person is sent to sign in. */
+  authorize: (state: string, redirectUri: string, query: URLSearchParams) => string | Promise<string>;
+  /** What is stored when they come back. Always something narrower than the sign-in gave. */
+  connect: (code: string, redirectUri: string) => Promise<{ kind: string; label: string; secret: string; meta?: Record<string, unknown> }>;
+};
+export const PROVIDERS: Record<string, Provider> = {
+  microsoft: {
+    name: "Outlook calendar", source: "calendar", enabled: () => microsoftConfig().enabled,
+    authorize: microsoftAuthorizeUrl,
+    connect: async (code, redirectUri) => ({ kind: "calendar_microsoft", label: "Outlook calendar (busy times only)", secret: await microsoftExchange(code, redirectUri) }),
+  },
+  bank: {
+    name: "Bank account", source: "transactions", enabled: () => bankConfig().enabled,
+    authorize: (state, redirectUri, query) => bankAuthorizeUrl(state, redirectUri, query.get("country") ?? "", query.get("bank") ?? ""),
+    connect: async (code) => { const { secret, label } = await bankConnect(code); return { kind: "transactions_bank", label, secret: JSON.stringify(secret), meta: { accounts: secret.accounts.length } }; },
+  },
+  github: {
+    name: "GitHub", source: "documents", optIn: "github", enabled: () => githubConfig().enabled,
+    authorize: githubAuthorizeUrl,
+    connect: async (code, redirectUri) => { const { summary, revoked } = await githubConnect(code, redirectUri); return { kind: "documents_github", label: "GitHub work summary", secret: summary, meta: { chars: summary.length, access_returned: revoked } }; },
+  },
+};
+const needs = (operations: string[], source: SourceKind) => operations.some((op) => CONTRACTS[op].source === source);
+const callback = (id: string) => `${appUrl()}/api/oauth/${id}/callback`;
+async function providerFor(id: string, token: string) {
+  const p = PROVIDERS[id];
+  if (!p) throw notFound("unknown_source", "That kind of source is not supported");
+  if (!p.enabled()) throw bad("not_configured", `${p.name} is not configured on this deployment`);
+  const lt = await getLinkToken(token);
+  if (!needs(lt.operations, p.source) || (p.optIn && !offers((await getApp(lt.app_id))!, p.optIn))) throw bad("unknown_source", "This app does not offer that source");
+  return { p, lt };
+}
+
+/** The address of the provider's own sign-in page. The link token travels in a one-time, encrypted state value, never in the address. */
+export async function startLive(id: string, token: string, query: URLSearchParams): Promise<string> {
+  const { p } = await providerFor(id, token);
+  const state = newId("st");
+  await q("insert into oauth_states (id, link_token, provider, created_at) values ($1,$2,$3,$4)", [state, JSON.stringify(seal(token, state)), id, Date.now()]);
+  return p.authorize(state, callback(id), query);
+}
+
+/** The person is back from the provider. Returns where to send them: the approval window, with a notice when nothing was connected. */
+export async function finishLive(id: string, query: URLSearchParams, device: string | null): Promise<string> {
+  const state = query.get("state") ?? "";
+  const row = await one<{ link_token: string; created_at: number }>("delete from oauth_states where id = $1 and provider = $2 returning link_token, created_at", [state, id]);
+  if (!row || Date.now() - row.created_at > 15 * 60_000) throw bad("invalid_state", "This sign-in attempt has expired. Start again from the app.");
+  const token = open(JSON.parse(row.link_token), state);
+  const { p, lt } = await providerFor(id, token);
+  const back = `${appUrl()}/connect/${token}`;
+  const code = query.get("code");
+  if (!code) return `${back}?notice=cancelled`;
+  if (!device) throw bad("invalid_state", "This sign-in attempt came from a different browser. Start again from the app.");
+  const all = await listConnections(ownerOfSubject(lt.subject_id));
+  if (mine(all, device).length >= 12 || all.length >= 60) throw bad("too_many_sources", "Remove a source before adding another");
+  const made = await p.connect(code, callback(id));
+  const con = await addConnection(ownerOfSubject(lt.subject_id), made.kind, made.label, made.secret, { ...made.meta, device });
+  await appendEvent({ chain: subjectChain(lt.subject_id), type: "source.connected", app_id: lt.app_id, detail: { kind: con.kind, label: con.label } });
+  return back;
 }
 
 export async function removeSource(token: string, id: string, device: string | null) {

@@ -5,11 +5,12 @@ import { type Sealed, hashPassword, hmac, newId, newSecret, open, seal, sha256, 
 import { isUniqueViolation, one, q } from "./db";
 import { DAY_MS, signupCode } from "./env";
 import { bad, denied, notFound, unauthorized } from "./errors";
+import { lookupBits } from "./ops/lookup_bits";
 
 export type Account = { id: string; email: string; name: string };
-export type App = { id: string; account_id: string; name: string; mode: Mode; origins: string[]; key_prefix: string; config: AppConfig; created_at: number };
+export type App = { id: string; account_id: string; name: string; mode: Mode; origins: string[]; key_prefix: string; config: AppConfig; created_at: number; /** The company switched field lookups on. Off by default. */ allow_fields: boolean };
 export type Subject = { id: string; app_id: string; external_ref: string; created_at: number };
-export type Pins = { candidate_sets?: Record<string, string>; aggregates?: Record<string, string>; profiles?: Record<string, string>; checks?: Record<string, string>; facts?: Record<string, Record<string, string>>; timezone?: string; device?: string };
+export type Pins = { candidate_sets?: Record<string, string>; aggregates?: Record<string, string>; profiles?: Record<string, string>; checks?: Record<string, string>; lookups?: Record<string, string>; facts?: Record<string, Record<string, string>>; timezone?: string; device?: string };
 export type Grant = { id: string; app_id: string; subject_id: string | null; kind: "person" | "policy"; label: string; operations: string[]; params: Pins; expires_at: number; revoked_at: number | null; created_at: number };
 export type LinkToken = { id: string; app_id: string; subject_id: string; operations: string[]; params: { candidate_sets?: string[]; aggregates?: string[]; profiles?: string[]; return_url?: string }; origin: string; expires_at: number; used_at: number | null; grant_id: string | null };
 export type Connection = { id: string; owner: string; kind: string; label: string; meta: Record<string, any>; created_at: number };
@@ -61,9 +62,9 @@ export async function createApp(accountId: string, input: { name: string; mode: 
   await q("insert into apps (id, account_id, name, mode, origins, key_hash, key_prefix, config, created_at) values ($1,$2,$3,$4,$5::text::jsonb,$6,$7,'{}'::jsonb,$8)",
     [id, accountId, name, input.mode, JSON.stringify(origins), sha256(api_key), api_key.slice(0, 10), created_at]);
   await appendEvent({ chain: appChain(id), type: "app.created", app_id: id, detail: { name, mode: input.mode } });
-  return { app: { id, account_id: accountId, name, mode: input.mode, origins, key_prefix: api_key.slice(0, 10), config: {}, created_at }, api_key };
+  return { app: { id, account_id: accountId, name, mode: input.mode, origins, key_prefix: api_key.slice(0, 10), config: {}, created_at, allow_fields: false }, api_key };
 }
-const APP_COLS = "id, account_id, name, mode, origins, key_prefix, config, created_at";
+const APP_COLS = "id, account_id, name, mode, origins, key_prefix, config, created_at, allow_fields";
 export const getApp = (id: string) => one<App>(`select ${APP_COLS} from apps where id = $1`, [id]);
 export const listApps = (accountId: string) => q<App>(`select ${APP_COLS} from apps where account_id = $1 order by created_at desc`, [accountId]);
 export async function appFromKey(key: string | null): Promise<App> {
@@ -80,9 +81,21 @@ export async function rotateKey(appId: string): Promise<string> {
 }
 export async function setConfig(appId: string, config: unknown): Promise<AppConfig> {
   const clean = validateConfig(config);
+  // One answer may never be wider than the lookup contract allows, so such a definition is refused here, before it can be saved.
+  for (const [id, def] of Object.entries(clean.lookups ?? {}))
+    if (lookupBits(def) > CONTRACTS.lookup.disclosure.max_bits_per_call) throw bad("invalid_config", `lookup ${id}: these fields could reveal ${lookupBits(def)} bits in one answer; the limit is ${CONTRACTS.lookup.disclosure.max_bits_per_call}. Use fewer fields or narrower ones.`);
   await q("update apps set config = $1::text::jsonb where id = $2", [JSON.stringify(clean), appId]);
   await appendEvent({ chain: appChain(appId), type: "app.config_changed", app_id: appId, detail: { sections: Object.keys(clean) } });
   return clean;
+}
+/**
+ * A company's switch for field lookups. Only the console calls this: an API key cannot turn it on.
+ * Turning it off stops every lookup at once, also for agents that were given one earlier.
+ */
+export async function setAllowFields(appId: string, on: boolean): Promise<boolean> {
+  const rows = await q<{ mode: string }>("update apps set allow_fields = $1 where id = $2 and mode = 'company' and allow_fields <> $1 returning mode", [on, appId]);
+  if (rows.length) await appendEvent({ chain: appChain(appId), type: "app.fields_switch", app_id: appId, detail: { on } });
+  return on;
 }
 export async function setOrigins(appId: string, origins: unknown): Promise<string[]> {
   const o = normOrigins(origins);
@@ -138,6 +151,8 @@ export async function readConnection(owner: string, id: string): Promise<(Connec
   const { enc, ...c } = row;
   return { ...c, secret: open(enc, `${owner}|${c.id}`) };
 }
+/** Swap the stored secret of a live source for its successor, for providers that renew a token each time it is used. */
+export const replaceSecret = (owner: string, id: string, secret: string) => q("update connections set enc = $1::text::jsonb where owner = $2 and id = $3", [JSON.stringify(seal(secret, `${owner}|${id}`)), owner, id]);
 export const deleteConnection = (owner: string, id: string) => q("delete from connections where owner = $1 and id = $2 returning id", [owner, id]);
 
 // ---------- link tokens (one consent session) ----------
@@ -223,14 +238,19 @@ async function insertGrant(g: { app_id: string; subject_id: string | null; kind:
     [id, g.app_id, g.subject_id, g.kind, g.label, JSON.stringify(g.operations), JSON.stringify(g.params), expires_at, created_at]);
   return { id, app_id: g.app_id, subject_id: g.subject_id, kind: g.kind, label: g.label, operations: g.operations, params: g.params, expires_at, revoked_at: null, created_at };
 }
-/** Company mode: the company, not a person, sets what an agent may run. */
-export async function createPolicyGrant(app: App, input: { label: string; operations: unknown; checks?: unknown; aggregates?: unknown; days?: number }): Promise<Grant> {
+/**
+ * Company mode: the company, not a person, sets what an agent may run.
+ * With `agent`, the grant belongs to a named agent of this company (see lib/agents.ts). Its disclosure budget and stored answers
+ * are then counted against the agent, not against this one grant, so replacing or re-creating the grant never resets them.
+ */
+export async function createPolicyGrant(app: App, input: { label: string; operations: unknown; checks?: unknown; aggregates?: unknown; lookups?: unknown; days?: number }, agent?: { id: string }): Promise<Grant> {
   if (app.mode !== "company") throw bad("wrong_mode", "Policy grants are for company-mode apps");
   const operations = Array.isArray(input.operations) ? [...new Set(input.operations.map(String))] : [];
   if (!operations.length) throw bad("invalid_operations", "Choose at least one operation");
   for (const op of operations) if (!CONTRACTS[op]?.modes.includes("company")) throw bad("invalid_operations", `"${op}" is not available in company mode`);
   const pins: Pins = {};
-  for (const [op, section] of [["check", "checks"], ["aggregate", "aggregates"]] as const) {
+  if (operations.includes("lookup") && app.allow_fields !== true) throw denied("fields_off", "Switch on field lookups in Settings first");
+  for (const [op, section] of [["check", "checks"], ["aggregate", "aggregates"], ["lookup", "lookups"]] as const) {
     if (!operations.includes(op)) continue;
     const ids = Array.isArray((input as any)[section]) && (input as any)[section].length ? (input as any)[section].map(String) : Object.keys(app.config[section] ?? {});
     if (!ids.length) throw bad("missing_scope", `Register at least one entry under "${section}" first`);
@@ -238,20 +258,21 @@ export async function createPolicyGrant(app: App, input: { label: string; operat
     pins[section] = Object.fromEntries(ids.map((id: string) => [id, defHash((app.config[section] as any)[id])]));
   }
   const days = Math.min(365, Math.max(1, Math.floor(input.days ?? 90)));
-  const grant = await insertGrant({ app_id: app.id, subject_id: null, kind: "policy", label: String(input.label ?? "").slice(0, 60) || "Agent", operations, params: pins, days });
-  await appendEvent({ chain: appChain(app.id), type: "grant.policy_created", app_id: app.id, grant_id: grant.id, detail: { operations, scope: pins, days } });
+  const grant = await insertGrant({ app_id: app.id, subject_id: agent?.id ?? null, kind: "policy", label: String(input.label ?? "").slice(0, 60) || "Agent", operations, params: pins, days });
+  await appendEvent({ chain: appChain(app.id), type: "grant.policy_created", app_id: app.id, grant_id: grant.id, detail: { operations, scope: pins, days, ...(agent ? { agent: agent.id, name: grant.label } : {}) } });
   return grant;
 }
 const GRANT_COLS = "id, app_id, subject_id, kind, label, operations, params, expires_at, revoked_at, created_at";
 export const getGrant = (id: string) => one<Grant>(`select ${GRANT_COLS} from grants where id = $1`, [id]);
 export const listGrants = (appId: string) => q<Grant>(`select ${GRANT_COLS} from grants where app_id = $1 order by created_at desc limit 200`, [appId]);
 export const listSubjectGrants = (subjectId: string) => q<Grant>(`select ${GRANT_COLS} from grants where subject_id = $1 order by created_at desc`, [subjectId]);
-/** What the disclosure budget is counted against: the person (per app) for personal grants, the grant itself for company policies. */
+/** What the disclosure budget is counted against: the person (per app) for personal grants, the agent for a company's agents, the grant itself for other company policies. */
 export async function meterOf(g: Grant): Promise<{ id: string; created_at: number }> {
   const subject = g.subject_id ? await getSubject(g.subject_id) : null;
   return subject ? { id: `sub:${subject.id}`, created_at: subject.created_at } : { id: g.id, created_at: g.created_at };
 }
-export const chainOfGrant = (g: Pick<Grant, "subject_id" | "app_id">) => (g.subject_id ? subjectChain(g.subject_id) : appChain(g.app_id));
+/** A person's grants are logged in that person's chain. Everything a company allows, for every one of its agents, is logged in the company's one chain. */
+export const chainOfGrant = (g: Pick<Grant, "subject_id" | "app_id" | "kind">) => (g.subject_id && g.kind !== "policy" ? subjectChain(g.subject_id) : appChain(g.app_id));
 export async function revokeGrant(grant: Grant, by: "person" | "app" | "console"): Promise<void> {
   const rows = await q("update grants set revoked_at = $1, agent_hash = null where id = $2 and revoked_at is null returning id", [Date.now(), grant.id]);
   if (rows.length) await appendEvent({ chain: chainOfGrant(grant), type: "grant.revoked", app_id: grant.app_id, grant_id: grant.id, detail: { by } });

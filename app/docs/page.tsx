@@ -1,3 +1,4 @@
+import { presetCards, presetToolCount } from "@/lib/sources/presets";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Site } from "@/app/components/Site";
@@ -11,9 +12,9 @@ export const metadata: Metadata = {
 };
 
 const TOC: [string, string][] = [
-  ["start", "Start here"],
+  ["quickstart-company", "Start: a company and its agents"],
+  ["start", "Personal quickstart"],
   ["concepts", "Terms and secrets"],
-  ["quickstart-company", "Company quickstart"],
   ["api", "API reference"],
   ["sdk", "Browser SDK"],
   ["branding", "Branding"],
@@ -116,10 +117,10 @@ const S = {
 }`,
   agentToken: String.raw`curl -X POST https://YOUR-RELAY/api/v1/grants/gr_.../agent-token \
   -H "Authorization: Bearer rk_..."`,
-  agentTokenRes: String.raw`{ "agent_token": "rg_...", "mcp_url": "https://YOUR-RELAY/api/mcp" }`,
-  claude: String.raw`claude mcp add --transport http relay https://YOUR-RELAY/api/mcp \
+  agentTokenRes: String.raw`{ "agent_token": "rg_...", "mcp_url": "https://YOUR-RELAY/api/mcp/agt_..." }`,
+  claude: String.raw`claude mcp add --transport http relay-support-agent https://YOUR-RELAY/api/mcp/agt_... \
   --header "Authorization: Bearer rg_..."`,
-  mcpCall: String.raw`curl -X POST https://YOUR-RELAY/api/mcp \
+  mcpCall: String.raw`curl -X POST https://YOUR-RELAY/api/mcp/agt_... \
   -H "Authorization: Bearer rg_..." \
   -H "content-type: application/json" \
   -d '{
@@ -157,7 +158,7 @@ const S = {
   }
 }`,
   contractsRes: String.raw`{ "contracts": [ { "operation": "find_slots", "version": "1.0.0", "title": "...", "input": { ... }, "output": { ... }, "disclosure": { ... }, "hash": "..." }, ... ] }`,
-  healthRes: String.raw`{ "ok": true, "apps": 5, "ai": "rules", "google_calendar": false }`,
+  healthRes: String.raw`{ "ok": true, "apps": 5, "ai": "rules", "google_calendar": false, "outlook_calendar": false, "bank_accounts": false, "github": false }`,
   connectState: String.raw`{
   "app": { "name": "Luma Tutoring", "logo": null, "hide_relay": false },
   "origin": "https://app.example.com",
@@ -166,7 +167,8 @@ const S = {
   "operations": [ { "operation": "find_slots", "title": "Find options", "gets": "...", "never_sees": "...", "source": "calendar", "compute": "rules" } ],
   "scope": { "candidate_sets": [], "aggregates": [], "profiles": [] },
   "needed": [ { "kind": "calendar", "connected": [ { "id": "con_...", "kind": "calendar_sample", "label": "Sample calendar", "added_at": "..." } ] } ],
-  "google_calendar": false
+  "google_calendar": false,
+  "live": { "microsoft": false, "bank": false, "github": false, "stripe": false }
 }`,
   addSource: String.raw`{ "kind": "calendar_ics", "name": "work.ics", "text": "BEGIN:VCALENDAR...", "timezone": "Europe/Berlin" }
 { "kind": "calendar_feed", "url": "https://calendar.google.com/calendar/ical/.../basic.ics", "timezone": "Europe/Berlin" }
@@ -225,6 +227,22 @@ const S = {
         { "field": "state", "op": "eq", "value": "active", "fail": "not_active" },
         { "field": "billing.overdue", "op": "is_false", "fail": "payment_overdue" }
       ]
+    }
+  }
+}`,
+  lookupCall: String.raw`// input: the lookup and its parameters. There is no way to name a field.
+{ "lookup": "order-status", "params": { "order_id": "NW-1001" } }
+// result: always the registered fields. A value that does not fit its type is null.
+{ "found": true, "fields": { "delivery_date": "2026-11-30", "status": "delivered" } }`,
+  lookupDef: String.raw`"lookups": {
+  "order-status": {
+    "title": "Order status and delivery date",
+    "connector": "sample",
+    "query": "select status, delivered_at from demo_orders where order_id = $1",
+    "params": { "order_id": { "pattern": "NW-[0-9]{4}" } },
+    "fields": {
+      "status": { "from": "status", "type": "enum", "values": ["processing", "shipped", "delivered", "returned"] },
+      "delivery_date": { "from": "delivered_at", "type": "date" }
     }
   }
 }`,
@@ -376,11 +394,13 @@ const ERRORS: { group: string; rows: [string, string, string][] }[] = [
       ["unknown_aggregate", "404", "aggregate: total not registered."],
       ["unknown_profile", "404", "profile: form not registered."],
       ["unknown_check", "404", "check: check not registered."],
+      ["unknown_lookup", "404", "lookup: lookup not registered."],
+      ["fields_off", "403", "lookup: the company has not switched on field lookups, or switched them off."],
       ["no_source", "409", "The person has not connected the kind of source needed."],
-      ["source_unavailable", "400 or 502", "A live source could not be read: Google access expired, or the company database or API failed."],
+      ["source_unavailable", "400 or 502", "A live source could not be read: access to a calendar, bank or Stripe account ended, or the company database, API or MCP server failed."],
       ["feed_unreachable", "400", "A live calendar address could not be read or returned no calendar."],
       ["connector_missing", "409", "The connector named in the definition no longer exists."],
-      ["connector_mismatch", "400", "A query with a REST connector, or a path with a database connector."],
+      ["connector_mismatch", "400", "The definition does not fit the connector: a query with a REST connector, a path outside what a Stripe, HubSpot or listed-tool connector reads, or a tool the MCP server does not know."],
       ["compute_failed", "502", "Unexpected failure. Nothing was released."],
       ["release_blocked", "502", "The result failed the release check. Nothing was released."],
     ],
@@ -388,12 +408,12 @@ const ERRORS: { group: string; rows: [string, string, string][] }[] = [
   {
     group: "Link tokens and configuration",
     rows: [
-      ["invalid_operations", "400", "The operation list is empty or names an operation the mode does not allow. Also for permissions."],
+      ["invalid_operations", "400", "The operation list is empty or names an operation the mode does not allow. Also for agents."],
       ["invalid_origin", "400", "origin is not a web address."],
       ["origin_not_registered", "403", "origin is not a registered origin of the app."],
       ["invalid_return_url", "400", "return_url is not a web address, is on another origin, or exceeds 500 characters."],
       ["invalid_subject", "400", "subject is empty or longer than 120 characters."],
-      ["missing_scope", "400", "A list of IDs is missing: 1 to 5 per link token. For a permission: no checks or totals are registered."],
+      ["missing_scope", "400", "A list of IDs is missing: 1 to 5 per link token. For an agent: no checks or totals are registered."],
       ["unknown_id", "400", "An ID in the scope list is not registered for this app."],
       ["invalid_config", "400", "A definition is not valid. The message says which and why."],
     ],
@@ -414,6 +434,10 @@ const ERRORS: { group: string; rows: [string, string, string][] }[] = [
       ["invalid_url / blocked_host", "400", "Address is not https, carries credentials, points to a private network, or is not an allowed calendar provider."],
       ["google_not_configured", "400", "The deployment has no Google credentials."],
       ["google_failed / invalid_state", "400", "Google sign-in did not complete, or the attempt is older than 15 minutes."],
+      ["not_configured / unknown_source", "400", "The deployment has no credentials for that source, or the app does not offer it."],
+      ["microsoft_failed / bank_failed / github_failed", "400", "The sign-in at the provider did not complete."],
+      ["unknown_country / unknown_bank", "400", "The bank is not on the list for that country."],
+      ["stripe_key_too_broad / invalid_stripe_key / stripe_key_permission / stripe_test_key", "400", "The Stripe key is a secret key, is not a restricted key, cannot read Balance, or is a test key where those are not accepted."],
       ["not_found", "404", "Receipts page: the receipts link is not valid."],
     ],
   },
@@ -453,7 +477,7 @@ export default function DocsPage() {
     <Site active="/docs">
       <header className="page-head">
         <h1>Developer docs</h1>
-        <p className="lede">Relay answers fixed questions about private data, so your app never holds the data.</p>
+        <p className="lede">Relay sits between a company&apos;s tools and its AI agents. Agents get checked answers, never the records.</p>
         <p className="small muted">
           In snippets, <code>https://YOUR-RELAY</code> is your Relay deployment and <code>rk_...</code> is your app's API key.
         </p>
@@ -468,10 +492,62 @@ export default function DocsPage() {
         </nav>
 
         <div className="read">
-          {/* ---------- start here (the personal-mode quickstart) ---------- */}
+          {/* ---------- quickstart company ---------- */}
+          <section className="flow" id="quickstart-company">
+            <h2>Start here: a company and its agents</h2>
+            <p className="lede">Connect your tools once, then decide which questions each AI agent may ask.</p>
+
+            <ol className="numbered procedure">
+              <li className="flow">
+                <h3>Create a company app</h3>
+                <p>In <Link href="/console">the console</Link>, choose "Your company decides". Copy the API key.</p>
+              </li>
+              <li className="flow">
+                <h3>Connect your data</h3>
+                <p>Sources tab: add a database, an API, an MCP server or a <a href="#connectors">tool from the list</a>. Or skip this and use the built-in <code>sample</code> connector.</p>
+              </li>
+              <li className="flow">
+                <h3>Register checks and totals</h3>
+                <p>Questions tab: paste the <a href="#config">definitions</a> or load the example, then "Save questions". Or send them from your server.</p>
+                <Code>{S.putConfig}</Code>
+              </li>
+              <li className="flow">
+                <h3>Add an agent</h3>
+                <p>AI tools tab: a name, the questions it may ask, and 1 to 365 days (default 90), then "Add AI tool".</p>
+                <p className="small muted">Nothing is ticked for you. Each question is pinned by hash; if you change one, save the agent's questions again.</p>
+              </li>
+              <li className="flow">
+                <h3>Connect the agent</h3>
+                <p>The console shows the agent's own address and a token once, with set-up steps to copy.</p>
+                <p className="label">Add it to Claude Code</p>
+                <Code>{S.claude}</Code>
+              </li>
+              <li className="flow">
+                <h3>Ask as the agent</h3>
+                <Code>{S.mcpCall}</Code>
+                <Code>{S.mcpRes}</Code>
+              </li>
+              <li className="flow">
+                <h3>Read the log</h3>
+                <p>Activity tab: which agent asked which question, and what was released or refused.</p>
+              </li>
+            </ol>
+            <p className="small muted">Add up to 10 agents the same way. An agent cannot read the records. "Remove" stops it and its token.</p>
+            <Fold title="How agents and their limits work">
+              <ul>
+                <li>The limit is counted per agent. New questions, a new token, or removing and adding it again do not reset it.</li>
+                <li>The same name is the same agent. A removed agent keeps its place for 30 days.</li>
+                <li>A token works at its own agent's address and at <code>/api/mcp</code>. At another agent's address it is refused.</li>
+                <li>Changing an agent's questions keeps its address and token.</li>
+                <li>Agents are managed in the console. There is no REST route to add one yet.</li>
+              </ul>
+            </Fold>
+          </section>
+
+          {/* ---------- the personal-mode quickstart ---------- */}
           <section className="flow" id="start">
-            <h2>Start here</h2>
-            <p className="lede">Four steps to a first answer. No account? Try the <Link href="/playground">playground</Link>.</p>
+            <h2>Personal quickstart</h2>
+            <p className="lede">A person approves your app in a window. No account? Try the <Link href="/playground">playground</Link>.</p>
 
             <ol className="numbered procedure" id="quickstart-personal">
               <li className="flow">
@@ -517,11 +593,11 @@ export default function DocsPage() {
           <section className="flow" id="concepts">
             <h2>Terms and secrets</h2>
             <dl className="terms">
-              <div><dt>App</dt><dd>Your product in the console. One API key, one mode: personal or company.</dd></div>
-              <div><dt>Operation</dt><dd>One of five fixed kinds of question. The console calls it a question.</dd></div>
+              <div><dt>App</dt><dd>A company&apos;s setup in Relay, or a product that asks people. One API key, one mode: company or personal.</dd></div>
+              <div><dt>Operation</dt><dd>One of six fixed kinds of question. The console calls it a question.</dd></div>
               <div><dt>Contract</dt><dd>An operation's public rules: input, output, limits. See <Link href="/contracts">Contracts</Link>.</dd></div>
               <div><dt>Definition</dt><dd>What you register in advance: a candidate set, check, total or profile form.</dd></div>
-              <div><dt>Grant</dt><dd>Permission to run named operations: a person's approval, or a company's permission.</dd></div>
+              <div><dt>Grant</dt><dd>Permission to run named operations: a person's approval, or what a company allows one agent.</dd></div>
               <div><dt>Budget</dt><dd>How much a grant may learn per operation in 30 days, in bits.</dd></div>
               <div><dt>Receipt</dt><dd>The log entry of one released answer. Every result carries its ID.</dd></div>
             </dl>
@@ -537,46 +613,6 @@ export default function DocsPage() {
                 </tbody>
               </table>
             </div>
-          </section>
-
-          {/* ---------- quickstart company ---------- */}
-          <section className="flow" id="quickstart-company">
-            <h2>Company quickstart</h2>
-            <p className="lede">Your company keeps its data and decides which questions agents may ask.</p>
-
-            <ol className="numbered procedure">
-              <li className="flow">
-                <h3>Create a company app</h3>
-                <p>In <Link href="/console">the console</Link>, choose "Your company decides". Copy the API key.</p>
-              </li>
-              <li className="flow">
-                <h3>Connect your data</h3>
-                <p>Data tab: add a Postgres database or a REST API. Or skip this and use the built-in <code>sample</code> connector.</p>
-              </li>
-              <li className="flow">
-                <h3>Register checks and totals</h3>
-                <p>Questions tab: paste the <a href="#config">definitions</a> or load the example, then "Save questions". Or send them from your server.</p>
-                <Code>{S.putConfig}</Code>
-              </li>
-              <li className="flow">
-                <h3>Create a permission</h3>
-                <p>Access tab: a name, the kinds of question, and 1 to 365 days (default 90), then "Create permission".</p>
-                <p className="small muted">It covers every check and total registered at that moment, pinned by hash. Changed a definition? Create a new permission.</p>
-              </li>
-              <li className="flow">
-                <h3>Ask a check</h3>
-                <Code>{S.check}</Code>
-                <Code>{S.checkRes}</Code>
-              </li>
-              <li className="flow">
-                <h3>Give an agent a token</h3>
-                <p>Press "Get agent token" next to the permission, or call the API. A new token retires the old one.</p>
-                <Code>{S.agentToken}</Code>
-                <p className="label">Add it to Claude Code</p>
-                <Code>{S.claude}</Code>
-              </li>
-            </ol>
-            <p className="small muted">The agent gets one tool per operation in the grant. It cannot read the records. "End access" in the console stops the permission and its token.</p>
           </section>
 
           {/* ---------- API ---------- */}
@@ -601,11 +637,12 @@ export default function DocsPage() {
                   <tr><td><code>GET /api/v1/contracts</code></td><td>None</td><td>The contract catalogue, with hashes.</td></tr>
                   <tr><td><code>GET /api/health</code></td><td>None</td><td>Liveness check.</td></tr>
                   <tr><td><code>POST /api/mcp</code></td><td>Agent token</td><td>The <a href="#mcp">MCP server</a>.</td></tr>
+                  <tr><td><code>POST /api/mcp/{"{agent id}"}</code></td><td>That agent's token</td><td>One company agent's own address.</td></tr>
                 </tbody>
               </table>
             </div>
             <p className="small muted">
-              API key: <code>Authorization: Bearer rk_...</code>, from your server. Accounts, apps, connectors, permissions and branding are managed in the console only.
+              API key: <code>Authorization: Bearer rk_...</code>, from your server. Accounts, apps, connectors, agents and branding are managed in the console only.
             </p>
 
             <Fold title="Parameters, bodies and errors">
@@ -682,6 +719,9 @@ export default function DocsPage() {
                     <tr><td><code>POST /api/connect/{"{token}"}/deny</code></td><td>Decline. The link is used up and the refusal is logged. Returns <code>origin</code> and <code>return_url</code>.</td><td></td></tr>
                     <tr><td><code>GET /api/oauth/google/start?token={"{link_token}"}</code></td><td>Redirects to Google's sign-in for the free/busy permission only. Needs Google credentials on the deployment.</td><td><code>google_not_configured</code></td></tr>
                     <tr><td><code>GET /api/oauth/google/callback</code></td><td>Auth: the one-time state value from the start step, valid 15 minutes. Stores the encrypted Google refresh token as a calendar source, then returns to the window.</td><td><code>invalid_state</code>, <code>google_failed</code></td></tr>
+                    <tr><td><code>GET /api/oauth/{"{provider}"}/start?token={"{link_token}"}</code></td><td>The same for <code>microsoft</code>, <code>bank</code> (with <code>country</code> and <code>bank</code>) and <code>github</code>: redirects to the provider's own sign-in page.</td><td><code>not_configured</code>, <code>unknown_source</code>, <code>unknown_bank</code></td></tr>
+                    <tr><td><code>GET /api/oauth/{"{provider}"}/callback</code></td><td>Auth: the one-time state value, valid 15 minutes, from the same browser. Stores the source, then returns to the window.</td><td><code>invalid_state</code>, <code>microsoft_failed</code>, <code>bank_failed</code>, <code>github_failed</code></td></tr>
+                    <tr><td><code>GET /api/connect/{"{token}"}/banks?country=DE</code></td><td>The banks a person can pick in one country.</td><td><code>unknown_country</code>, <code>bank_not_configured</code></td></tr>
                     <tr><td><code>POST /api/r/{"{token}"}/revoke</code></td><td>The person ends a grant. Body <code>{'{ "grant_id": "gr_..." }'}</code>, returns <code>{'{ "ok": true }'}</code>.</td><td><code>not_found</code>, <code>grant_not_found</code></td></tr>
                     <tr><td><code>POST /api/r/{"{token}"}/disconnect</code></td><td>The person removes a source. Body <code>{'{ "connection_id": "con_..." }'}</code>, returns <code>{'{ "ok": true }'}</code>.</td><td><code>not_found</code>, <code>source_not_found</code></td></tr>
                   </tbody>
@@ -780,6 +820,7 @@ export default function DocsPage() {
           <section className="flow" id="mcp">
             <h2>MCP for agents</h2>
             <p><code>POST /api/mcp</code> speaks MCP as JSON-RPC 2.0 over HTTP, with an agent token (<code>rg_...</code>) bound to one grant.</p>
+            <p>A company's agent also has its own address, <code>POST /api/mcp/{"{agent id}"}</code>. Only that agent's token works there.</p>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Method</th><th>Result</th></tr></thead>
@@ -800,7 +841,7 @@ export default function DocsPage() {
                   <thead><tr><th>Case</th><th>What the agent gets</th></tr></thead>
                   <tbody>
                     <tr><td>An operation is refused (for example <code>budget_exhausted</code>)</td><td>A normal tool result with <code>isError: true</code> and the text <code>code: message</code>.</td></tr>
-                    <tr><td>Missing, unknown or revoked token</td><td>HTTP 401 and JSON-RPC error <code>-32001</code>.</td></tr>
+                    <tr><td>Missing, unknown or revoked token, or a token at another agent's address</td><td>HTTP 401 and JSON-RPC error <code>-32001</code>.</td></tr>
                     <tr><td>A tool name that is not in the grant</td><td>JSON-RPC error <code>-32602</code>.</td></tr>
                     <tr><td>Unknown method</td><td>JSON-RPC error <code>-32601</code>.</td></tr>
                     <tr><td>Body is not JSON, or is a batch</td><td>HTTP 400 with <code>-32700</code> or <code>-32600</code>.</td></tr>
@@ -819,7 +860,7 @@ export default function DocsPage() {
           {/* ---------- config ---------- */}
           <section className="flow" id="config">
             <h2>Configuration</h2>
-            <p>Four sections, each mapping an ID to a definition. Register them in the console or with <code>PUT /api/v1/config</code>.</p>
+            <p>Five sections, each mapping an ID to a definition. Register them in the console or with <code>PUT /api/v1/config</code>.</p>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Section</th><th>Operation</th><th>Mode</th><th>Size</th></tr></thead>
@@ -828,12 +869,16 @@ export default function DocsPage() {
                   <tr><td><a href="#config-check"><code>checks</code></a></td><td><code>check</code></td><td>Company</td><td>1 to 15 conditions, up to 4 parameters</td></tr>
                   <tr><td><a href="#config-personal-total"><code>aggregates</code></a></td><td><code>aggregate</code></td><td>Personal or <a href="#config-company-total">company</a></td><td>2 to 7 boundaries</td></tr>
                   <tr><td><a href="#config-profile"><code>profiles</code></a></td><td><code>profile</code></td><td>Personal</td><td>1 to 8 attributes, 2 to 12 options each</td></tr>
+                  <tr><td><a href="#config-lookup"><code>lookups</code></a></td><td><code>lookup</code></td><td>Company, off by default</td><td>1 to 5 fields, up to 4 parameters</td></tr>
                 </tbody>
               </table>
             </div>
             <p className="small muted">
               Up to 30 entries per section. IDs: lowercase letters, digits, <code>-</code> and <code>_</code>, up to 40 characters. <code>title</code>: up to 80 characters,
               defaults to the ID. Grants pin each definition by hash, so a changed definition needs a new approval.
+            </p>
+            <p className="small muted">
+              One more key, <code>sources</code>, is a list of extra live sources a personal app offers in the approval window: <code>"stripe"</code>, <code>"github"</code> or both. See <a href="#connectors">Connectors</a>.
             </p>
 
             <h3 id="config-candidate-set">Candidate set</h3>
@@ -866,7 +911,8 @@ export default function DocsPage() {
                   <tbody>
                     <tr><td><code>connector</code></td><td>A connector ID from the console (<code>con_...</code>) or <code>sample</code>.</td></tr>
                     <tr><td><code>query</code></td><td>Database connectors. One SELECT of up to 1,000 characters, no <code>;</code>, no comments. No words that write or change things, such as <code>insert</code>, <code>update</code>, <code>delete</code>, <code>drop</code>, <code>alter</code>, <code>create</code>, <code>grant</code>, <code>truncate</code>, <code>copy</code>, <code>call</code>, <code>do</code> or <code>set</code>, and no <code>information_schema</code>. The first row is used. On Postgres it runs in a read-only transaction.</td></tr>
-                    <tr><td><code>path</code></td><td>REST connectors, in place of <code>query</code>. Placeholders in braces are filled with the URL-encoded parameter values. The API must answer with a JSON object. A 404 counts as "no record".</td></tr>
+                    <tr><td><code>path</code></td><td>REST, Stripe, HubSpot and listed-tool connectors, in place of <code>query</code>. Placeholders in braces are filled with the URL-encoded parameter values. The API must answer with a JSON object. A 404 counts as "no record".</td></tr>
+                    <tr><td><code>tool</code></td><td>MCP server connectors, in place of <code>query</code>. The name of one tool. The check's parameters are passed as its arguments, so their names must match.</td></tr>
                     <tr><td><code>params</code></td><td>Up to 4, each with a <code>pattern</code>: a regular expression of up to 120 characters the whole value must match. Passed to the query as <code>$1</code>, <code>$2</code> and so on, in listed order. The caller sends exactly these, as text of up to 64 characters.</td></tr>
                     <tr><td><code>conditions</code></td><td>1 to 15. <code>field</code> is a column name, or a dotted path such as <code>billing.overdue</code> for nested JSON.</td></tr>
                     <tr><td><code>fail</code></td><td>The reason code: lowercase letters, digits and <code>_</code>, up to 40 characters. <code>ok</code> and <code>not_found</code> are reserved.</td></tr>
@@ -886,6 +932,35 @@ export default function DocsPage() {
                   </tbody>
                 </table>
               </div>
+            </Fold>
+
+            <h3 id="config-lookup">Lookup (off by default)</h3>
+            <p>Returns a short, fixed list of fields from one record. Switch it on per company under Settings in the console.</p>
+            <p className="small muted">New, and not yet reviewed by a second person. With it on, an agent receives field values, not only yes or no.</p>
+            <Code>{S.lookupCall}</Code>
+            <Fold title="Definition and rules">
+              <Code>{S.lookupDef}</Code>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>connector</code>, <code>query</code>, <code>path</code>, <code>tool</code>, <code>params</code></td><td>As for a <a href="#config-check">check</a>.</td></tr>
+                    <tr><td><code>fields</code></td><td>1 to 5. The name is what the agent sees; <code>from</code> is the column or dotted path in the record.</td></tr>
+                    <tr><td><code>type: "enum"</code></td><td>2 to 16 <code>values</code> you list. A record value that is not one of them is released as <code>null</code>.</td></tr>
+                    <tr><td><code>type: "boolean"</code></td><td><code>true</code> or <code>false</code>.</td></tr>
+                    <tr><td><code>type: "date"</code></td><td>The day only, as <code>YYYY-MM-DD</code> (UTC), from 1970 to 2099.</td></tr>
+                    <tr><td><code>type: "number"</code></td><td>Needs <code>min</code>, <code>max</code> and <code>step</code>, at most 65,535 possible values. Rounded to the step; outside the range is <code>null</code>.</td></tr>
+                    <tr><td>Width</td><td>One answer may carry 64 bits. A wider definition is refused with <code>invalid_config</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul>
+                <li>There is no text type. Text, objects and lists in a record are never released.</li>
+                <li>A request cannot name fields. The list is fixed when you save the definition.</li>
+                <li>Each answer is charged at its full width to the agent's lookup budget, and logged with the values released.</li>
+                <li>The switch is in the console only. An API key cannot turn it on. Off stops every lookup at once.</li>
+                <li>An agent gets a lookup only when you tick it for that agent.</li>
+              </ul>
             </Fold>
 
             <h3 id="config-personal-total">Personal total</h3>
@@ -918,7 +993,7 @@ export default function DocsPage() {
                   <tbody>
                     <tr><td><code>query</code></td><td>No parameters. Must start with <code>SELECT count(</code> and return one number in the first column of the first row. The query rules of checks apply.</td></tr>
                     <tr><td><code>min_group</code></td><td>Default 10, and not below 10. A number below it gives "too few to show" (<code>bucket</code> is -1).</td></tr>
-                    <tr><td><code>kind</code></td><td><code>personal</code> needs a person's grant, <code>company</code> a permission. Otherwise the call fails with <code>wrong_mode</code>.</td></tr>
+                    <tr><td><code>kind</code></td><td><code>personal</code> needs a person's grant, <code>company</code> an agent's grant. Otherwise the call fails with <code>wrong_mode</code>.</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -955,6 +1030,10 @@ export default function DocsPage() {
                   <tr><td>Calendar file (.ics)</td><td><code>find_slots</code></td><td>Event timing only. No titles, attendees, locations or descriptions.</td></tr>
                   <tr><td>Live calendar address</td><td><code>find_slots</code></td><td>The address only.</td></tr>
                   <tr><td>Google Calendar sign-in</td><td><code>find_slots</code></td><td>A refresh token limited to free/busy.</td></tr>
+                  <tr><td>Outlook calendar sign-in</td><td><code>find_slots</code></td><td>A refresh token limited to basic calendar reading.</td></tr>
+                  <tr><td>GitHub sign-in</td><td><code>rank_options</code>, <code>profile</code></td><td>A few lines of counts. No token, no repository names.</td></tr>
+                  <tr><td>Bank sign-in</td><td><code>aggregate</code></td><td>A session id from the bank service. No bank login, no rows.</td></tr>
+                  <tr><td>Stripe key</td><td><code>aggregate</code></td><td>The person's restricted, read-only key.</td></tr>
                   <tr><td>Document upload</td><td><code>rank_options</code>, <code>profile</code></td><td>The text.</td></tr>
                   <tr><td>Bank export (CSV)</td><td><code>aggregate</code></td><td>Date, signed amount and category per row.</td></tr>
                   <tr><td>Sample data</td><td>All personal operations</td><td>No personal data.</td></tr>
@@ -969,6 +1048,10 @@ export default function DocsPage() {
                     <tr><td>Calendar file</td><td>Stored per event: start, duration, time zone, repeat rule, skipped dates. The rest is dropped while parsing. Up to 5,000 events. Cancelled and "free" events are ignored. All-day events count only when marked busy.</td></tr>
                     <tr><td>Live calendar address</td><td>Private https feeds from Google Calendar, Outlook, iCloud, Proton Calendar, Fastmail, Cal.com and Zoho. Fetched on each operation, up to 5 MB, 8 seconds.</td></tr>
                     <tr><td>Google Calendar sign-in</td><td>Offered when the deployment has Google credentials. Reads busy times of the primary calendar.</td></tr>
+                    <tr><td>Outlook calendar sign-in</td><td>Offered when the deployment has Microsoft credentials. Asks for <code>Calendars.ReadBasic</code>: times and free/busy state, no event bodies. Relay requests only start, end and state. "Free" and cancelled events are ignored.</td></tr>
+                    <tr><td>GitHub sign-in</td><td>Offered when the deployment has GitHub credentials and the app lists <code>github</code> under <code>sources</code>. Relay asks one question (account age, repository and contribution counts, languages by size), writes a short summary and gives the access back. The default scope is <code>read:user</code>.</td></tr>
+                    <tr><td>Bank sign-in</td><td>Through Enable Banking, offered when the deployment has its application id and key. The person signs in at their own bank. Booked transactions of the last 12 months are read on each operation and reduced to date, signed amount and category as they arrive. Many banks allow only a few reads a day.</td></tr>
+                    <tr><td>Stripe key</td><td>Offered when the app lists <code>stripe</code> under <code>sources</code>. Takes a restricted key (<code>rk_</code>) with read access to Balance; secret keys are refused. Revenue is read as one net figure per day: payments less refunds and disputes. Up to 5,000 balance transactions in 12 months; a busier account gets no answer, never a partial one. Test keys are refused in production unless <code>STRIPE_TEST_KEYS=on</code>.</td></tr>
                     <tr><td>Document upload</td><td>Text files (.txt, .md, .csv, .json), up to 400,000 characters per file. One computation uses at most 24,000 characters across all documents.</td></tr>
                     <tr><td>Bank export</td><td>Needs a date and an amount column (or debit and credit). Common German, Italian, Spanish and English column names are recognised. Up to 20,000 rows. Description and merchant text are dropped after categorising.</td></tr>
                     <tr><td>Sample data</td><td>A built-in sample calendar, sample notes and a sample bank history.</td></tr>
@@ -986,6 +1069,10 @@ export default function DocsPage() {
                 <tbody>
                   <tr><td>Postgres</td><td><code>check</code>, <code>aggregate</code></td><td>The connection string.</td></tr>
                   <tr><td>REST / JSON API</td><td><code>check</code></td><td>The base address and one optional auth header.</td></tr>
+                  <tr><td>Stripe</td><td><code>check</code></td><td>A restricted, read-only key.</td></tr>
+                  <tr><td>HubSpot</td><td><code>check</code></td><td>An access token.</td></tr>
+                  <tr><td>MCP server</td><td><code>check</code></td><td>The server address and one optional auth header.</td></tr>
+                  <tr><td>A tool from the list ({presetToolCount()} tools)</td><td><code>check</code></td><td>A read key, and for some tools an account name or a second credential.</td></tr>
                   <tr><td>Sample tables (<code>sample</code>)</td><td><code>check</code>, <code>aggregate</code></td><td>Nothing.</td></tr>
                 </tbody>
               </table>
@@ -997,8 +1084,31 @@ export default function DocsPage() {
                   <tbody>
                     <tr><td>Postgres</td><td>Registered SELECT queries only, values as parameters, each in a read-only transaction. Use a read-only database user too. The host must be a public host name; IP addresses and private network names are refused.</td></tr>
                     <tr><td>REST / JSON API</td><td>https only. GET requests to the registered path. Response up to 1 MB, 8 seconds, redirects are not followed.</td></tr>
+                    <tr><td>Stripe</td><td>One object by id: <code>path</code> is, for example, <code>/charges/{"{charge_id}"}</code>. Charges, payment intents, refunds, disputes, customers, subscriptions, invoices, products, prices and checkout sessions. Lists are not reachable. Times are converted from seconds to milliseconds, so <code>within_days</code> works. Secret keys are refused.</td></tr>
+                    <tr><td>HubSpot</td><td>One record by id, <code>/deals/{"{deal_id}"}</code>, or by a unique property, <code>/contacts/email/{"{email}"}</code>. Contacts, companies, deals, tickets, products, line items and orders. Relay asks HubSpot only for the properties the check's conditions name; use them as field names.</td></tr>
+                    <tr><td>MCP server</td><td>https only. The check names a <code>tool</code>; its parameters are passed as the tool's arguments. Relay reads the structured result, or the first text block when it is JSON. A tool error counts as "no record". Speaks the 2026-07-28 protocol and falls back to the older handshake. The server is tried once when added.</td></tr>
+                    <tr><td>A tool from the list</td><td>One record by id. <code>path</code> is the tool's own path to that record, as listed below; a segment in braces is one of the check's parameters or a fixed id you write in. Only the listed paths can be read. Relay unwraps the record, so use the tool's own field names, with dots for nested ones.</td></tr>
                     <tr><td>Sample tables</td><td>Two built-in demo tables, <code>demo_orders</code> and <code>demo_customers</code>.</td></tr>
                     <tr><td>Connector ID</td><td>Shown in the console, starting with <code>con_</code>.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+            <Fold title="Tools on the list">
+              <p>Each tool was written from its public API reference. "Confirmed" means the live service refused a made-up key at this address on 12 November 2026, so the address and the way the key is sent are right. "Matches the description" means the paths, the way the key is sent and the place of the record agree with the API description the tool itself publishes, compared on 12 November 2026. No tool on this list has been run with a real account yet.</p>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Tool</th><th>Records a check can read</th><th>Needs</th><th>Address and key format</th><th>Record shape</th></tr></thead>
+                  <tbody>
+                    {presetCards().map((p) => (
+                      <tr key={p.id}>
+                        <td><a href={p.docs}>{p.name}</a><br /><span className="small muted">{p.group}</span></td>
+                        <td>{p.paths.map((path) => <div key={path}><code>{path}</code></div>)}</td>
+                        <td>{[p.account?.label, p.user?.label, p.credential].filter(Boolean).join(", ")}</td>
+                        <td>{p.proof === "docs" ? "From the reference" : p.proof === "wire" ? "Confirmed" : "Run live"}</td>
+                        <td>{p.spec ? <a href={p.spec}>Matches the description</a> : "Not compared"}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -1022,7 +1132,7 @@ export default function DocsPage() {
               </Fold>
             ))}
             <p className="small muted">
-              These need a new approval or permission: <code>grant_revoked</code>, <code>grant_expired</code>, <code>not_in_grant</code>, <code>definition_changed</code>,{" "}
+              These need a new approval, or the agent's questions saved again: <code>grant_revoked</code>, <code>grant_expired</code>, <code>not_in_grant</code>, <code>definition_changed</code>,{" "}
               <code>operation_not_granted</code>. Console forms show the message only.
             </p>
           </section>
@@ -1051,7 +1161,7 @@ export default function DocsPage() {
               <ul>
                 <li>Per person, per app and per operation. A new approval by the same person does not reset them.</li>
                 <li>The 30-day period starts when the person first appears for the app.</li>
-                <li>In company mode the budget is per permission.</li>
+                <li>In company mode the budget is per agent, and survives new questions, a new token and removing and adding the agent.</li>
                 <li>Charged before data is read. A request that then fails in fetch or compute still counts.</li>
                 <li>The same question inside the contract's time window returns the stored answer and uses no budget.</li>
                 <li>Time windows follow the UTC clock: a 24-hour window is one UTC day, a 1-hour window is one clock hour.</li>
@@ -1111,6 +1221,10 @@ export default function DocsPage() {
                     <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Key for the AI model used by <code>rank_options</code> and profile suggestions.</td><td>Optional. Without a key these run on rules.</td></tr>
                     <tr><td><code>RELAY_MODEL</code></td><td>Model name. Default <code>claude-haiku-5-5</code>.</td><td>Optional.</td></tr>
                     <tr><td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code></td><td>Turn on Google Calendar sign-in, limited to free/busy.</td><td>Optional. Redirect address at Google: <code>APP_URL/api/oauth/google/callback</code>.</td></tr>
+                    <tr><td><code>MICROSOFT_CLIENT_ID</code>, <code>MICROSOFT_CLIENT_SECRET</code></td><td>Turn on Outlook calendar sign-in, limited to times and free/busy.</td><td>Optional. Redirect address at Microsoft: <code>APP_URL/api/oauth/microsoft/callback</code>.</td></tr>
+                    <tr><td><code>ENABLE_BANKING_APP_ID</code>, <code>ENABLE_BANKING_PRIVATE_KEY</code></td><td>Turn on bank sign-in through Enable Banking. The key is the application's .pem file, base64-encoded.</td><td>Optional. Real customers need a contract with Enable Banking; the sandbox does not. Redirect address: <code>APP_URL/api/oauth/bank/callback</code>.</td></tr>
+                    <tr><td><code>GITHUB_CLIENT_ID</code>, <code>GITHUB_CLIENT_SECRET</code>, <code>GITHUB_SCOPE</code></td><td>Turn on the GitHub work summary. The scope defaults to <code>read:user</code>.</td><td>Optional. Redirect address at GitHub: <code>APP_URL/api/oauth/github/callback</code>.</td></tr>
+                    <tr><td><code>STRIPE_TEST_KEYS</code></td><td><code>on</code> accepts Stripe test keys in production.</td><td>Optional. Leave off when answers must rest on real money.</td></tr>
                     <tr><td><code>RELAY_LLM</code></td><td><code>off</code> turns the model off even when a key is set.</td><td>Optional.</td></tr>
                     <tr><td><code>RELAY_LLM_BASE_URL</code></td><td>Points model calls at another address.</td><td>Optional.</td></tr>
                     <tr><td><code>RELAY_DATA_DIR</code></td><td>Moves the embedded database.</td><td>Optional.</td></tr>

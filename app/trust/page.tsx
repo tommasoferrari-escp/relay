@@ -9,7 +9,7 @@ import "../public-pages.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Trust",
-  description: "How trust in Relay is meant to work, what is stored, how disclosure is bounded, and what is not built yet.",
+  description: "What Relay protects between a company's tools and its AI agents, what is stored, how disclosure is bounded, and what is not built yet.",
 };
 
 type RedteamTest = { id: string; group: string; title: string; status: string };
@@ -63,7 +63,7 @@ const BOUNDS: { name: string; short: string; text: string }[] = [
   { name: "A fixed shape", short: "Each answer has one schema, with no free text field.", text: "Each operation has one output schema. A result is up to three time slots, a few option IDs, a yes/no with a reason code, a range, or ticked facts. There is no free text field for data to leave through." },
   { name: "Shaped questions", short: "Inputs are short lists of allowed values, never a query.", text: "Inputs are short lists of allowed values: a window of 3, 7 or 14 days, a registered ID, a parameter that must match a registered pattern. An app cannot write its own query." },
   { name: "Same question, same answer", short: "Asking again inside the time window reveals nothing new.", text: "Similar requests are brought to one canonical form. Inside one time window the same question returns the stored answer, so asking again reveals nothing new." },
-  { name: "A budget", short: "Every answer is charged in bits to a 30-day budget.", text: "Each answer is charged in bits to a 30-day budget, per person, per app and per operation (per policy grant in company mode). When the budget or the call count is used up, new questions are refused until the period ends. The budget follows the person for one app, so approving the same app again does not reset it. In company mode it belongs to the policy grant, so it limits the agent as a whole, across all records." },
+  { name: "A budget", short: "Every answer is charged in bits to a 30-day budget.", text: "Each answer is charged in bits to a 30-day budget, per person, per app and per operation (per agent in company mode, also after it is removed and added again). When the budget or the call count is used up, new questions are refused until the period ends. The budget follows the person for one app, so approving the same app again does not reset it. In company mode it belongs to the policy grant, so it limits the agent as a whole, across all records." },
   { name: "Pinned definitions", short: "Change a definition and old grants stop until a new approval.", text: "Option lists, totals, profile forms and checks are hashed when the grant is created. If the app changes a definition afterwards, requests under the old grant are refused until there is a new approval." },
 ];
 
@@ -71,9 +71,13 @@ const STORED: { what: string; short: string; how: string }[] = [
   { what: "Calendar file (.ics)", short: "Event timing only, encrypted. Titles, attendees and locations are never stored.", how: "Reduced while parsing to start, duration, time zone, repeat rule and skipped dates. Titles, attendees, locations and descriptions are dropped and never stored. The reduced list is stored encrypted." },
   { what: "Live calendar address", short: "The address only, encrypted. The feed is not kept.", how: "Only the address is stored, encrypted. The feed is fetched when an operation runs, reduced to timing in memory, and not kept." },
   { what: "Google Calendar sign-in", short: "A refresh token limited to free/busy, encrypted.", how: "A refresh token limited to Google's free/busy permission, stored encrypted. Relay asks Google for busy times only." },
+  { what: "Outlook calendar sign-in", short: "A refresh token limited to times and free/busy, encrypted.", how: "A refresh token limited to Microsoft's basic calendar permission, stored encrypted and renewed when used. Relay asks for start, end and free/busy state only." },
+  { what: "GitHub sign-in", short: "A few lines of counts, encrypted. No token.", how: "Relay asks GitHub once for account age, repository and contribution counts and languages, writes a short summary and gives the access back. The summary is stored encrypted. The token and repository names are not stored." },
+  { what: "Bank sign-in", short: "A session id from the bank service, encrypted. No rows.", how: "The person signs in at their own bank through Enable Banking, a licensed account information service. Relay stores a session id, encrypted. Transactions are read when a question is asked, reduced to date, signed amount and category in memory, and not kept. Enable Banking sees the account data too." },
+  { what: "Stripe key", short: "The person's restricted, read-only key, encrypted.", how: "A restricted key the person creates in Stripe, stored encrypted. Secret keys are refused. Relay reads balance transactions when a question is asked and adds them up per day in memory; single payments are not kept." },
   { what: "Documents and notes", short: "The full text, encrypted.", how: "The text is stored encrypted, up to 400,000 characters per file. Ranking and profile suggestions need the text itself, so it is not reduced further. At most 24,000 characters are used in one computation." },
   { what: "Bank export (CSV)", short: "Date, amount and category per row, encrypted.", how: "Each row is reduced to date, signed amount and a category. The description and merchant text are dropped after categorising. Up to 20,000 rows are stored, encrypted." },
-  { what: "Company connectors", short: "Connection details, encrypted. Records are not copied into Relay.", how: "The database connection string, or the API base address and one header, stored encrypted. Records are read when an operation runs and are not copied into Relay." },
+  { what: "Company connectors", short: "Connection details, encrypted. Records are not copied into Relay.", how: "The database connection string, the API or MCP server address and one header, or a read key for Stripe, HubSpot or a tool from the list, stored encrypted. Records are read when an operation runs and are not copied into Relay." },
   { what: "The browser a person used", short: "A random cookie ID that ties sources to one browser.", how: "A random id in a cookie on Relay's own address. Sources are tied to it, and an approval can only use sources connected from the same browser. An app that holds a consent link but not the person's browser sees none of their sources and cannot approve on their behalf. On a new browser the person connects their sources again." },
   { what: "Keys and tokens", short: "SHA-256 hashes. Console passwords as scrypt hashes.", how: "API keys, link tokens, agent tokens and receipt links are stored as SHA-256 hashes. Console passwords are stored as scrypt hashes." },
   { what: "Audit log", short: "Every event, with requests and released results. Not encrypted by Relay.", how: "Every approval, source change, release, refusal and block. A release entry holds the request, the released result and its hash, the bits charged, and how it was computed. Log entries are not encrypted by Relay." },
@@ -85,6 +89,12 @@ const NOT_BUILT: { item: string; today: string }[] = [
   { item: "Attested servers", today: "Planned. Until then Relay itself can technically read tokens and data." },
   { item: "Reproducible container builds", today: "You cannot yet rebuild the deployed image and compare it bit for bit." },
   { item: "Outside security review", today: "Not done. This deployment is a first version." },
+  { item: "Review of field lookups", today: "Not done. Off for every company unless it switches them on." },
+  { item: "Use by customers", today: "None yet. AI tools on company data, the use we lead with, is untested with companies." },
+  { item: "Connectors on real accounts", today: "Not run yet. Every connector is tested against stand-ins only." },
+  { item: "Billing", today: "Not built. The prices on the home page are planned, and nobody pays yet." },
+  { item: "Access per employee", today: "An idea for later. Today access is set per AI tool, not per person." },
+  { item: "Actions by AI tools", today: "Planned. Today an AI tool can only ask; it cannot change anything." },
   { item: "Email receipts", today: "People reach their receipts through the private link shown after approval." },
   { item: "OAuth sign-in for MCP", today: "Agents use a bearer token bound to one grant." },
   { item: "Published log heads", today: "The log's latest hash is not yet published outside Relay's database." },
@@ -93,7 +103,7 @@ const NOT_BUILT: { item: string; today: string }[] = [
 const NEVER: { item: string; text: string }[] = [
   { item: "Zero disclosure", text: "Every answer reveals a little. The budget limits how much." },
   { item: "Immunity to hidden instructions", text: "Text in a person's data can still nudge a ranking inside the allowed outputs." },
-  { item: "Protection across apps", text: "The budget does not span apps. Two apps that pool results learn more." },
+  { item: "Protection across apps and agents", text: "The budget does not span them. Two agents that pool results learn more." },
   { item: "Control after release", text: "What an app does with a result afterwards is outside Relay." },
   { item: "A legal shield", text: "Data protection law still applies, and your responsibility does not move to Relay." },
   { item: "A log nobody can roll back", text: "Someone with database access and an old copy could restore it unnoticed." },
@@ -116,12 +126,12 @@ export default async function TrustPage() {
     <Site active="/trust">
       <header className="page-head">
         <h1>What Relay protects, and what not</h1>
-        <p className="lede">One small, fixed pipeline sits between private data and every app or agent.</p>
+        <p className="lede">One small, fixed pipeline sits between a company&apos;s tools and every agent that asks.</p>
         <div className="notice">
           <Icon name="alert" />
           <p>
-            <b>Where it stands.</b> The code is open and the limits are enforced in code. This is a first version: no outside security review, and Relay itself can technically read
-            tokens and data.
+            <b>Where it stands.</b> The code is open and the limits are enforced in code. This is a first version: no outside security review, no customer has used it yet, and
+            Relay itself can technically read tokens and data.
           </p>
         </div>
       </header>
@@ -179,7 +189,8 @@ export default async function TrustPage() {
                 not in the database. The newest position is kept in a separately sealed record. An edited, removed, reordered or re-sealed entry breaks the chain, and so does
                 cutting entries off the end.
               </p>
-              <p>Recorded: approvals, declined requests, source changes, releases, refused requests on a grant, blocked results, revocations and issued agent tokens.</p>
+              <p>Recorded: approvals, declined requests, source changes, releases, refused requests on a grant, blocked results, revocations and issued agent tokens. In company mode each entry names the agent that asked.</p>
+              <p className="small muted">Field lookups are off by default. If a company switches them on, an agent can receive up to five listed fields of one record, and the log holds those values.</p>
               <p>A receipt holds the operation, contract version and hash, hash of the output, bits charged, and its position in the chain.</p>
               <p>
                 In personal mode the person gets a private receipts page. It lists every operation with what was released, re-checks the chain each time it loads, and has buttons

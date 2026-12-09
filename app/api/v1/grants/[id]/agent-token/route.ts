@@ -1,4 +1,5 @@
 import { appFromKey, getGrant, mintAgentToken } from "@/lib/apps";
+import { agentAddress } from "@/lib/agents";
 import { appUrl } from "@/lib/env";
 import { denied, notFound } from "@/lib/errors";
 import { bearer, json, route } from "@/lib/http";
@@ -9,5 +10,7 @@ export const POST = route(async (req: Request, { params }: { params: Promise<{ i
   const grant = await getGrant((await params).id);
   if (!grant || grant.app_id !== app.id) throw notFound("grant_not_found", "No such grant for this app");
   if (grant.revoked_at || grant.expires_at <= Date.now()) throw denied("grant_inactive", "This grant is no longer active");
-  return json({ agent_token: await mintAgentToken(grant), mcp_url: `${appUrl()}/api/mcp` }, 201);
+  // A company's agent has its own address; every other grant uses the shared one.
+  const mcp_url = grant.kind === "policy" && grant.subject_id ? agentAddress(grant.subject_id) : `${appUrl()}/api/mcp`;
+  return json({ agent_token: await mintAgentToken(grant), mcp_url }, 201);
 });

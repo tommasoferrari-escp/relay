@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Icon, Mark } from "./Icon";
 import { SCENES } from "./scenes";
 
-/** The short form of each answer, as the app would receive it. Same cases and sample data as the hero. */
-const SHORT = ["Income €2,700 to €3,000", "Yes, refundable", "Top three tariffs", "The facts Lea ticked", "Tue 15:00 or Thu 09:00"];
+/** The band has room for five cases: the same first five, with the same sample data, as the hero. */
+const SHOWN = SCENES.slice(0, 5);
 
 const clamp = (n: number) => Math.min(96, Math.max(4, n));
 
@@ -62,7 +62,7 @@ export function Stream({ tall = false }: { tall?: boolean }) {
   return (
     <div ref={box} className={tall ? "stream tall" : "stream"} style={{ "--x": `${x}%` } as React.CSSProperties} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <div className="stream-layer raw" aria-hidden="true">
-        {SCENES.map((s) => (
+        {SHOWN.map((s) => (
           <div className="stream-col" key={s.tab}>
             <span className="stream-label"><Icon name={s.sourceIcon} className="s" />{s.source}</span>
             {s.rows.slice(0, 3).map(([, v]) => <span className="stream-chip held" key={v}>{v}</span>)}
@@ -70,21 +70,21 @@ export function Stream({ tall = false }: { tall?: boolean }) {
         ))}
       </div>
       <div className="stream-layer ans" aria-hidden="true">
-        {SCENES.map((s, i) => (
+        {SHOWN.map((s) => (
           <div className="stream-col" key={s.tab}>
             <span className="stream-label">{s.app} gets</span>
-            <span className="stream-chip out">{SHORT[i]}</span>
+            <span className="stream-chip out">{s.short}</span>
           </div>
         ))}
       </div>
       <span className="stream-cap left" aria-hidden="true">Raw data. Stays private.</span>
-      <span className="stream-cap right" aria-hidden="true">What the app receives</span>
+      <span className="stream-cap right" aria-hidden="true">What gets through</span>
       <div className="stream-wall">
         <button type="button" className="stream-badge" role="slider" aria-label="Move the Relay line: raw data on the left, answers on the right" aria-valuemin={4} aria-valuemax={96} aria-valuenow={Math.round(x)} aria-valuetext={`${Math.round(x)} percent raw data`} onKeyDown={key}>
           <Icon name="arrow" className="s flip" /><Mark />Relay<Icon name="arrow" className="s" />
         </button>
       </div>
-      <p className="visually-hidden">Example: from a calendar full of private appointments, a tutoring site receives only two free times.</p>
+      <p className="visually-hidden">Example: from a full order record, an AI support agent receives only whether the order can be refunded.</p>
     </div>
   );
 }

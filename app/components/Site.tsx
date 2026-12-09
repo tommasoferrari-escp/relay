@@ -1,26 +1,29 @@
 import Link from "next/link";
 import { Mark } from "./Icon";
+import { NavMenu } from "./NavMenu";
 
-const LINKS: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Use cases"], ["/demo", "Demos"], ["/playground", "Playground"], ["/trust", "Trust"], ["/docs", "Developers"]];
+const LINKS: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Use cases"], ["/playground", "Playground"], ["/trust", "Trust"], ["/docs", "Developers"]];
 
 /** The top bar every page shares. `end` replaces the one action on the right (the console puts sign-out there). */
 export function TopBar({ active, links = LINKS, label = "Main", end }: { active?: string; links?: [string, string][]; label?: string; end?: React.ReactNode }) {
+  const actions = end ?? <><Link href="/console" className="btn small quiet">Sign in</Link><Link href="/demo/ai" className="btn small primary">Try the demo</Link></>;
   return (
-    <header className="topbar shell">
-      <nav className="nav" aria-label={label}>
+    <header className="topbar">
+      <nav className="nav shell" aria-label={label}>
         <Link href="/" className="brand"><Mark />Relay</Link>
         <div className="nav-links">
           {links.map(([href, text]) => (
             <Link key={href} href={href} aria-current={active === href ? "page" : undefined}>{text}</Link>
           ))}
         </div>
-        <div className="nav-end">{end ?? <><Link href="/console" className="btn small quiet">Sign in</Link><Link href="/demo" className="btn small primary">Try a demo</Link></>}</div>
+        <div className="nav-end">{actions}</div>
+        <NavMenu links={links} active={active}>{actions}</NavMenu>
       </nav>
     </header>
   );
 }
 
-const FOOTER: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Use cases"], ["/demo", "Demos"], ["/playground", "Playground"], ["/trust", "Trust"], ["/contracts", "Contracts"], ["/docs", "Developers"], ["/console", "Console"], ["/brand.html", "Brand guidelines"]];
+const FOOTER: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Use cases"], ["/playground", "Playground"], ["/trust", "Trust"], ["/contracts", "Contracts"], ["/docs", "Developers"], ["/console", "Console"], ["/brand.html", "Brand guidelines"]];
 
 export function Footer() {
   return (

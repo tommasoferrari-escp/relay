@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Relay: answers, not access", template: "%s · Relay" },
-  description: "Apps and AI assistants ask a question about your data. They get the answer, not the data. Free and open source.",
+  description: "Only relay the necessary data. Relay sits between your company's data and your AI tools: they get enough to do the job, and the records stay inside. Open source.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "light", themeColor: "#ffffff" };
 

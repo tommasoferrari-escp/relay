@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the 16 release-gate attack tests and writes public/redteam.json. Exits non-zero if any of them fails.
+// Runs the release-gate attack tests and writes public/redteam.json. Exits non-zero if any of them fails.
 // Usage: node scripts/redteam.mjs
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -25,6 +25,13 @@ const EXPECTED = [
   ["14", "Isolation and audit", "editing, deleting or reordering any log entry is detected"],
   ["15", "Isolation and audit", "expired and revoked grants are refused at the first step"],
   ["16", "Build", "the source fingerprint is deterministic and changes with any byte"],
+  ["17", "Company agents", "an agent can ask only the questions the company ticked for it"],
+  ["18", "Company agents", "an agent, its token and its address reach only its own company"],
+  ["19", "Company agents", "a new token, new questions or re-adding an agent never resets its budget"],
+  ["20", "Field lookups", "lookups are off until the company switches them on, and off stops them at once"],
+  ["21", "Field lookups", "the field list is fixed at registration; a request cannot widen it"],
+  ["22", "Field lookups", "nested, oversized, off-list and instruction-carrying values are never released"],
+  ["23", "Field lookups", "every answer is charged at its full width and logged; the budget cannot be bypassed"],
 ];
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), "relay-redteam-"));
@@ -45,7 +52,7 @@ try {
   rmSync(tmp, { recursive: true, force: true });
 }
 
-// A test that did not run (file failed to load, renamed, skipped) counts as failed: the gate only opens on 16 real passes.
+// A test that did not run (file failed to load, renamed, skipped) counts as failed: the gate only opens when every listed test really passed.
 const tests = EXPECTED.map(([id, group, fallback]) => {
   const t = seen.get(id);
   return { id, group, title: t?.title ?? fallback, status: t?.status === "passed" ? "passed" : "failed" };

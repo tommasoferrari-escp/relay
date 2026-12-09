@@ -20,7 +20,7 @@
   --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
   --radius-card: 16px; --radius-pill: 10px; --rule-hair: 1px;
   --shadow-card: none;
-  --tracking-display: -0.045em; --display-weight: 500;
+  --tracking-display: -0.035em; --display-weight: 500;
 }
 
 /* `.paper` is kept for older markup and now matches the default light look. */

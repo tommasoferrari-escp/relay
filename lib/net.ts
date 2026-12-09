@@ -39,7 +39,7 @@ export function assertPublicHttps(raw: string, allowHosts?: RegExp[]): URL {
   return u;
 }
 
-export async function fetchText(url: URL, opts: { headers?: Record<string, string>; maxBytes: number; timeoutMs: number; method?: string; body?: string }): Promise<{ status: number; text: string }> {
+export async function fetchText(url: URL, opts: { headers?: Record<string, string>; maxBytes: number; timeoutMs: number; method?: string; body?: string }): Promise<{ status: number; text: string; headers: Headers }> {
   await assertResolvesPublic(url.hostname);
   const res = await fetch(url, { method: opts.method ?? "GET", headers: opts.headers, body: opts.body, redirect: "error", signal: AbortSignal.timeout(opts.timeoutMs) });
   const reader = res.body?.getReader();
@@ -54,5 +54,5 @@ export async function fetchText(url: URL, opts: { headers?: Record<string, strin
       chunks.push(value);
     }
   }
-  return { status: res.status, text: Buffer.concat(chunks).toString("utf8") };
+  return { status: res.status, text: Buffer.concat(chunks).toString("utf8"), headers: res.headers };
 }

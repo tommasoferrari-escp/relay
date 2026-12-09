@@ -11,10 +11,10 @@ export type Swap = { today: string; relay: string };
 /** Shared frame of a demo page: a short centred intro, today against Relay in one row, three steps, then the made-up app on a tray. */
 export function DemoFrame({ kind, name, lede, swap, steps, sdk = true, children }: { kind: string; name: string; lede: string; swap?: Swap; steps: [Step, Step, Step]; sdk?: boolean; children: React.ReactNode }) {
   return (
-    <Site active="/demo">
+    <Site active="/use-cases">
       {sdk ? <Script src="/sdk/relay.js" strategy="afterInteractive" /> : null}
       <header className="demo-hero">
-        <Link href="/demo" className="demo-back"><Icon name="arrow" className="s flip" />All demos</Link>
+        <Link href="/use-cases" className="demo-back"><Icon name="arrow" className="s flip" />All use cases</Link>
         <span className="chip">{kind}</span>
         <h1>{name}</h1>
         <p className="lede">{lede}</p>
