@@ -6,7 +6,7 @@ const LINKS: [string, string][] = [["/#how", "How it works"], ["/use-cases", "Us
 
 /** The top bar every page shares. `end` replaces the one action on the right (the console puts sign-out there). */
 export function TopBar({ active, links = LINKS, label = "Main", end }: { active?: string; links?: [string, string][]; label?: string; end?: React.ReactNode }) {
-  const actions = end ?? <><Link href="/console" className="btn small quiet">Sign in</Link><Link href="/demo/support" className="btn small primary">Try the demo</Link></>;
+  const actions = end ?? <><Link href="/console" className="btn small quiet">Sign in</Link><Link href="/demo/ai" className="btn small primary">Try the demo</Link></>;
   return (
     <header className="topbar">
       <nav className="nav shell" aria-label={label}>

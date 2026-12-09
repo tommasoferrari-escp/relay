@@ -43,7 +43,7 @@ npm run dev                  # http://localhost:3210
 
 Then:
 
-1. Open `http://localhost:3210/demo/support` for a company's AI agent, then the four personal demos at `/use-cases`. Sample data is built in.
+1. Open `http://localhost:3210/demo/ai` for a company's AI tool (and `/demo/support` for a support agent), then the four personal demos at `/use-cases`. Sample data is built in.
 2. Open `http://localhost:3210/console`, create an account with the sign-up code `relay-dev`, and create an app ("Your company decides" for a company and its agents).
 3. Follow the quickstarts at `http://localhost:3210/docs`.
 
@@ -150,7 +150,7 @@ tests/               tests; tests/attacks holds the attack tests
 
 This is a first version. It has had no outside security review. Billing is not built in. No customer has used it: leading with AI tools on company data was decided in December 2026 and is not validated yet.
 
-Planned prices (nobody is charged yet): pay as you go at EUR 0.10 an answer with the first 100 a month free; Business at EUR 499 a month with 10,000 answers included and EUR 0.04 per extra answer; Enterprise with a free 8-week pilot, then a yearly contract.
+Planned prices (nobody is charged yet): pay as you go at EUR 0.10 a request with the first 100 a month free; Business at EUR 499 a month with 10,000 requests included and EUR 0.04 per extra request; Enterprise with a free 8-week pilot, then a yearly contract from EUR 18,000.
 
 Ideas for later, not built: actions by AI tools within fixed limits, and access set per employee inside a company.
 

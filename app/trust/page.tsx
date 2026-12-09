@@ -92,7 +92,7 @@ const NOT_BUILT: { item: string; today: string }[] = [
   { item: "Review of field lookups", today: "Not done. Off for every company unless it switches them on." },
   { item: "Use by customers", today: "None yet. AI tools on company data, the use we lead with, is untested with companies." },
   { item: "Connectors on real accounts", today: "Not run yet. Every connector is tested against stand-ins only." },
-  { item: "Billing", today: "Not built. The prices on the home page are planned, and nobody is charged." },
+  { item: "Billing", today: "Not built. The prices on the home page are planned, and nobody pays yet." },
   { item: "Access per employee", today: "An idea for later. Today access is set per AI tool, not per person." },
   { item: "Actions by AI tools", today: "Planned. Today an AI tool can only ask; it cannot change anything." },
   { item: "Email receipts", today: "People reach their receipts through the private link shown after approval." },

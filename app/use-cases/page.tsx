@@ -17,7 +17,7 @@ export default function Page() {
           <h1>Where one answer<br />is enough</h1>
           <p className="d-sub">One layer between data and software, with many uses. AI tools come first.</p>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo/support" className="btn primary big">Try the live demo</Link>
+            <Link href="/demo/ai" className="btn primary big">Try the live demo</Link>
             <Link href="/playground" className="btn big">Open the playground</Link>
           </div>
         </header>
@@ -28,25 +28,25 @@ export default function Page() {
             <h2 id="spot">AI tools on your own data</h2>
             <ul className="marks">
               <li><Icon name="x" className="s bad" /><span><b>Today:</b> the AI tool reads whole records</span></li>
-              <li><Icon name="check" className="s ok" /><span><b>With Relay:</b> yes or no, with a reason</span></li>
+              <li><Icon name="check" className="s ok" /><span><b>With Relay:</b> enough to do the job</span></li>
               <li><Icon name="check" className="s ok" /><span><b>For the company:</b> one log of every answer</span></li>
             </ul>
             <p className="small muted">Works today on sample tables. No connector has run on a real account yet.</p>
-            <div className="row"><Link href="/demo/support" className="btn">Try the demo<Icon name="arrow" className="s" /></Link></div>
+            <div className="row"><Link href="/demo/ai" className="btn">Try the demo<Icon name="arrow" className="s" /></Link></div>
           </div>
           <div className="uc-spot-show" aria-hidden="true">
             <div className="uc-spot-card">
-              <span className="label">The support agent asks</span>
-              <p>&ldquo;Can order NW-1001 be refunded?&rdquo;</p>
+              <span className="label">Lena asks her AI tool</span>
+              <p>&ldquo;What needs my attention this week?&rdquo;</p>
             </div>
             <div className="uc-spot-card answer">
-              <span className="label">It gets back</span>
-              <p>Yes. Delivered in the last 30 days.</p>
+              <span className="label">The AI tool gets</span>
+              <p>Between 25 and 50 customers at risk.</p>
             </div>
             <ul className="marks small muted">
-              <li><Icon name="x" className="s bad" />No name or email</li>
-              <li><Icon name="x" className="s bad" />No address</li>
-              <li><Icon name="x" className="s bad" />No order notes</li>
+              <li><Icon name="x" className="s bad" />No customer list</li>
+              <li><Icon name="x" className="s bad" />No names or emails</li>
+              <li><Icon name="x" className="s bad" />No exact count</li>
             </ul>
           </div>
         </section>

@@ -7,7 +7,8 @@ import { HeroRecord, type HeroCase } from "./components/HeroRecord";
 import { Stream } from "./components/Stream";
 import { Reveal } from "./components/Reveal";
 import { LiveCount } from "./components/LiveCount";
-import { AgentTile, LimitTile, RotatingWord, Steps, StopTile } from "./components/home/widgets";
+import { Logo } from "./components/Logo";
+import { AgentTile, LimitTile, Steps, StopTile } from "./components/home/widgets";
 import "./home.css";
 import "./motion.css";
 
@@ -30,38 +31,72 @@ export default function Home() {
       <Reveal />
       <div className="d-shell">
         <section className="d-hero" aria-labelledby="top">
-          <span className="d-new"><b>New</b>For AI tools on your data</span>
-          <h1 id="top">AI tools get answers,<br />not your <RotatingWord words={[{ text: "customer data", icon: "database", tone: "amber" }, { text: "CRM", icon: "person", tone: "blue" }, { text: "payroll", icon: "file", tone: "green" }, { text: "order history", icon: "calendar", tone: "violet" }]} /></h1>
-          <p className="d-sub">Relay sits between your data and your AI tools, and passes on only what is needed.</p>
+          <span className="d-new"><b>New</b>For AI tools on your company&apos;s data</span>
+          <h1 id="top">Only <mark>relay</mark> the<br />necessary data</h1>
+          <p className="d-sub">Your AI tools get enough to do the job. The records stay inside.</p>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo/support" className="btn primary big">Try the demo</Link>
+            <Link href="/demo/ai" className="btn primary big">Try the live demo</Link>
             <Link href="#how" className="btn big">See how it works</Link>
           </div>
-          <span className="small muted">Free and open source. An early version.</span>
+          <div className="d-logos">
+            <span className="small muted">Connect the AI tool you choose, over MCP</span>
+            <ul>
+              <li><Logo name="claude" label /></li>
+              <li><Logo name="openai" label /></li>
+              <li><Logo name="grok" label /></li>
+              <li><Logo name="googlegemini" label /></li>
+              <li><Logo name="mistralai" label /></li>
+              <li><Logo name="cursor" label /></li>
+            </ul>
+          </div>
         </section>
 
         <div className="d-tray d-hero-tray"><HeroScene count={5} /></div>
 
         <section className="d-sec" data-reveal="">
-          <h2 className="d-two">One answer out. <span>Everything else stays in. Drag the line.</span></h2>
+          <h2 className="d-two">Too much access. <span>Too little control.</span></h2>
+          <div className="d-claims">
+            <div><Icon name="alert" /><h3>Security risk</h3><p className="muted">To answer one question, an AI tool reads whole records. Nobody knows where they end up.</p></div>
+            <div><Icon name="file" /><h3>Compliance risk</h3><p className="muted">The company cannot prove what was shared.</p></div>
+            <div><Icon name="refresh" /><h3>Operational risk</h3><p className="muted">Every new AI tool needs another connection and another set-up.</p></div>
+          </div>
+        </section>
+
+        <section className="d-sec" data-reveal="">
+          <h2 className="d-two">Relay checks what leaves. <span>Drag the line.</span></h2>
           <div className="d-tray d-flush"><Stream /></div>
+          <ul className="d-checks">
+            <li><Icon name="person" className="s" />Who is asking</li>
+            <li><Icon name="key" className="s" />Are they allowed</li>
+            <li><Icon name="check" className="s" />What the AI tool needs</li>
+          </ul>
         </section>
 
         <section className="d-sec" id="how" data-reveal="">
-          <h2 className="d-two">How it works. <span>Three steps.</span></h2>
+          <h2 className="d-two">From question to answer. <span>Three steps.</span></h2>
           <Steps />
+          <div className="d-logos left">
+            <span className="small muted">Connect your sources once</span>
+            <ul>
+              <li><Logo name="stripe" label /></li>
+              <li><Logo name="hubspot" label /></li>
+              <li><Logo name="shopify" label /></li>
+              <li><Logo name="personio" label /></li>
+              <li><Logo name="postgresql" label /></li>
+              <li><Logo name="modelcontextprotocol" label /></li>
+            </ul>
+            <span className="small muted">Names on this page are examples, not partners. No connector has run with a real company account yet.</span>
+          </div>
         </section>
 
-        <section className="d-sec" id="tools" data-reveal="">
-          <h2 className="d-two">Use the AI tool you choose. <span>Anything that speaks MCP can connect.</span></h2>
-          <ul className="d-chips">
-            <li className="chip">Claude</li>
-            <li className="chip">ChatGPT</li>
-            <li className="chip">Codex</li>
-            <li className="chip">Grok</li>
-            <li className="chip">Your own MCP client</li>
-          </ul>
-          <p className="small muted">Names are examples, not partners or tested integrations.</p>
+        <section className="d-sec" id="proof" data-reveal="">
+          <h2 className="d-two">Less data, same job. <span>Measured on our sample data.</span></h2>
+          <dl className="d-proof">
+            <div><dt>86%</dt><dd>less data per request</dd></div>
+            <div><dt>0</dt><dd>personal fields reached the AI tool</dd></div>
+            <div><dt>24 of 24</dt><dd>of our own attack tests pass</dd></div>
+          </dl>
+          <p className="small muted">Our own tests, 7 December 2026, against handing the AI tool the full record. Not a customer result. <Link href="/trust">See the limits.</Link></p>
         </section>
 
         <section className="d-sec">
@@ -93,7 +128,7 @@ export default function Home() {
         <section className="d-sec" id="business" data-reveal="">
           <h2 className="d-two">One layer, many uses. <span>Pick yours.</span></h2>
           <div className="d-who" data-reveal="group">
-            <Link href="/demo/support"><Icon name="database" /><h3>AI tools on company data</h3><p>Your AI tools work without reading your records.</p><span>See the demo<Icon name="arrow" className="s" /></span></Link>
+            <Link href="/demo/ai"><Icon name="database" /><h3>AI tools on company data</h3><p>Your AI tools work without reading your records.</p><span>See the demo<Icon name="arrow" className="s" /></span></Link>
             <Link href="/use-cases#people"><Icon name="person" /><h3>Apps that ask people</h3><p>Renting, loans, insurance, booking. The person approves.</p><span>See the four demos<Icon name="arrow" className="s" /></span></Link>
             <Link href="/docs"><Icon name="key" /><h3>I build on Relay</h3><p>One address and token over MCP, or the API.</p><span>Read the quickstart<Icon name="arrow" className="s" /></span></Link>
           </div>
@@ -149,20 +184,20 @@ export default function Home() {
         </section>
 
         <section className="d-sec" data-reveal="">
-          <h2 className="d-two">Pricing. <span>Planned prices. You pay per answer.</span></h2>
+          <h2 className="d-two">Three plans. <span>Planned prices. Nobody pays yet.</span></h2>
           <ul className="d-plans">
-            <li><h3>Pay as you go</h3><span className="muted">First 100 answers a month free.</span><span className="price">€0.10 an answer</span></li>
-            <li><h3>Business</h3><span className="muted">10,000 answers included, then €0.04 each.</span><span className="price">€499 a month</span></li>
-            <li><h3>Enterprise</h3><span className="muted">Free 8-week pilot, then a yearly contract.</span><span className="muted">On request</span></li>
+            <li><h3>Pay as you go</h3><span className="muted">First 100 requests free every month.</span><span className="price">€0.10 a request</span></li>
+            <li><h3>Business</h3><span className="muted">10,000 requests included, then €0.04 each.</span><span className="price">€499 a month</span></li>
+            <li><h3>Enterprise</h3><span className="muted">Free 8-week pilot, then a yearly contract.</span><span className="price">From €18,000 a year</span></li>
           </ul>
-          <p className="small muted">Billing is not built yet, so nobody is charged. The code is open source.</p>
+          <p className="small muted">Billing is not built yet. The code stays open source.</p>
         </section>
 
         <section className="d-end" data-reveal="">
-          <h2>See it work in two minutes.</h2>
+          <h2>Putting AI on your company&apos;s data?</h2>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link href="/demo/support" className="btn primary big">Try the demo</Link>
-            <Link href="/docs" className="btn big">Connect an AI tool</Link>
+            <Link href="/join" className="btn primary big">Join the waiting list</Link>
+            <Link href="/demo/ai" className="btn big">Try the live demo</Link>
           </div>
         </section>
       </div>
