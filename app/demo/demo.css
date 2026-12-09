@@ -104,3 +104,17 @@
 .record-runs > div { display: grid; gap: var(--space-2xs); }
 .record-sides .kv { grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr); font-size: var(--text-sm); }
 
+
+/* The AI tool demo: a short chat on the left, what crossed on the right. */
+.ask-chat { display: grid; gap: var(--space-sm); align-content: start; min-height: 22rem; }
+.ask-prompts { display: flex; flex-wrap: wrap; gap: var(--space-xs); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-rule); }
+.ask-prompts .btn[aria-pressed="true"] { border-color: var(--color-ink); }
+.bubble { margin: 0; display: grid; gap: 4px; padding: 12px 16px; border-radius: 16px; max-width: 34rem; animation: demoRise 420ms var(--ease-out) both; }
+.bubble.me { justify-self: end; background: var(--color-ink); color: var(--color-paper); }
+.bubble.me .label { color: inherit; opacity: 0.7; }
+.bubble.tool { justify-self: start; background: var(--color-paper-2); }
+.bubble p { margin: 0; }
+.ask-call { display: grid; gap: 4px; justify-items: start; padding: 10px 14px; border: 1px dashed var(--color-rule-2); border-radius: 12px; font-size: var(--text-sm); animation: demoRise 420ms var(--ease-out) both; }
+.ask-call .chip { white-space: normal; }
+.ask-side { display: grid; gap: var(--space-lg); align-content: start; }
+@media (prefers-reduced-motion: reduce) { .bubble, .ask-call { animation: none; } }
