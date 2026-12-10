@@ -881,9 +881,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .f-app h1 { font-size: 200px; letter-spacing: -0.06em; line-height: 1; margin-top: 200px; }
 .f-app .line { font-size: 48px; color: var(--muted); letter-spacing: -0.03em; margin-top: 40px; max-width: 1300px; line-height: 1.2; }
 @media screen and (prefers-reduced-motion: no-preference) {
-  .slide.on .p2 .tags span { animation: mpop 450ms var(--ease) backwards; animation-delay: calc(var(--k) * 260ms + 2000ms); }
-  .slide.on .risk { animation: slidein 650ms var(--ease) backwards; animation-delay: calc(var(--k) * 900ms + 4200ms); }
-  .slide.on .risk i { animation: mpop 600ms var(--ease) backwards; animation-delay: calc(var(--k) * 900ms + 4400ms); }
+  .slide.on .p2 .tags span { animation: mpop 675ms var(--ease) backwards; animation-delay: calc(var(--k) * 390ms + 3000ms); }
+  .slide.on .risk { animation: slidein 975ms var(--ease) backwards; animation-delay: calc(var(--k) * 1350ms + 6300ms); }
+  .slide.on .risk i { animation: mpop 900ms var(--ease) backwards; animation-delay: calc(var(--k) * 1350ms + 6600ms); }
   .slide.on .hc { animation: fadeup 650ms var(--ease) backwards; animation-delay: calc(var(--k) * 1000ms + 400ms); }
   .slide.on .hc:not(:last-child)::after { animation: fadein 400ms var(--ease) backwards; animation-delay: calc(var(--k) * 1000ms + 1100ms); }
   .slide.on .hc .q, .slide.on .hc .f, .slide.on .hc .ur { animation: mpop 450ms var(--ease) backwards; }
@@ -1483,12 +1483,12 @@ const countUp = el => { const end = parseFloat(el.dataset.count), dec = (el.data
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveThread()); addEventListener("load", () => moveThread()); addEventListener("resize", () => moveThread());
 document.querySelectorAll(".m-dots").forEach(g => { for (let k = 0; k < 100; k++) { const d = document.createElement("i"); if (k < 92) d.className = "h"; d.style.setProperty("--k", k); g.appendChild(d); } });
 const typeIt = el => { const full = el.dataset.full || (el.dataset.full = el.textContent), sl = el.closest(".slide"); if (reduce) { el.textContent = full; return; } el.textContent = ""; let n = 0; clearInterval(el._t);
-  setTimeout(() => { el._t = setInterval(() => { if (!sl.classList.contains("on")) { clearInterval(el._t); el.textContent = full; return; } el.textContent = full.slice(0, ++n); if (n >= full.length) clearInterval(el._t); }, 34); }, 600); };
+  setTimeout(() => { el._t = setInterval(() => { if (!sl.classList.contains("on")) { clearInterval(el._t); el.textContent = full; return; } el.textContent = full.slice(0, ++n); if (n >= full.length) clearInterval(el._t); }, 51); }, 900); };
 let leakT, leakV = 0; const leak = document.getElementById("leakn");
 const moveThread = () => { if (!thread) return; const a = slides[cur].querySelector(".anchor"); if (!a) return; let x = a.offsetWidth / 2, y = a.offsetHeight / 2, e = a; while (e && e.id !== "stage") { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } thread.style.transform = `translate(${x}px, ${y}px)`; };
 const go = n => { cur = Math.max(0, Math.min(slides.length - 1, n)); slides.forEach((s, i) => s.classList.toggle("on", i === cur));
   moveThread(); slides[cur].querySelectorAll("[data-count]").forEach(countUp); slides[cur].querySelectorAll("[data-type]").forEach(typeIt);
-  clearInterval(leakT); if (leak && slides[cur].contains(leak) && !reduce) { leakV = 0; leakT = setInterval(() => { leakV += 3 + Math.floor(Math.random() * 9); leak.textContent = fmtN(leakV, 0); }, 90); } else if (leak) leak.textContent = "all"; bar.style.width = (cur / (slides.length - 1)) * 100 + "%"; history.replaceState(null, "", "#" + (cur + 1)); };
+  clearInterval(leakT); if (leak && slides[cur].contains(leak) && !reduce) { leakV = 0; leakT = setInterval(() => { leakV += 3 + Math.floor(Math.random() * 9); leak.textContent = fmtN(leakV, 0); }, 135); } else if (leak) leak.textContent = "all"; bar.style.width = (cur / (slides.length - 1)) * 100 + "%"; history.replaceState(null, "", "#" + (cur + 1)); };
 addEventListener("resize", fit); fit();
 addEventListener("keydown", e => {
   if (e.key === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); return; }
