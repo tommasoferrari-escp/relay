@@ -34,6 +34,19 @@ for tone, ink in (("dark-on-light", INK), ("light-on-dark", PAPER)):
     (LOGO / f"{slug}-lockup-{tone}.svg").write_text(
         svg(w, 20, mark_body(ink, AMBER) + f'<path transform="translate({20 + GAP} {BASE})" d="{d}" fill="{ink}"/>', NAME, pad=2))
 
+# Stacked lockup: the mark above the name, for square and narrow spaces.
+SM = 1.6  # mark scale
+sw_, sh_ = max(adv, 20 * SM), 20 * SM + 5 + CAP + 4.5
+for tone, ink in (("dark-on-light", INK), ("light-on-dark", PAPER)):
+    (LOGO / f"{slug}-lockup-stacked-{tone}.svg").write_text(
+        svg(sw_, sh_, mark_body(ink, AMBER, MARK, (sw_ - 20 * SM) / 2, 0, SM) + f'<path transform="translate({(sw_ - adv) / 2:.3f} {20 * SM + 5 + CAP})" d="{d}" fill="{ink}"/>', NAME))
+
+# One-colour versions, for engraving, embossing, stamps and one-ink print. The dot takes the same colour.
+for tone, ink in (("black", "#000000"), ("white", "#FFFFFF")):
+    (LOGO / f"{slug}-mark-mono-{tone}.svg").write_text(svg(20, 20, mark_body(ink, ink), f"{NAME} mark, one colour"))
+    (LOGO / f"{slug}-lockup-mono-{tone}.svg").write_text(
+        svg(20 + GAP + adv, 20, mark_body(ink, ink) + f'<path transform="translate({20 + GAP} {BASE})" d="{d}" fill="{ink}"/>', f"{NAME}, one colour", pad=2))
+
 # App icon: an ink square, the mark in paper, the amber dot. Rounded for the web; full-bleed for platforms that mask it themselves.
 def app(rounded, g, scale):
     off = (512 - 20 * scale) / 2
